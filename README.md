@@ -32,7 +32,20 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/lines.js` | Every line of French dialogue with its English subtitle. |
 | `js/photo.js` | The lost-and-found photo screen. |
 | `js/materials.js` | Textures painted in code. Real art goes in `art/` and is listed in `ART_OVERRIDES`. |
+| `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
+| `js/audio.js` | Meows, purrs, doors, the bus and a quiet waltz, all made on the fly with Web Audio. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Swapping in art
 
 Textures are drawn in code as stand-ins. To use a picture instead, save it in `art/` and add a line to `ART_OVERRIDES` in `js/materials.js`, for example `parquet: 'art/parquet.jpg'`.
+
+## The levels
+
+1. **L'appartement** (`js/levels/home.js`): Théo leaves for work. Climb the shoe bench, then the side table, and hang on the door handle. Optional: push the glass off the coffee table, eat, nap on the bed, scratch the sofa, watch the pigeons, and the mirror.
+2. **Le hall** (`js/levels/lobby.js`): Madame Lefèvre watches from her lodge, except while she reads her post. Hide behind the palms, under the bench, by the pram or in the shadow under the stairs, and slip out when a neighbour or the postman opens the big door.
+3. **La rue** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door.
+4. **Le bus** (`js/levels/bus.js`): a short ride under a seat, past the river.
+5. **Le bureau** (`js/levels/office.js`): up onto the planter, onto the window ledge, and knock on the glass.
+
+Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo and that part starts again.

@@ -1,0 +1,250 @@
+// Start-up: the renderer, the page's interface, and the loop.
+import * as THREE from 'three';
+import { Game } from './game.js';
+import { Input } from './input.js';
+import { Audio } from './audio.js';
+import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
+
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const touch = matchMedia('(pointer: coarse)').matches;
+const low = touch || Math.min(innerWidth, innerHeight) < 700;
+document.body.classList.toggle('touch', touch);
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.4 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.prepend(renderer.domElement);
+
+const input = new Input();
+input.bindTouch(app);
+const audio = new Audio();
+
+// ---------- the page's interface, handed to the game ----------
+let prefs = { en: true, music: true };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('minuit-prefs') || '{}') }; } catch { }
+const savePrefs = () => { try { localStorage.setItem('minuit-prefs', JSON.stringify(prefs)); } catch { } };
+document.body.classList.toggle('noen', !prefs.en);
+$('#bSubs').classList.toggle('off', !prefs.en);
+$('#bMusic').classList.toggle('off', !prefs.music);
+audio.musicOn = prefs.music;
+
+let caughtDone = null, caughtTimer = null;
+const ui = {
+  say(l) {
+    const s = $('#subs');
+    if (!l) { s.classList.remove('on'); return; }
+    s.querySelector('.who').textContent = l.who;
+    s.querySelector('.fr').textContent = l.cat ? `« ${l.fr} »` : l.fr;
+    s.querySelector('.en').textContent = l.en;
+    s.classList.toggle('cat', !!l.cat);
+    s.classList.add('on');
+  },
+  objective(o) {
+    if (!o) return;
+    const el = $('#objective'); el.style.opacity = 0;
+    setTimeout(() => { el.querySelector('.fr').textContent = o[0]; el.querySelector('.en').textContent = o[1]; el.style.opacity = 1; }, 300);
+  },
+  prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  meter(v, hidden) {
+    const e = $('#eye');
+    e.style.opacity = v > .03 || hidden ? 1 : 0;
+    e.querySelector('.fill').style.clipPath = `inset(${(1 - v) * 100}% 0 0 0)`;
+    e.classList.toggle('alert', v > .42);
+    e.classList.toggle('hid', !!hidden);
+  },
+  door(v) {
+    const d = $('#doorRing'); d.style.opacity = v > .01 ? 1 : 0;
+    d.querySelector('.arc').style.strokeDashoffset = 100.5 * (1 - v);
+  },
+  fade(v, dur, cb) {
+    const f = $('#fade'); f.style.transition = `opacity ${dur}s`; f.style.opacity = v;
+    if (cb) setTimeout(cb, dur * 1000 + 30);
+  },
+  cut(on) { document.body.classList.toggle('cut', on); },
+  watch(on) { document.body.classList.toggle('watching', on); },
+  level() { },
+  mirror(on, game) {
+    $('#mirror').classList.toggle('hidden', !on);
+    document.body.classList.toggle('mirroring', on);
+    if (on) { setTab('poses'); $('#mirror').classList.remove('folded'); ui.mirrorView('reflet'); }
+    requestAnimationFrame(frame);
+    $('#touch').classList.toggle('hidden', on || !touch || game?.watch);
+    if (on) buildMirror(game);
+    else $('#touch').classList.toggle('hidden', !touch || G.watch);
+  },
+  mirrorView(v) { $('#bView').textContent = v === 'face' ? 'Le reflet' : 'De face'; },
+  mirrorPose(i) { document.querySelectorAll('#poses button').forEach((b, k) => b.classList.toggle('sel', k === i)); },
+  caught(info, done) {
+    const c = $('#caught');
+    c.querySelector('img').src = info.photo || '';
+    c.querySelector('.date').textContent = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' · n° ' + info.count;
+    c.querySelector('.by').textContent = 'Trouvé par ' + info.who + '.';
+    c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
+    c.querySelector('.said .en').textContent = info.line.en;
+    const col = G.cat.look.collar;
+    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (colourName(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
+    c.classList.remove('hidden');
+    // restart the animations
+    for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+    $('#touch').classList.add('hidden');
+    caughtDone = () => { clearTimeout(caughtTimer); c.classList.add('hidden'); caughtDone = null; $('#touch').classList.toggle('hidden', !touch || G.watch); done(); };
+    caughtTimer = setTimeout(() => caughtDone?.(), G.watch ? 6500 : 12000);
+  },
+  end(info) {
+    $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
+    $('#end img').src = info.photo || '';
+    const m = Math.floor(info.secs / 60), s = info.secs % 60;
+    $('#stats').innerHTML = [
+      [`${m}:${String(s).padStart(2, '0')}`, 'pour retrouver Théo'],
+      [info.caught, info.caught === 1 ? 'photo « Chat trouvé »' : 'photos « Chat trouvé »'],
+      [info.things, 'petites bêtises et poses'],
+    ].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+  },
+};
+// Keep Pépin in the open part of the screen: shift the picture away from the mirror panel.
+function frame() {
+  const m = $('#mirror'), cam = G.camera, W = innerWidth, H = innerHeight;
+  if (G.mode !== 'mirror' || m.classList.contains('hidden')) { cam.clearViewOffset(); document.body.style.setProperty('--sheet', '0px'); return; }
+  const r = m.getBoundingClientRect();
+  const side = r.top < H * .4 && r.width < W * .6;   // a side panel, not a bottom sheet
+  if (side) cam.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
+  else cam.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
+  document.body.style.setProperty('--sheet', side ? '0px' : `${Math.round(H - r.top)}px`);
+}
+function setTab(t) {
+  document.querySelectorAll('#mirror .tabs button').forEach(b => b.classList.toggle('sel', b.dataset.tab === t));
+  $('#poses').classList.toggle('hidden', t !== 'poses'); $('#looks').classList.toggle('hidden', t !== 'looks');
+  $('#mirror').classList.remove('folded');
+  requestAnimationFrame(frame);
+}
+$('#mirror .tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
+$('#bFold').onclick = () => { $('#mirror').classList.toggle('folded'); requestAnimationFrame(frame); };
+$('#bView').onclick = () => G.setMirrorView();
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => frame()).observe($('#mirror'));
+const colourName = (hex) => LOOK_OPTIONS.collar.find(c => c[1] === hex)?.[0]?.toLowerCase();
+
+function buildMirror(game) {
+  $('#poses').innerHTML = MIRROR_POSES.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
+  $('#poses').onclick = e => { const b = e.target.closest('button'); if (b) game.setMirrorPose(+b.dataset.i); };
+  const L = game.cat.look;
+  const rows = [['eyes', 'Yeux', true], ['collar', 'Collier', true], ['tag', 'Médaille', true], ['socks', 'Chaussettes', false], ['locket', 'Médaillon', false]];
+  $('#looks').innerHTML = rows.map(([k, label, sw]) => `<div class="row" data-k="${k}"><b>${label}</b>${LOOK_OPTIONS[k].map(([n, v], i) =>
+    sw ? `<button class="sw${v === null ? ' none' : ''}${L[k] === v ? ' sel' : ''}" data-i="${i}" title="${n}" aria-label="${n}" style="background:${v || ''}"></button>`
+      : `<button class="txtsw${L[k] === v ? ' sel' : ''}" data-i="${i}">${n}</button>`).join('')}</div>`).join('');
+  $('#looks').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.closest('.row').dataset.k, v = LOOK_OPTIONS[k][+b.dataset.i][1];
+    game.setLook(k, v);
+    b.closest('.row').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+  };
+  ui.mirrorPose(game.mirror.pose);
+}
+
+const G = new Game({ renderer, ui, audio, input, low, aspect: innerWidth / innerHeight });
+window.minuit = G; // handy for testing in the console
+
+// ---------- menus ----------
+function show(id) { for (const s of ['#title', '#end', '#pause']) $(s).classList.toggle('hidden', s !== id); }
+function startGame(watch) {
+  audio.start();
+  show(null); $('#hud').classList.remove('hidden');
+  $('#touch').classList.toggle('hidden', !touch || watch);
+  G.start(watch);
+}
+$('#bPlay').onclick = () => startGame(false);
+$('#bWatch').onclick = () => startGame(true);
+$('#bMirror').onclick = () => openMirror();
+$('#bEndMirror').onclick = () => openMirror();
+$('#bReplay').onclick = () => startGame(false);
+$('#bMenu').onclick = () => toTitle();
+$('#bQuit').onclick = () => toTitle();
+$('#bResume').onclick = () => pause(false);
+$('#bRestart').onclick = () => { pause(false); G.load(G.levelId); };
+$('#bPause').onclick = () => pause(true);
+$('#bAgain').onclick = () => caughtDone?.();
+$('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
+$('#bTake').onclick = () => { G.watch = false; G.autopilot = null; input.enabled = G.mode === 'play'; ui.watch(false); $('#touch').classList.toggle('hidden', !touch); };
+$('#bSubs').onclick = () => { prefs.en = !prefs.en; savePrefs(); document.body.classList.toggle('noen', !prefs.en); $('#bSubs').classList.toggle('off', !prefs.en); };
+$('#bMusic').onclick = () => { audio.start(); prefs.music = audio.toggleMusic(); savePrefs(); $('#bMusic').classList.toggle('off', !prefs.music); };
+
+function openMirror() {
+  audio.start();
+  show(null); $('#hud').classList.remove('hidden');
+  G.watch = false; ui.watch(false); input.enabled = true;
+  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') G.load('home', { backdrop: true });
+  G.level.owner.root.visible = false;
+  G.fromTitle = true;
+  G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
+  G.enterMirror();
+  G.setMirrorPose(0);
+}
+function toTitle() {
+  G.fromTitle = false;
+  if (G.mode === 'mirror') G.exitMirror();
+  show('#title'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); $('#mirror').classList.add('hidden');
+  ui.say(null); G.lineQ = [];
+  G.watch = false; ui.watch(false);
+  backdrop();
+}
+let paused = false;
+function pause(on) {
+  if (on && (G.mode === 'title' || G.mode === 'end')) return;
+  paused = on; $('#pause').classList.toggle('hidden', !on);
+}
+
+// The title screen shows the flat in the morning, Pépin asleep on the rug.
+function backdrop() {
+  G.load('home', { backdrop: true });
+  G.mode = 'title';
+  G.player.place(2.9, 0, 1.6, 60); G.player.posed = true; G.cat.setPose('curl', 50);
+  G.level.owner.root.visible = false;
+  let a = 0;
+  G.rig.fixed = (dt) => {
+    a += dt;
+    G.camera.position.set(1.6 + Math.sin(a * .06) * .22, .72 + Math.sin(a * .09) * .05, .5 + Math.cos(a * .05) * .04);
+    G.camera.lookAt(3.0, .22, 2.0);
+  };
+}
+
+// ---------- keys that work everywhere ----------
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (!$('#caught').classList.contains('hidden')) return caughtDone?.();
+    if (G.mode === 'mirror') { if (G.fromTitle) toTitle(); return; }
+    if (G.mode === 'title' || G.mode === 'end') return;
+    pause(!paused);
+  }
+  if ((k === ' ' || k === 'enter') && G.mode === 'cut' && G.cut) { e.preventDefault(); G.skipCut(); }
+  if ((k === ' ' || k === 'enter') && !$('#caught').classList.contains('hidden')) caughtDone?.();
+});
+$('#skip').onclick = () => G.skipCut();
+addEventListener('pointerdown', () => audio.start(), { once: true });
+
+// ---------- size ----------
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  G.camera.aspect = innerWidth / innerHeight;
+  G.camera.fov = innerWidth < innerHeight ? 68 : 55;
+  G.camera.updateProjectionMatrix();
+  frame();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- loop ----------
+backdrop();
+let last = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = (now - last) / 1000; last = now;
+  if (!paused) G.update(dt); else input.endFrame();
+  G.render();
+});
+setTimeout(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); }, 300);
