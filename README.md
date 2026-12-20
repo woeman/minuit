@@ -3,6 +3,7 @@
 A Stray-like stealth game about **Pépin**, a black cat in Paris who escapes his apartment to find his human at work. Everyone in the game speaks French (English subtitles on by default).
 
 The design brief is in [BRIEF.md](BRIEF.md).
+The [Pépin mirror study](art-direction/pepin-mirror-v2/) contains the separate Blender look development and renders.
 
 ## Playing the prototype
 
