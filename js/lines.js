@@ -247,6 +247,20 @@ export const LINES = {
   doPlantO: { who: 'pepin', fr: 'Le bac du bureau. Première marche.', en: 'The office planter. The first step.' },
   doDoorO: { who: 'pepin', fr: 'La porte vitrée. Fermée, évidemment.', en: 'The glass door. Shut, of course.' },
   doLampO: { who: 'pepin', fr: 'Le lampadaire. Trop haut. Je passe.', en: 'The lamp post. Too tall. I walk on.' },
+
+  // New ways to be found
+  caughtStu: { who: 'student', fr: 'Hé\u00a0! Un chat, là, sous l\u2019abri\u00a0!', en: 'Hey! A cat, there, under the shelter!', caption: 'Trouvé sous l\u2019abribus. Il regardait le 38.' },
+  caughtM: { who: 'mother', fr: 'Lucas avait raison. Il y a un chat.', en: 'Lucas was right. There is a cat.', caption: 'Trouvé dans le 38, entre deux sièges.' },
+  caughtW: { who: 'waiter', fr: 'Eh\u00a0! Pas sur la terrasse, le chat\u00a0!', en: 'Hey! Not on the terrace, cat!', caption: 'Trouvé sous une table du Café du Coin.' },
+  caughtK: { who: 'kiosk', fr: 'Tiens, un chat noir. Il a un collier.', en: 'Well, a black cat. He\u2019s got a collar.', caption: 'Trouvé près du kiosque, collier rouge.' },
+  caughtI: { who: 'colleague', fr: 'Théo\u00a0! Y a ton chat sur le rebord\u00a0!', en: 'Théo! Your cat\u2019s on the ledge!', caption: 'Trouvé sur le rebord, devant l\u2019atelier.' },
+  caughtBusD: { who: 'driver', fr: 'Eh, le chat\u00a0! On monte pas comme ça.', en: 'Hey, cat! You don\u2019t board like that.', caption: 'Trouvé à la porte du milieu du 38.' },
+
+  // Rare moments
+  rareCat: { who: 'pepin', fr: 'Un autre chat. Sur mes marches.', en: 'Another cat. On my stairs.' },
+  rareLift: { who: 'pepin', fr: 'L\u2019ascenseur s\u2019arrête. Personne.', en: 'The lift stops. Nobody.' },
+  rarePigeon: { who: 'pepin', fr: 'Un pigeon. Trop près. Trop sûr de lui.', en: 'A pigeon. Too close. Too sure of itself.' },
+  rareBand: { who: 'passer', fr: 'On joue place Dauphine, ce soir\u00a0!', en: 'We\u2019re playing at Place Dauphine tonight!' },
 };
 
 export const UI = {

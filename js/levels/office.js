@@ -74,8 +74,10 @@ export function build(game) {
   const level = {
     id: 'office', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: -8.4, y: 0, z: -3.6, rot: 70 },
-    objective: UI.objOffice, humans: [], flags: {},
+    objective: UI.objOffice, humans: [ines], flags: {},
   };
+  ines.range = 6; ines.fov = 80 * Math.PI / 180; ines.blind = true;
+  let glance = 0;
   level.spots = [
     { pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Taper à la vitre', once: true, used: false, fn: () => reunion() },
     { pos: new THREE.Vector3(1.4, 0, -1.2), r: .5, label: 'Sentir le bac', once: true, used: false, fn: () => { game.say('doPlantO'); game.posePlay('tilt', 2); } },
@@ -104,7 +106,15 @@ export function build(game) {
     ]);
   }
 
-  level.update = (dt) => { owner.update(dt); ines.update(dt); };
+  level.update = (dt) => {
+    owner.update(dt); ines.update(dt);
+    if (game.mode !== 'play') return;
+    glance += dt;
+    // Inès looks up now and then; a cat left on the ledge can be noticed
+    ines.blind = glance < 9 || (glance % 11) < 7;
+    if (!ines.blind) { ines.faceTo = Math.PI; ines.crouch = 0; }
+    else { ines.faceTo = 0; ines.crouch = .45; }
+  };
   level.intro = [
     { t: 0, fn: () => game.camShot([-6.2, 1.0, -4.6], [1.4, 1.1, .6]) },
     { t: .6, fn: () => game.say('office1') },

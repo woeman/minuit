@@ -89,7 +89,7 @@ const ui = {
     c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
     const col = G.cat.look.collar;
-    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (colourName(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
+    c.querySelector('.desc').innerHTML = info.caption || `Noir, très bavard.${col ? ' Collier ' + (colourName(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
     c.classList.remove('hidden');
     // restart the animations
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }

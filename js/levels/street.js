@@ -88,7 +88,13 @@ export function build(game) {
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
   const student = new Human(PEOPLE.student); student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
   student.head.rotation.x = .5;
-  for (const h of [commuter, student]) scene.add(h.root);
+  const waiter = new Human({ ...PEOPLE.resident, name: 'Le serveur', coat: '#2a2a2a', apron: '#f2efe8', hat: null });
+  waiter.root.position.set(-.6, 0, -.2); waiter.yaw = Math.PI; waiter.faceTo = Math.PI; waiter.range = 2.4; waiter.fov = 60 * Math.PI / 180;
+  waiter.blind = true;
+  const seller = new Human({ ...PEOPLE.concierge, name: 'La marchande', coat: '#2d4a3a', glasses: false });
+  seller.root.position.set(4.55, 0, -1.7); seller.yaw = -Math.PI / 2; seller.faceTo = seller.yaw; seller.range = 2.2; seller.fov = 55 * Math.PI / 180;
+  seller.blind = true;
+  for (const h of [commuter, student, waiter, seller]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
   const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.root.position.set(4.2, .35, -.6); B.add(driver.root);
@@ -99,11 +105,11 @@ export function build(game) {
   const level = {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
-    objective: UI.objStreet, humans: [commuter, student], flags: {}, bus: state,
+    objective: UI.objStreet, humans: [commuter, student, waiter, seller], flags: {}, bus: state,
   };
   const spots = [];
   const spot = (x, z, r, label, fn) => spots.push({ pos: new THREE.Vector3(x, 0, z), r, label, fn, once: true, used: false });
-  spot(3.4, -1.15, .5, 'Regarder le kiosque', () => { game.say('doKiosk'); game.posePlay('sit', 2.3); });
+  spot(2.55, -1.2, .5, 'Regarder le kiosque', () => { game.say('doKiosk'); game.posePlay('sit', 2.3); });
   spot(6.3, -1.55, .5, 'Faire ses griffes', () => { game.say('doCol'); game.posePlay('stretch', 2); game.sound('scratch'); });
   spot(-2.2, -1.2, .45, 'S\u2019asseoir', () => { game.say('doCafe'); game.posePlay('sit', 2.4); });
   spot(-6.5, -2.55, .5, 'Sentir le scooter', () => { game.say('doScoot'); game.posePlay('tilt', 2.2); });
@@ -150,6 +156,13 @@ export function build(game) {
       if (state.x > 60) { state.phase = 'wait'; state.t = 0; state.buses++; resetPeople(); }
     }
     B.position.x = state.x; B.setDoors(state.doors); B.visible = state.phase !== 'wait';
+    seller.blind = Math.hypot(P.pos.x - 4.55, P.pos.z + 1.7) > 1.3 || P.sneaking;
+    waiter.blind = P.pos.y < .4;
+    waiter.yaw = Math.PI + Math.sin(state.t * .25) * .4;
+    if (state.phase === 'open' && state.t > .5 && state.t < 1.8 && Math.abs(P.pos.x - MID) < 1.1 && P.pos.z < -3.4 && !P.hidden) {
+      driver.meter = Math.min(1, (driver.meter || 0) + dt * .9);
+      if (driver.meter >= 1) game.caught(driver);
+    } else driver.meter = Math.max(0, (driver.meter || 0) - dt * .4);
     // boarding through the middle door
     busFloor.on = state.phase === 'open' || state.phase === 'close';
     busFloor.min[0] = state.x - 5.5; busFloor.max[0] = state.x + 5.5;
@@ -168,6 +181,23 @@ export function build(game) {
   ];
 
   // Watch-me-play: under the café tables, along to the kiosk, behind the column, then the middle door.
+  // Rare: a pigeon on the kerb, and a shout about a concert.
+  const pigeon = new THREE.Group(); pigeon.visible = Math.random() < .3; g.add(pigeon);
+  const pb = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), std('#8a8680')); pb.scale.set(1, .8, 1.3); pb.position.y = .06; pigeon.add(pb);
+  pigeon.position.set(-2.8, 0, -3.6);
+  const rareStreet = { pigeon: pigeon.visible, band: Math.random() < .3, saidP: false, saidB: false };
+  const prevUpdate = level.update;
+  level.update = (dt) => {
+    prevUpdate(dt);
+    if (rareStreet.pigeon) {
+      pigeon.position.x += Math.sin(state.t * 2) * dt * .15;
+      if (!rareStreet.saidP && Math.hypot(game.player.pos.x - pigeon.position.x, game.player.pos.z - pigeon.position.z) < 1.1 && game.mode === 'play') {
+        rareStreet.saidP = true; game.say('rarePigeon'); game.sound('coo');
+      }
+    }
+    if (rareStreet.band && !rareStreet.saidB && state.t > 6 && game.mode === 'play') { rareStreet.saidB = true; game.say('rareBand'); }
+  };
+
   level.autopilot = [
     { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [2.2, -1.2] },
     { go: [4.8, -1.2], sneak: true }, { go: [5.7, -1.7], sneak: true },

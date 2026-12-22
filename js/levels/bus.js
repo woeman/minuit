@@ -138,6 +138,12 @@ export function build(game) {
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
     for (const h of [mother, child, stander]) h.update(dt);
+    if (!game.watch && level.flags.free && game.mode === 'play' && game.player.pos.z < .35) {
+      mother.blind = false; mother.range = 3.5;
+      const v = mother.sees(game.player, world);
+      mother.meter = Math.min(1, (mother.meter || 0) + v * dt);
+      if (mother.meter >= 1) game.caught(mother);
+    }
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };
   level.intro = [

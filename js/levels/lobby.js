@@ -217,6 +217,15 @@ export function build(game) {
   level.t = 0;
   let si = 0;
 
+  // Rare: another cat on the stairs, and the cage lift coming down empty.
+  const other = new THREE.Group(); other.visible = false; g.add(other);
+  const fur = std('#3a332c', { roughness: .8 });
+  const ob = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 8), fur); ob.scale.set(1.1, .7, 1.6); ob.position.y = .08; other.add(ob);
+  const oh = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), fur); oh.position.set(0, .14, .1); other.add(oh);
+  other.position.set(-2.1, 1.02, 10.1);
+  const rare = { cat: Math.random() < .28, lift: Math.random() < .28, catSaid: false, liftSaid: false, liftY: 0 };
+  level.rare = rare;
+
   level.update = (dt) => {
     level.t += dt;
     const lt = level.t % LOOP;
@@ -235,6 +244,16 @@ export function build(game) {
     const P = game.player.pos;
     if (door.v > .02 && door.v < .55 && P.x > -1.1 && P.x < 0 && P.z > -.3 && P.z < .25) P.z = P.z < 0 ? -.35 : .3;
     if (P.z < -.4) { game.next('street'); }
+    if (rare.cat) {
+      other.visible = true;
+      other.position.x = -2.1 + Math.sin(level.t * .7) * .08;
+      if (!rare.catSaid && game.player.pos.z > 8.4 && game.mode === 'play') { rare.catSaid = true; game.say('rareCat'); }
+    }
+    if (rare.lift) {
+      rare.liftY = (Math.sin(level.t * .35) * .5 + .5) * 1.6;
+      liftG.position.y = rare.liftY;
+      if (!rare.liftSaid && rare.liftY < .08 && game.mode === 'play') { rare.liftSaid = true; game.say('rareLift'); game.sound('ding'); }
+    }
   };
 
   level.intro = [

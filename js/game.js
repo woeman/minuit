@@ -13,7 +13,11 @@ import * as office from './levels/office.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office };
 export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
-const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS' };
+const CAUGHT_LINE = {
+  'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS',
+  'un étudiant': 'caughtStu', 'Camille': 'caughtM', 'Le serveur': 'caughtW', 'La marchande': 'caughtK',
+  'Inès': 'caughtI', 'le chauffeur': 'caughtBusD',
+};
 
 export class Game {
   constructor({ renderer = null, ui, audio = null, input, low = false, aspect = 16 / 9 }) {
@@ -219,7 +223,7 @@ export class Game {
     const line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
     this.sound('caught');
     this.ui.say(null); this.lineQ = []; this.lineT = 0;
-    this.ui.caught({ photo, who: h.look.name, line, count: this.stats.caught }, () => {
+    this.ui.caught({ photo, who: h.look.name, line, caption: line.caption, count: this.stats.caught }, () => {
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
       const id = this.levelId;
