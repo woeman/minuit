@@ -68,7 +68,12 @@ export function build(game) {
     spawn: { x: -8.4, y: 0, z: -3.6, rot: 70 },
     objective: UI.objOffice, humans: [], flags: {},
   };
-  level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Taper à la vitre', once: true, used: false, fn: () => reunion() }];
+  level.spots = [
+    { pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Taper à la vitre', once: true, used: false, fn: () => reunion() },
+    { pos: new THREE.Vector3(1.4, 0, -1.2), r: .5, label: 'Sentir le bac', once: true, used: false, fn: () => { game.say('doPlantO'); game.posePlay('tilt', 2); } },
+    { pos: new THREE.Vector3(6.2, 0, -.7), r: .55, label: 'Regarder la porte', once: true, used: false, fn: () => { game.say('doDoorO'); game.posePlay('sit', 2.3); } },
+    { pos: new THREE.Vector3(-4, 0, -4.35), r: .5, label: 'Regarder le lampadaire', once: true, used: false, fn: () => { game.say('doLampO'); game.posePlay('sit', 2); } },
+  ];
 
   function reunion() {
     const P = game.player;

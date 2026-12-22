@@ -96,6 +96,17 @@ export function build(game) {
     spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
     objective: UI.objStreet, humans: [commuter, student], flags: {}, bus: state,
   };
+  const spots = [];
+  const spot = (x, z, r, label, fn) => spots.push({ pos: new THREE.Vector3(x, 0, z), r, label, fn, once: true, used: false });
+  spot(3.4, -1.15, .5, 'Regarder le kiosque', () => { game.say('doKiosk'); game.posePlay('sit', 2.3); });
+  spot(6.3, -1.55, .5, 'Faire ses griffes', () => { game.say('doCol'); game.posePlay('stretch', 2); game.sound('scratch'); });
+  spot(-2.2, -1.2, .45, 'S\u2019asseoir', () => { game.say('doCafe'); game.posePlay('sit', 2.4); });
+  spot(-6.5, -2.55, .5, 'Sentir le scooter', () => { game.say('doScoot'); game.posePlay('tilt', 2.2); });
+  spot(-8, -2.55, .5, 'Guetter les pigeons', () => { game.say('doTreeS'); game.posePlay('sit', 2.4); game.sound('coo'); });
+  spot(12.4, -1.05, .5, 'Sentir le bac', () => { game.say('doPlantS'); game.posePlay('tilt', 2); });
+  spot(9.1, -2.85, .45, 'S\u2019asseoir', () => { game.say('doShelter'); game.posePlay('sit', 2.4); });
+  spot(-4.5, .05, .55, 'Sentir le pain', () => { game.say('doBakery'); game.posePlay('tilt', 2.2); });
+  level.spots = spots;
 
   const resetPeople = () => {
     commuter.root.visible = student.root.visible = true; commuter.active = student.active = true;

@@ -44,6 +44,11 @@ export function build(game) {
     glass.position.set(0, 1.525, s * W / 2); g.add(glass);
   }
   box(.06, H, W, wallM, -L / 2, 0, 0, g); box(.06, 1.2, W, wallM, L / 2, 0, 0, g);
+  // keep Pépin inside the bus if he walks about
+  world.add([-L / 2, 0, -W / 2], [L / 2, H, -W / 2 + .08], 'wall');
+  world.add([-L / 2, 0, W / 2 - .08], [L / 2, H, W / 2], 'wall');
+  world.add([-L / 2, 0, -W / 2], [-L / 2 + .08, H, W / 2], 'wall');
+  world.add([L / 2 - .08, 0, -W / 2], [L / 2, H, W / 2], 'wall');
   // seats: pairs facing forward (+x), and a pole every few rows
   const seats = [];
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
@@ -97,11 +102,33 @@ export function build(game) {
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.6, y: 0, z: .72, rot: -90 },
-    objective: UI.objBus, humans: [], flags: { ride: true }, cinematic: true,
+    objective: UI.objBus, humans: [], flags: { ride: true }, cinematic: !!game.watch,
   };
-  let t = 0, speed = 9;
+  const ticket = new THREE.Mesh(new THREE.PlaneGeometry(.12, .06), std('#f4efe4'));
+  ticket.rotation.x = -Math.PI / 2; ticket.position.set(1.1, .01, .05); g.add(ticket);
+  const spots = [];
+  const spot = (x, z, r, label, fn) => spots.push({ pos: new THREE.Vector3(x, 0, z), r, label, fn, once: true, used: false });
+  spot(2.6, .72, .4, 'Se tapir', () => { game.say('doSeat'); game.posePlay('loaf', 2.2); });
+  spot(2.2, 1.05, .4, 'Regarder dehors', () => { game.say('doWinB'); game.posePlay('sit', 2.4); });
+  spot(1.85, .15, .4, 'Regarder le poteau', () => { game.say('doPole'); game.posePlay('tilt', 2); });
+  spot(1.1, .05, .4, 'Pousser le ticket', () => {
+    game.say('doTicket'); game.sound('clink');
+    const t0 = game.time, x0 = ticket.position.x;
+    game.anim(() => { const k = Math.min(1, (game.time - t0) / .6); ticket.position.x = x0 + k * .35; return k < 1; });
+  });
+  level.spots = spots;
+  let t = 0, speed = 9, playUntil = 0;
   level.update = (dt) => {
     t += dt;
+    if (!game.watch && !level.flags.free && t > 8 && game.mode === 'cut') {
+      game.endIntro(); game.player.posed = false; game.player.locked = false;
+      level.flags.free = true; playUntil = t + 14;
+    }
+    if (level.flags.free && t > playUntil && game.mode === 'play') {
+      level.flags.free = false; level.cinematic = true;
+      game.player.posed = true; game.say('smell');
+      game.next('office');
+    }
     // the city slides past; buildings wrap round
     const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
     const v = speed * k;
@@ -120,8 +147,8 @@ export function build(game) {
     { t: 9.5, fn: () => { mother.lookAt = new THREE.Vector3(10, 1, 20); game.say('kid2'); } },
     { t: 12.2, fn: () => { child.reach = 0; child.lookAt = new THREE.Vector3(10, 1, 20); game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
     { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); } },
-    { t: 20.5, fn: () => game.say('smell') },
-    { t: 24.5, fn: () => { game.player.posed = false; game.next('office'); } },
+    { t: 20.5, fn: () => { if (game.watch) game.say('smell'); } },
+    { t: 24.5, fn: () => { if (game.watch) { game.player.posed = false; game.next('office'); } } },
   ];
   level.autopilot = [{ wait: 60 }];
   return level;

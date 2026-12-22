@@ -170,6 +170,16 @@ export function build(game) {
     spawn: { x: -1.0, y: 0, z: 9.0, rot: 180 },
     objective: UI.objHall, humans: [concierge, resident, postman], flags: {},
   };
+  const spots = [];
+  const spot = (x, z, r, label, fn) => spots.push({ pos: new THREE.Vector3(x, 0, z), r, label, fn, once: true, used: false });
+  spot(-2.35, 4.3, .5, 'Sentir les boîtes', () => { game.say('doBoxes'); game.posePlay('tilt', 2.2); });
+  spot(-2.15, 6.2, .45, 'S\u2019asseoir', () => { game.say('doBench'); game.posePlay('sit', 2.5); });
+  spot(-1.85, 3.3, .5, 'Sentir le palmier', () => { game.say('doPalm'); game.posePlay('tilt', 2); });
+  spot(.55, 10.2, .55, 'Regarder l\u2019ascenseur', () => { game.say('doLift'); game.posePlay('sit', 2.4); });
+  spot(-.35, 9.15, .5, 'Regarder l\u2019escalier', () => { game.say('doStair'); game.posePlay('sit', 2.2); });
+  spot(1.7, 8.0, .5, 'Regarder le landau', () => { game.say('doPram'); game.posePlay('tilt', 2.2); });
+  spot(1.25, 4.5, .45, 'Guetter la loge', () => { game.say('doLodge'); game.posePlay('sit', 2); });
+  level.spots = spots;
 
   // Door: 0 shut, 1 open.
   const door = { v: 0, target: 0, holdUntil: 0 };

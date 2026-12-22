@@ -84,6 +84,22 @@ export function build(game) {
   if (it.sofa) spot(it.sofa.x - .5, 0, it.sofa.z, .7, 'Faire ses griffes', () => { game.say('scratch'); game.posePlay('stretch', 2); game.sound('scratch'); });
   if (it.recordCabinet) spot(it.recordCabinet.x, .7, it.recordCabinet.z, .6, 'Sentir les disques', () => { game.say('record'); game.posePlay('tilt', 2.5); });
   if (mirrorSpot) spots.push({ pos: mirrorSpot.clone(), r: .45, label: 'Se regarder dans le miroir', fn: () => { game.say('mirror'); game.enterMirror(); }, once: false, used: false });
+  // more small things, using furniture already in the flat
+  if (it.catTree) spot(it.catTree.x - .45, 0, it.catTree.z + .15, .5, 'Faire ses griffes', () => { game.say('doTree'); game.posePlay('stretch', 2); game.sound('scratch'); });
+  spot(2.15, 0, 1.2, .5, 'S\u2019asseoir', () => { game.say('doArm'); game.posePlay('sit', 2.5); });
+  spot(5.15, 0, 3.05, .5, 'Sentir la guitare', () => { game.say('doGuit'); game.posePlay('tilt', 2.2); });
+  if (it.fridge) spot(it.fridge.x - .5, 0, it.fridge.z - .45, .5, 'Sentir le frigo', () => { game.say('doFridge'); game.posePlay('tilt', 2.2); });
+  spot(6.9, 0, 3.15, .5, 'Sentir le linge', () => { game.say('doBasket'); game.posePlay('loaf', 2.4); game.sound('purr'); });
+  spot(3.0, 0, .72, .5, 'Se chauffer', () => { game.say('doRad'); game.posePlay('loaf', 3); game.sound('purr'); });
+  if (it.umbrellaStand) {
+    const umb = it.umbrellaStand.obj;
+    spot(it.umbrellaStand.x - .4, 0, it.umbrellaStand.z - .35, .45, 'Renverser le parapluie', () => {
+      game.say('doUmb'); game.sound('clink');
+      const t0 = game.time;
+      game.anim(() => { const k = Math.min(1, (game.time - t0) / .7); umb.rotation.z = k * .9; umb.position.x = it.umbrellaStand.x + k * .12; return k < 1; });
+    });
+  }
+  spot(6.15, 0, 7.45, .5, 'Sentir le manteau', () => { game.say('doCoat'); game.posePlay('tilt', 2.2); });
   // the front door: too high from the floor, reachable from the console
   const handleW = new THREE.Vector3(); front.handle.getWorldPosition(handleW);
   spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Miauler à la porte', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true });
