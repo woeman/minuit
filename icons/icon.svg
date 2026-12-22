@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed: everything that matters sits in the middle 80%, so Android can crop it to any shape. -->
+  <rect width="512" height="512" fill="#1b2233"/>
+  <circle cx="256" cy="246" r="186" fill="#f2e9d8"/>
+  <path d="M136 432 C140 372 170 340 256 340 C342 340 372 372 376 432 C340 452 300 460 256 460 C212 460 172 452 136 432Z" fill="#141414"/>
+  <path d="M150 262 C144 214 142 164 150 116 C152 106 162 104 169 111 L219 158 C243 152 269 152 293 158 L343 111 C350 104 360 106 362 116 C370 164 368 214 362 262 C356 326 312 364 256 364 C200 364 156 326 150 262Z" fill="#141414"/>
+  <path d="M168 146 L200 177 C186 186 176 198 170 212 C166 190 166 168 168 146Z M344 146 L312 177 C326 186 336 198 342 212 C346 190 346 168 344 146Z" fill="#3a3b44"/>
+  <path d="M176 252 C190 226 222 226 238 262 C218 282 188 280 176 252Z M336 252 C322 226 290 226 274 262 C294 282 324 280 336 252Z" fill="#d9a21b"/>
+  <ellipse cx="209" cy="254" rx="8" ry="19" fill="#141414"/><ellipse cx="303" cy="254" rx="8" ry="19" fill="#141414"/>
+  <circle cx="214" cy="246" r="4" fill="#fff"/><circle cx="308" cy="246" r="4" fill="#fff"/>
+  <path d="M244 292 H268 L256 305Z" fill="#5d5f6b"/>
+  <path d="M256 305 V313 M256 313 C250 323 238 323 232 316 M256 313 C262 323 274 323 280 316" fill="none" stroke="#5d5f6b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M182 352 C222 384 290 384 330 352 L336 372 C294 408 218 408 176 372Z" fill="#9e2a2b"/>
+  <circle cx="256" cy="404" r="17" fill="#c9a24c"/>
+</svg>

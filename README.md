@@ -14,6 +14,8 @@ It's a plain web page: HTML, CSS and JavaScript modules, with three.js loaded fr
 
 Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **U / O**, jump with Space, sneak with C or Shift, interact or meow with E, pause with Esc. Phones get an on-screen stick and buttons.
 
+To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
+
 Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game plays itself) and **Le miroir** (poses and Pépin's look).
 
 ## Folder layout
@@ -35,6 +37,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/materials.js` | Textures painted in code. Real art goes in `art/` and is listed in `ART_OVERRIDES`. |
 | `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
 | `js/audio.js` | Meows, purrs, doors, the bus and a quiet waltz, all made on the fly with Web Audio. |
+| `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
 | `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Swapping in art
