@@ -8,7 +8,7 @@ import { Human, PEOPLE } from '../human.js';
 import { lights } from './common.js';
 import { box, rbox, cyl, lathe } from '../props.js';
 import { std, M } from '../materials.js';
-import { UI } from '../lines.js';
+import { LINES, UI } from '../lines.js';
 
 export function build(game) {
   const scene = new THREE.Scene();
@@ -160,25 +160,28 @@ export function build(game) {
     });
   }
 
-  // Intro: Théo grabs his things and goes.
+  // One extra goodbye line, chosen fresh each game. The rest of Théo's new lines stay unused here.
+  const extras = ['ppl01', 'ppl02', 'ppl03', 'ppl04', 'ppl05', 'ppl06'];
+  const goodbye = ['leave1', extras[Math.floor(Math.random() * extras.length)], 'leave2', 'leave3'];
+  const lineSecs = key => Math.max(2.2, LINES[key].fr.length * .055 + 1);
+  let goodbyeAt = 0.6, goodbyeEnd = 0.6;
+  for (const key of goodbye) { goodbyeEnd += lineSecs(key); }
+  level.goodbye = goodbye;
+  level.flags.talkOff = true;
+
+  // Intro: Théo grabs his things and goes. His lines finish before the door shuts.
   level.intro = [
-    { t: 0, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); owner.setPath([{ x: 5.35, z: 6.2 }, { x: 5.35, z: 6.6, face: 180, wait: 3.8 }]); owner.lookAt = null; } },
-    { t: 1.2, fn: () => game.say('leave1') },
-    { t: 2.0, fn: () => game.say('ppl06') },
+    { t: 0, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); owner.setPath([{ x: 5.35, z: 6.2 }, { x: 5.35, z: 6.6, face: 180, wait: 8 }]); owner.lookAt = null; } },
+    { t: 0.6, fn: () => game.say(goodbye[0]) },
     { t: 2.2, fn: () => { owner.lookAt = game.player.pos.clone(); } },
-    { t: 3.4, fn: () => game.say('leave2') },
-    { t: 4.2, fn: () => game.say('ppl02') },
-    { t: 5.0, fn: () => game.say('ppl04') },
-    { t: 5.4, fn: () => { owner.lookAt = null; owner.setPath([{ x: 5.4, z: 7.45, face: 0 }]); } },
-    { t: 5.8, fn: () => game.say('ppl01') },
-    { t: 6.2, fn: () => game.say('ppl03') },
-    { t: 6.6, fn: () => { game.say('leave3'); game.sound('handle'); doorTarget.v = 1; } },
-    { t: 7.0, fn: () => game.say('ppl05') },
-    { t: 7.4, fn: () => owner.setPath([{ x: 5.4, z: 8.4 }, { x: 5.4, z: 9.4 }]) },
-    { t: 9.0, fn: () => { doorTarget.v = 0; } },
-    { t: 9.8, fn: () => { game.sound('slam'); owner.root.visible = false; } },
-    { t: 10.6, fn: () => { game.say('think1'); game.endIntro(); } },
-    { t: 14.5, fn: () => game.say('think2') },
+    { t: goodbyeAt + lineSecs(goodbye[0]), fn: () => game.say(goodbye[1]) },
+    { t: goodbyeAt + lineSecs(goodbye[0]) + lineSecs(goodbye[1]), fn: () => game.say(goodbye[2]) },
+    { t: goodbyeAt + lineSecs(goodbye[0]) + lineSecs(goodbye[1]) + lineSecs(goodbye[2]), fn: () => { game.say(goodbye[3]); owner.lookAt = null; game.sound('handle'); doorTarget.v = 1; } },
+    { t: goodbyeEnd + 0.15, fn: () => owner.setPath([{ x: 5.4, z: 8.4 }, { x: 5.4, z: 9.4 }]) },
+    { t: goodbyeEnd + 0.35, fn: () => { doorTarget.v = 0; } },
+    { t: goodbyeEnd + 1.1, fn: () => { game.sound('slam'); owner.root.visible = false; game.hush('owner'); level.flags.talkOff = false; } },
+    { t: goodbyeEnd + 1.6, fn: () => { game.say('think1'); game.endIntro(); } },
+    { t: goodbyeEnd + 4.2, fn: () => game.say('think2') },
   ];
 
   level.update = (dt) => {

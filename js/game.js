@@ -102,10 +102,20 @@ export class Game {
     } else this.lineQ.push(line);
     if (this.lineT <= 0) this._nextLine();
   }
+  hush(who) {
+    this.lineQ = this.lineQ.filter(l => l.who !== who);
+    for (const key of [...this.pendingLines]) if (LINES[key]?.who === who) this.pendingLines.delete(key);
+    if (this.lineWho === who) {
+      this.lineWho = null;
+      this.lineT = 0;
+      this._nextLine();
+    }
+  }
   _nextLine() {
     const l = this.lineQ.shift();
     if (!l) { this.ui.say(null); return; }
     if (l.key) { this.pendingLines.delete(l.key); this.heardLines.add(l.key); }
+    this.lineWho = l.who;
     this.ui.say({ who: WHO[l.who] || l.who, fr: l.fr, en: l.en, cat: l.who === 'pepin' });
     this.lineT = Math.max(2.2, l.fr.length * .055 + 1);
     if (l.who === 'pepin' && Math.random() < .35) this.meow(true);
