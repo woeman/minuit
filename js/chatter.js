@@ -159,6 +159,15 @@ export const CHATTER = {
   ],
 };
 
+function pickLevelLines(list) {
+  const pool = list.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 5);
+}
+
 export function tickChatter(game) {
   const L = game.level;
   if (!L || game.mode === 'caught' || game.mode === 'title' || game.mode === 'end' || game.mode === 'mirror') return;
@@ -166,15 +175,21 @@ export function tickChatter(game) {
   const list = CHATTER[L.id];
   if (!list) return;
   L.talkT = (L.talkT || 0) + (game._chatterDt || 0);
+  if (!L.extraLines) L.extraLines = pickLevelLines(list);
+  // Story lines already on screen or waiting go first.
   if (game.lineT > 0 || game.lineQ.length) return;
+  if (L.extraSaid >= 5) return;
+  if (L.lastExtra != null && L.talkT - L.lastExtra < 9) return;
   const P = game.player.pos;
-  for (const c of list) {
-    if (game.heardLines.has(c.key)) continue;
+  for (const c of L.extraLines) {
+    if (game.heardLines.has(c.key) || game.pendingLines.has(c.key)) continue;
     if (c.needFree && !L.flags?.free) continue;
     const near = c.x == null || Math.hypot(P.x - c.x, P.z - c.z) < (c.r || 1);
     const timed = c.at == null || L.talkT >= c.at;
     if (!near || !timed) continue;
     game.say(c.key);
+    L.extraSaid = (L.extraSaid || 0) + 1;
+    L.lastExtra = L.talkT;
     return;
   }
 }
