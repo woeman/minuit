@@ -32,7 +32,11 @@ export function build(game) {
   const gl = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.4), glassM); gl.position.set(.5, 1.8, .1); g.add(gl);
   for (let x = -4; x <= 5; x += 1.5) box(.07, 2.4, .1, frameM, x, .6, .1, g);
   world.add([-4, .6, .05], [5, 3.0, .15], 'glass');
-  world.add([-20, 0, .3], [20, 4, 1], 'wall');
+  // The front stays solid to walk into, but the window opening does not hide the ledge.
+  world.add([-20, 0, .3], [-4, 4, 1], 'wall');
+  world.add([5, 0, .3], [20, 4, 1], 'wall');
+  world.add([-4, 0, .3], [5, .58, 1], 'wall');
+  world.add([-4, 3.0, .3], [5, 4, 1], 'wall');
   const sg = sign('Atelier Morel · Architecture', { w: 3.6, h: .4, bg: '#1d1f22', fg: '#e9e2d0', border: false, size: .45 }); sg.position.set(.5, 3.5, -.02); sg.rotation.y = Math.PI; g.add(sg);
   // the door
   const door = new THREE.Group(); door.position.set(6.2, 0, .1); g.add(door);
@@ -78,6 +82,7 @@ export function build(game) {
   };
   ines.range = 6; ines.fov = 80 * Math.PI / 180; ines.blind = true;
   let glance = 0;
+  const ledgeLook = new THREE.Vector3(1.4, .9, -.05);
   level.spots = [
     { pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Taper à la vitre', once: true, used: false, fn: () => reunion() },
     { pos: new THREE.Vector3(1.4, 0, -1.2), r: .5, label: 'Sentir le bac', once: true, used: false, fn: () => { game.say('doPlantO'); game.posePlay('tilt', 2); } },
@@ -111,10 +116,20 @@ export function build(game) {
     owner.update(dt); ines.update(dt);
     if (game.mode !== 'play') return;
     glance += dt;
-    // Inès looks up now and then; a cat left on the ledge can be noticed
-    ines.blind = glance < 9 || (glance % 11) < 7;
-    if (!ines.blind) { ines.faceTo = Math.PI; ines.crouch = 0; }
-    else { ines.faceTo = 0; ines.crouch = .45; }
+    // She warns, then turns toward the window. A cat left on the ledge can be noticed.
+    const cycle = glance < 9 ? -1 : (glance - 9) % 12;
+    level.flags.lookWarn = 0;
+    if (cycle < 0 || cycle >= 5.2) {
+      ines.blind = true; ines.faceTo = 0; ines.crouch = .45; ines.lookAt = null;
+      if (cycle >= 5.2) level.flags.lookSaid = false;
+    } else if (cycle < 1.6) {
+      ines.blind = true; ines.faceTo = 0; ines.crouch = .2; ines.lookAt = null;
+      level.flags.lookWarn = .55;
+      if (!level.flags.lookSaid) { level.flags.lookSaid = true; game.say('inesLook'); }
+    } else {
+      ines.blind = false; ines.crouch = 0; ines.lookAt = ledgeLook;
+      ines.faceTo = Math.atan2(ledgeLook.x - ines.root.position.x, ledgeLook.z - ines.root.position.z);
+    }
   };
   level.intro = [
     { t: 0, fn: () => game.camShot([-6.2, 1.0, -4.6], [1.4, 1.1, .6]) },

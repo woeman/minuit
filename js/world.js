@@ -88,6 +88,7 @@ export class World {
     const d = new THREE.Vector3().subVectors(b, a);
     for (const bx of this.boxes) {
       if (!bx.on || bx === ignore || bx.tag === 'glass') continue;
+      if (bx.cyl) { if (segCyl(a, b, bx)) return false; continue; }
       if (segBox(a, d, bx.min, bx.max)) return false;
     }
     return true;
@@ -102,6 +103,27 @@ export class World {
     for (const zn of this.zones) if (x >= zn.min[0] && x <= zn.max[0] && z >= zn.min[2] && z <= zn.max[2]) return zn;
     return null;
   }
+}
+
+// Segment against an upright cylinder stored on the box: { x, z, r, y0, y1 }.
+function segCyl(a, b, bx) {
+  const c = bx.cyl;
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const fx = a.x - c.x, fz = a.z - c.z;
+  const A = dx * dx + dz * dz;
+  const B = 2 * (fx * dx + fz * dz);
+  const C = fx * fx + fz * fz - c.r * c.r;
+  const hit = (t) => {
+    if (t < 0 || t > 1) return false;
+    const y = a.y + (b.y - a.y) * t;
+    return y >= c.y0 && y <= c.y1;
+  };
+  if (C <= 0) return hit(0);
+  if (A < 1e-10) return false;
+  const disc = B * B - 4 * A * C;
+  if (disc < 0) return false;
+  const s = Math.sqrt(disc);
+  return hit((-B - s) / (2 * A)) || hit((-B + s) / (2 * A));
 }
 
 // Slab test: does the segment a -> a + d hit the box?

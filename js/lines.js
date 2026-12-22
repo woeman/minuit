@@ -253,6 +253,7 @@ export const LINES = {
   caughtM: { who: 'mother', fr: 'Lucas avait raison. Il y a un chat.', en: 'Lucas was right. There is a cat.', caption: 'Trouvé dans le 38, entre deux sièges.' },
   caughtW: { who: 'waiter', fr: 'Eh\u00a0! Pas sur la terrasse, le chat\u00a0!', en: 'Hey! Not on the terrace, cat!', caption: 'Trouvé sous une table du Café du Coin.' },
   caughtK: { who: 'kiosk', fr: 'Tiens, un chat noir. Il a un collier.', en: 'Well, a black cat. He\u2019s got a collar.', caption: 'Trouvé près du kiosque, collier rouge.' },
+  inesLook: { who: 'colleague', fr: 'Hm\u00a0? Quelque chose, vers la vitre…', en: 'Hm? Something, towards the glass…' },
   caughtI: { who: 'colleague', fr: 'Théo\u00a0! Y a ton chat sur le rebord\u00a0!', en: 'Théo! Your cat\u2019s on the ledge!', caption: 'Trouvé sur le rebord, devant l\u2019atelier.' },
   caughtBusD: { who: 'driver', fr: 'Eh, le chat\u00a0! On monte pas comme ça.', en: 'Hey, cat! You don\u2019t board like that.', caption: 'Trouvé à la porte du milieu du 38.' },
 

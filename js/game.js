@@ -222,6 +222,7 @@ export class Game {
       } else if (h.meter < .1 && h.lookAt && !h.keepLook) h.lookAt = null;
       if (h.meter > worst) { worst = h.meter; who = h; }
     }
+    if (L.flags?.lookWarn) worst = Math.max(worst, L.flags.lookWarn);
     this.ui.meter(worst, P.hidden);
     if (worst >= 1 && who) this.caught(who);
   }

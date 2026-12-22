@@ -119,14 +119,15 @@ export function build(game) {
     game.anim(() => { const k = Math.min(1, (game.time - t0) / .6); ticket.position.x = x0 + k * .35; return k < 1; });
   });
   level.spots = spots;
-  let t = 0, speed = 9, playUntil = 0;
+  let t = 0, speed = 9;
+  level.playUntil = 0;
   level.update = (dt) => {
     t += dt;
     if (!game.watch && !level.flags.free && t > 8 && game.mode === 'cut') {
       game.endIntro(); game.player.posed = false; game.player.locked = false;
-      level.flags.free = true; playUntil = t + 14;
+      level.flags.free = true; level.playUntil = t + 14;
     }
-    if (level.flags.free && t > playUntil && game.mode === 'play') {
+    if (level.flags.free && t > level.playUntil && game.mode === 'play') {
       level.flags.free = false; level.cinematic = true;
       game.player.posed = true; game.say('smell');
       game.next('office');

@@ -60,7 +60,9 @@ export function build(game) {
     terr.push(t);
   }
   const k = kiosk(); k.position.set(3.4, 0, -2.4); g.add(k);
-  world.add([2.5, 0, -3.3], [4.3, 3.2, -1.5], 'kiosk');
+  const kioskBox = world.add([2.5, 0, -3.3], [4.3, 3.2, -1.5], 'kiosk');
+  // Sight uses the round body, so the square corner no longer hides the front and the sides.
+  kioskBox.cyl = { x: 3.4, z: -2.4, r: .98, y0: 0, y1: 3.2 };
   const col = column(); col.position.set(6.3, 0, -2.6); g.add(col);
   world.add([5.68, 0, -3.22], [6.92, 3.6, -1.98], 'column');
   for (const x of [-8, 14, 22]) { const t = tree(x + 30); t.position.set(x, 0, -3.3); g.add(t); world.add([x - .2, 0, -3.5], [x + .2, 3, -3.1], 'tree'); }
@@ -78,7 +80,7 @@ export function build(game) {
   const ad = sign('Minuit, Paris', { w: 1.1, h: 1.6, bg: '#1d2340', fg: '#f1d38a', size: .14, glow: .4 }); ad.position.set(1.52, 1.2, .05); ad.rotation.y = -Math.PI / 2; sh.add(ad);
   const bn = bench(); bn.scale.set(.8, 1, .8); bn.position.set(-.3, 0, .35); bn.rotation.y = Math.PI; sh.add(bn);
   const stopSign = sign('38', { w: .5, h: .5, bg: '#1f7a7a', fg: '#ffffff', size: .6 }); stopSign.position.set(-1.5, 2.9, -.5); sh.add(stopSign);
-  world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'shelter-back');
+  world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'glass'); // glass back: blocks walking, not a look
   world.addHide([8.4, 0, -3.15], [10, .45, -2.8], 'shelter-bench');
 
   const { sun } = lights(scene, { sunPos: [-6, 12, 4], sunAt: [4, 0, -3], sunI: 3.0, hemi: .8, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 14, mapSize: game.low ? 1024 : 2048 });
@@ -89,10 +91,10 @@ export function build(game) {
   const student = new Human(PEOPLE.student); student.role = 'student'; student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
   student.head.rotation.x = .5;
   const waiter = new Human({ ...PEOPLE.resident, name: 'Le serveur', coat: '#2a2a2a', apron: '#f2efe8', hat: null }); waiter.role = 'waiter';
-  waiter.root.position.set(-.6, 0, -.2); waiter.yaw = Math.PI; waiter.faceTo = Math.PI; waiter.range = 2.4; waiter.fov = 60 * Math.PI / 180;
+  waiter.root.position.set(-.6, 0, -.2); waiter.yaw = Math.PI; waiter.faceTo = Math.PI; waiter.range = 2.6; waiter.fov = 110 * Math.PI / 180;
   waiter.blind = true;
   const seller = new Human({ ...PEOPLE.concierge, name: 'La marchande', coat: '#2d4a3a', glasses: false }); seller.role = 'kiosk';
-  seller.root.position.set(4.55, 0, -1.7); seller.yaw = -Math.PI / 2; seller.faceTo = seller.yaw; seller.range = 2.2; seller.fov = 55 * Math.PI / 180;
+  seller.root.position.set(4.55, 0, -1.7); seller.yaw = -Math.PI / 2; seller.faceTo = seller.yaw; seller.range = 3.4; seller.fov = 70 * Math.PI / 180;
   seller.blind = true;
   for (const h of [commuter, student, waiter, seller]) scene.add(h.root);
   // the bus and its driver
@@ -156,7 +158,7 @@ export function build(game) {
       if (state.x > 60) { state.phase = 'wait'; state.t = 0; state.buses++; resetPeople(); }
     }
     B.position.x = state.x; B.setDoors(state.doors); B.visible = state.phase !== 'wait';
-    seller.blind = Math.hypot(P.pos.x - 4.55, P.pos.z + 1.7) > 1.3 || P.sneaking;
+    seller.blind = Math.hypot(P.pos.x - 4.55, P.pos.z + 1.7) > seller.range || P.sneaking;
     waiter.blind = P.pos.y < .4;
     waiter.yaw = Math.PI + Math.sin(state.t * .25) * .4;
     if (state.phase === 'open' && state.t > .5 && state.t < 1.8 && Math.abs(P.pos.x - MID) < 1.1 && P.pos.z < -3.4 && !P.hidden) {
