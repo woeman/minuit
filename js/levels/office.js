@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, streetLamp, tree, planter, sky, sign } from './common.js';
-import { box, rbox, cyl, desk, bistroChair, plant, picture } from '../props.js';
+import { box, rbox, cyl, lathe, desk, bistroChair, plant, picture } from '../props.js';
 import { std, M, pavementTex, asphaltTex, stoneTex, plasterTex, herringboneTex, tex } from '../materials.js';
 import { UI } from '../lines.js';
 
@@ -48,6 +48,14 @@ export function build(game) {
   const pl = plant({ h: 1.6, leaves: 12, potR: .22, potH: .4, seed: 77 }); pl.g.position.set(-3.8, 0, 1.0); room.add(pl.g);
   const pic = picture({ w: 1.4, h: .9, y: 1.4, seed: 2 }); pic.g.position.set(.5, 0, 6.1); pic.g.rotation.y = Math.PI; room.add(pic.g);
   const lamp = new THREE.PointLight('#ffe2b8', 4, 9, 1.2); lamp.position.set(.5, 2.8, 3); scene.add(lamp);
+  // under Théo's desk: a folded jumper and a small bed, kept just in case
+  rbox(.4, .08, .32, .03, std('#6a7380', { roughness: .95 }), 1.4, .02, 2.15, room);
+  const nest = lathe([[0, 0], [.16, 0], [.18, .05], [.14, .07], [0, .05]], std('#c9b79a', { roughness: .9 }), 1.15, 0, 2.35, room, 16);
+  // a photo of a black cat on his desk, and a spare collar by the glass
+  box(.08, .1, .015, M.darkWood(), 1.55, .78, 1.72, room);
+  box(.06, .07, .004, std('#1a1a1a'), 1.55, .8, 1.71, room);
+  const spare = new THREE.Mesh(new THREE.TorusGeometry(.03, .007, 8, 14), std('#9e2a2b'));
+  spare.rotation.x = Math.PI / 2; spare.position.set(1.7, .64, .05); room.add(spare);
   // planter under the window: the first step up
   const pt = planter(1.4, .45); pt.position.set(1.4, 0, -.7); g.add(pt);
   world.add([.7, 0, -.93], [2.1, .45, -.47], 'planter');

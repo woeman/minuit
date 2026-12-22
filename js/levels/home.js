@@ -6,6 +6,8 @@ import { buildApartment } from '../apartment.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights } from './common.js';
+import { box, rbox, cyl, lathe } from '../props.js';
+import { std, M } from '../materials.js';
 import { UI } from '../lines.js';
 
 export function build(game) {
@@ -40,6 +42,33 @@ export function build(game) {
     reflector.position.set(0, mirror.y, .03);
     mirror.group.add(reflector);
   }
+  // Quiet traces of Théo and Pépin. Nothing here is explained.
+  const story = new THREE.Group(); scene.add(story);
+  // a spare red collar in the empty key dish
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.035, .008, 8, 16), std('#9e2a2b', { roughness: .6 }));
+  collar.rotation.x = Math.PI / 2; collar.position.set(4.55, .86, 7.8); story.add(collar);
+  // a small photo of a black cat, turned toward the pillow
+  const frame = rbox(.12, .16, .02, .005, M.darkWood(), 10.55, .58, .82, story);
+  frame.rotation.y = .4;
+  box(.09, .12, .005, std('#1a1a1a'), 10.55, .6, .83, story).rotation.y = .4;
+  box(.03, .025, .004, std('#e0a84a'), 10.56, .64, .835, story).rotation.y = .4;
+  // a drawing of a facade, with a small black mark on the ledge
+  const plan = box(.28, .004, .2, std('#f4f0e6'), 7.35, .765, 4.05, story);
+  plan.rotation.y = .2;
+  box(.08, .005, .01, std('#cbbfa6'), 7.35, .77, 4.12, story);
+  box(.012, .006, .01, std('#111'), 7.38, .772, 4.12, story);
+  // a card on the fridge, and a shopping list with one word underlined
+  box(.09, .12, .004, std('#f7f1e4'), 3.12, 1.15, 7.33, story);
+  box(.06, .012, .003, std('#3a3a3a'), 3.12, 1.18, 7.328, story);
+  box(.11, .14, .004, std('#fffdf6'), 2.88, 1.05, 7.33, story);
+  box(.07, .008, .003, std('#9e2a2b'), 2.88, 1.02, 7.328, story);
+  // a grey jumper on the sofa, worn in one corner
+  const jumper = rbox(.38, .06, .28, .03, std('#6a7380', { roughness: .95 }), 3.85, .48, 2.15, story);
+  jumper.rotation.y = -.3;
+  // a lint roller by the door, dark with fur
+  cyl(.018, .018, .12, std('#d8d2c6'), 6.35, .02, 7.55, story, 10).rotation.z = Math.PI / 2;
+  cyl(.02, .02, .08, std('#2a2a2a'), 6.35, .02, 7.55, story, 10).rotation.z = Math.PI / 2;
+
   const mirrorItem = tags.items.miroir;
   const mirrorSpot = mirrorItem ? new THREE.Vector3(mirrorItem.x, 0, mirrorItem.z + .55) : null;
 

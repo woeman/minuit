@@ -41,6 +41,11 @@ export function build(game) {
   box(2.4, 3.6, .1, std('#3d4a3c'), 0, 0, .05, door);
   box(1.1, 3.38, .1, std('#3d4a3c'), -.3, 0, -.4, door).rotation.y = 1.2;
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
+  // a chalk cat, almost washed off the pavement by his door
+  const chalk = new THREE.Mesh(new THREE.CircleGeometry(.09, 10), std('#d8d2c4', { transparent: true, opacity: .35, roughness: 1 }));
+  chalk.rotation.x = -Math.PI / 2; chalk.position.set(-4.15, .005, -.15); g.add(chalk);
+  const chalk2 = new THREE.Mesh(new THREE.CircleGeometry(.05, 8), std('#d8d2c4', { transparent: true, opacity: .28, roughness: 1 }));
+  chalk2.rotation.x = -Math.PI / 2; chalk2.position.set(-4.05, .005, -.05); g.add(chalk2);
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
   }

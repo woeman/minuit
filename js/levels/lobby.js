@@ -99,6 +99,14 @@ export function build(game) {
     box(.16, .015, .01, M.brass(), -.8 + i * .32, 1.22 + j * .24, .225, lb);
   }
   world.add([X0, .95, 3.25], [X0 + .25, 2.05, 5.35], 'boxes');
+  // one letterbox has a small brass plate, and a dish of water by the lodge step
+  const plate = sign('MOREL', { w: .22, h: .06, bg: '#8a7040', fg: '#f3e6c2', border: false, size: .7 });
+  plate.position.set(X0 + .28, 1.42, 4.62); plate.rotation.y = Math.PI / 2; g.add(plate);
+  lathe([[0, 0], [.05, 0], [.055, .025], [.05, .025], [.045, .006], [0, .006]], std('#d8e4ea', { roughness: .2 }), 1.55, 0, 3.55, g, 16);
+  // a flattened cardboard square under the stairs, and a faded ribbon
+  box(.42, .012, .32, std('#c4a574', { roughness: 1 }), -.95, .005, 11.05, g);
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(.03, .006, 6, 12), std('#9e2a2b'));
+  ribbon.rotation.x = Math.PI / 2; ribbon.position.set(-.82, .02, 10.95); g.add(ribbon);
 
   // Hiding places: two palms by the door, a bench, a pram, the shadow under the stairs.
   const hide = (x, z, r) => world.addHide([x - r, 0, z - r], [x + r, .7, z + r], 'hide');
