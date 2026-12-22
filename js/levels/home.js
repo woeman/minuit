@@ -73,7 +73,7 @@ export function build(game) {
   const mirrorSpot = mirrorItem ? new THREE.Vector3(mirrorItem.x, 0, mirrorItem.z + .55) : null;
 
   // Théo, who is about to leave.
-  const owner = new Human(PEOPLE.owner);
+  const owner = new Human(PEOPLE.owner); owner.role = 'owner';
   owner.root.position.set(5.3, 0, 5.2); owner.yaw = Math.PI;
   scene.add(owner.root);
   const front = tags.front;
@@ -84,7 +84,7 @@ export function build(game) {
     id: 'home', scene, world, blockers: tags.camBlockers,
     camOpts: { ceiling: B.ceiling, floor: 0 },
     spawn: { x: 4.95, y: 0, z: 5.75, rot: 160 },
-    objective: UI.objHome, humans: [], tags, reflector, mirrorSpot, owner,
+    objective: UI.objHome, humans: [], folk: [owner], tags, reflector, mirrorSpot, owner,
     flags: {},
   };
 

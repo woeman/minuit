@@ -66,15 +66,15 @@ export function build(game) {
 
   lights(scene, { sunPos: [-8, 12, -10], sunAt: [0, 0, 0], sunI: 2.8, hemi: .85, shadowSize: 12, mapSize: game.low ? 1024 : 2048 });
 
-  const owner = new Human(PEOPLE.owner);
+  const owner = new Human(PEOPLE.owner); owner.role = 'owner';
   owner.crouch = .45; owner.root.position.set(1.4, 0, 2.55); owner.yaw = 0; owner.faceTo = 0;
-  const ines = new Human(PEOPLE.colleague); ines.crouch = .45; ines.root.position.set(-2.2, 0, 3.05); ines.yaw = 0; ines.faceTo = 0;
+  const ines = new Human(PEOPLE.colleague); ines.role = 'colleague'; ines.crouch = .45; ines.root.position.set(-2.2, 0, 3.05); ines.yaw = 0; ines.faceTo = 0;
   scene.add(owner.root, ines.root);
 
   const level = {
     id: 'office', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: -8.4, y: 0, z: -3.6, rot: 70 },
-    objective: UI.objOffice, humans: [ines], flags: {},
+    objective: UI.objOffice, humans: [ines], folk: [owner, ines], flags: {},
   };
   ines.range = 6; ines.fov = 80 * Math.PI / 180; ines.blind = true;
   let glance = 0;

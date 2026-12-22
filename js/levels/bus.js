@@ -68,11 +68,13 @@ export function build(game) {
   const inner = new THREE.PointLight('#fff4dc', 2, 9, 1.2); inner.position.set(0, 2.2, 0); scene.add(inner);
 
   // Passengers.
-  const mother = new Human(PEOPLE.mother); mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
-  const child = new Human(PEOPLE.child); child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
-  const stander = new Human(PEOPLE.student); stander.root.position.set(-.75, 0, .25); stander.yaw = Math.PI / 2 - .3;
+  const mother = new Human(PEOPLE.mother); mother.role = 'mother'; mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
+  const child = new Human(PEOPLE.child); child.role = 'child'; child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
+  const stander = new Human(PEOPLE.student); stander.role = 'student'; stander.root.position.set(-.75, 0, .25); stander.yaw = Math.PI / 2 - .3;
   stander.reach = .9;
-  for (const h of [mother, child, stander]) scene.add(h.root);
+  const driver = new Human(PEOPLE.driver); driver.role = 'driver'; driver.crouch = .35; driver.root.position.set(4.7, 0, -.55); driver.yaw = Math.PI / 2; driver.faceTo = driver.yaw;
+  const commuter = new Human(PEOPLE.commuter); commuter.role = 'commuter'; commuter.root.position.set(-1.55, 0, .62); commuter.yaw = -Math.PI / 2; commuter.faceTo = commuter.yaw;
+  for (const h of [mother, child, stander, driver, commuter]) scene.add(h.root);
 
   // Paris going past: a row of buildings on the left, the river and the far bank on the right.
   const town = new THREE.Group(); g.add(town);
@@ -102,7 +104,7 @@ export function build(game) {
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.6, y: 0, z: .72, rot: -90 },
-    objective: UI.objBus, humans: [], flags: { ride: true }, cinematic: !!game.watch,
+    objective: UI.objBus, humans: [], folk: [mother, child, stander, driver, commuter], flags: { ride: true }, cinematic: !!game.watch,
   };
   const ticket = new THREE.Mesh(new THREE.PlaneGeometry(.12, .06), std('#f4efe4'));
   ticket.rotation.x = -Math.PI / 2; ticket.position.set(1.1, .01, .05); g.add(ticket);
@@ -137,7 +139,7 @@ export function build(game) {
     bridge.position.x -= v * dt * .35; tower.position.x -= v * dt * .02;
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
-    for (const h of [mother, child, stander]) h.update(dt);
+    for (const h of [mother, child, stander, driver, commuter]) h.update(dt);
     if (!game.watch && level.flags.free && game.mode === 'play' && game.player.pos.z < .35) {
       mother.blind = false; mother.range = 3.5;
       const v = mother.sees(game.player, world);

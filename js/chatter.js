@@ -1,6 +1,10 @@
 // Where the extra lines are heard. A line with x/z waits until Pépin is close.
 // A line with `at` is spoken once that many seconds have passed in the level.
 // Both kinds wait for a free subtitle slot, so they do not pile up.
+// A person's line also waits until that person is on screen and nearby.
+
+import * as THREE from 'three';
+import { LINES } from './lines.js';
 
 export const CHATTER = {
   home: [
@@ -54,9 +58,9 @@ export const CHATTER = {
     { key: 'ppl11', at: 28 },
     { key: 'ppl09', at: 34 },
     { key: 'ppl55', at: 40 },
-    { key: 'ear11', at: 9 },
-    { key: 'ear12', at: 16 },
-    { key: 'ear26', at: 22 },
+    { key: 'ear11', at: 9, x: -1.0, z: 9.0, r: 1.8 },
+    { key: 'ear12', at: 16, x: -1.0, z: 9.0, r: 1.8 },
+    { key: 'ear26', at: 22, x: -0.4, z: 2.2, r: 1.8 },
   ],
   street: [
     { key: 'pep31', x: -4.5, z: -0.6, r: 1.2 },
@@ -84,25 +88,25 @@ export const CHATTER = {
     { key: 'ear03', at: 4 },
     { key: 'ear04', at: 7 },
     { key: 'ear24', at: 10 },
-    { key: 'ear30', at: 13 },
+    { key: 'ear30', at: 13, x: -1.4, z: -1.2, r: 1.6 },
     { key: 'ear05', at: 7.5 },
     { key: 'ear06', at: 11.5 },
     { key: 'ear28', at: 15 },
-    { key: 'ear07', at: 9 },
-    { key: 'ear08', at: 17 },
-    { key: 'ear09', at: 5.5 },
-    { key: 'ear10', at: 12 },
-    { key: 'ear25', at: 19 },
-    { key: 'ear13', at: 8.5 },
-    { key: 'ear14', at: 14.5 },
-    { key: 'ear15', at: 6 },
-    { key: 'ear16', at: 16.5 },
-    { key: 'ear29', at: 20 },
-    { key: 'ear17', at: 10.5 },
-    { key: 'ear18', at: 18.5 },
-    { key: 'ear19', at: 13.5 },
-    { key: 'ear20', at: 15.5 },
-    { key: 'ear21', at: 21 },
+    { key: 'ear07', at: 9, x: 0.2, z: -3.4, r: 1.7 },
+    { key: 'ear08', at: 17, x: 0.2, z: -3.4, r: 1.7 },
+    { key: 'ear09', at: 5.5, x: 7.4, z: -2.0, r: 1.7 },
+    { key: 'ear10', at: 12, x: 7.4, z: -2.0, r: 1.7 },
+    { key: 'ear25', at: 19, x: 7.4, z: -2.0, r: 1.7 },
+    { key: 'ear13', at: 8.5, x: -7.6, z: -2.8, r: 1.6 },
+    { key: 'ear14', at: 14.5, x: -7.6, z: -2.8, r: 1.6 },
+    { key: 'ear15', at: 6, x: 1.2, z: -3.6, r: 1.6 },
+    { key: 'ear16', at: 16.5, x: 1.2, z: -3.6, r: 1.6 },
+    { key: 'ear29', at: 20, x: 1.2, z: -3.6, r: 1.6 },
+    { key: 'ear17', at: 10.5, x: 5.6, z: -0.8, r: 1.6 },
+    { key: 'ear18', at: 18.5, x: 5.6, z: -0.8, r: 1.6 },
+    { key: 'ear19', at: 13.5, x: 6.8, z: -1.5, r: 1.6 },
+    { key: 'ear20', at: 15.5, x: 8.8, z: -2.6, r: 1.6 },
+    { key: 'ear21', at: 21, x: 8.8, z: -2.6, r: 1.6 },
   ],
   bus: [
     { key: 'pep41', at: 1.2 },
@@ -116,7 +120,7 @@ export const CHATTER = {
     { key: 'pep43', at: 10.2 },
     { key: 'ppl35', at: 11.0 },
     { key: 'ppl38', at: 12.0 },
-    { key: 'ear22', at: 13.0 },
+    { key: 'ear22', at: 13.0, x: -.75, z: .25, r: 1.7 },
     { key: 'pep42', at: 13.4 },
     { key: 'pep44', at: 13.8 },
     { key: 'ppl36', at: 14.2 },
@@ -129,10 +133,9 @@ export const CHATTER = {
     { key: 'ppl52', at: 19.0 },
     { key: 'ppl37', at: 19.6 },
     { key: 'ppl39', at: 20.2 },
-    { key: 'ear23', at: 20.8 },
+    { key: 'ear23', at: 20.8, x: -.75, z: .25, r: 1.7 },
     { key: 'ppl26', at: 21.2 },
     { key: 'ppl57', at: 21.6 },
-    { key: 'ppl58', at: 22.0 },
     { key: 'pep48', at: 22.4 },
   ],
   office: [
@@ -159,13 +162,75 @@ export const CHATTER = {
   ],
 };
 
-function pickLevelLines(list) {
+const CLASH = { ear07: 'ear19', ear19: 'ear07', ppl14: 'ear25', ear25: 'ppl14' };
+const MODELED = new Set(['owner', 'concierge', 'resident', 'postman', 'commuter', 'student', 'waiter', 'kiosk', 'driver', 'mother', 'child', 'colleague']);
+const _pos = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+
+function clashes(game, key) {
+  const other = CLASH[key];
+  return !!(other && (game.heardLines.has(other) || game.pendingLines.has(other)));
+}
+
+function onScreen(game, x, y, z) {
+  const cam = game.camera;
+  if (!cam) return false;
+  cam.updateMatrixWorld(true);
+  _eye.set(x, y, z).project(cam);
+  return _eye.z > -1 && _eye.z < 1 && Math.abs(_eye.x) <= 1.05 && Math.abs(_eye.y) <= 1.12;
+}
+
+function folkOf(level) {
+  const list = [];
+  for (const h of level.folk || []) list.push(h);
+  for (const h of level.humans || []) if (!list.includes(h)) list.push(h);
+  if (level.owner && !list.includes(level.owner)) list.push(level.owner);
+  return list;
+}
+
+// True when this line fits the moment: the clash partner has not been used,
+// Terminus is not spoken on the ride, and a modeled speaker is visible, nearby and on screen.
+export function canHear(game, key) {
+  const line = LINES[key];
+  if (!line || clashes(game, key)) return false;
+  const L = game.level;
+  if (key === 'ppl58' && (L?.id === 'bus' || L?.flags?.ride)) return false;
+  const who = line.who;
+  if (who === 'pepin' || who === 'voice' || !MODELED.has(who)) return true;
+  if (!L || !game.player) return false;
+  const person = folkOf(L).find(h => (h.role === who || (who === 'owner' && h === L.owner)) && h.root?.visible && h.active !== false);
+  if (!person) return false;
+  person.root.getWorldPosition(_pos);
+  const P = game.player.pos;
+  if (Math.hypot(P.x - _pos.x, P.z - _pos.z) > 5.5) return false;
+  const s = person.look?.height || 1;
+  return onScreen(game, _pos.x, _pos.y + 1.62 * s - (person.crouch || 0) * .5, _pos.z);
+}
+
+function placeFits(game, c) {
+  if (c.x == null) return true;
+  const P = game.player.pos;
+  if (Math.hypot(P.x - c.x, P.z - c.z) >= (c.r || 1)) return false;
+  const who = LINES[c.key]?.who;
+  if (who && who !== 'pepin' && who !== 'voice' && !MODELED.has(who)) return onScreen(game, c.x, .9, c.z);
+  return true;
+}
+
+function pickLevelLines(game, list) {
   const pool = list.slice();
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, 5);
+  const picked = [];
+  const held = new Set();
+  for (const c of pool) {
+    if (picked.length >= 5) break;
+    if (clashes(game, c.key) || held.has(c.key)) continue;
+    picked.push(c);
+    if (CLASH[c.key]) held.add(CLASH[c.key]);
+  }
+  return picked;
 }
 
 export function tickChatter(game) {
@@ -175,18 +240,16 @@ export function tickChatter(game) {
   const list = CHATTER[L.id];
   if (!list) return;
   L.talkT = (L.talkT || 0) + (game._chatterDt || 0);
-  if (!L.extraLines) L.extraLines = pickLevelLines(list);
+  if (!L.extraLines) L.extraLines = pickLevelLines(game, list);
   // Story lines already on screen or waiting go first.
   if (game.lineT > 0 || game.lineQ.length) return;
   if (L.extraSaid >= 5) return;
   if (L.lastExtra != null && L.talkT - L.lastExtra < 9) return;
-  const P = game.player.pos;
   for (const c of L.extraLines) {
     if (game.heardLines.has(c.key) || game.pendingLines.has(c.key)) continue;
     if (c.needFree && !L.flags?.free) continue;
-    const near = c.x == null || Math.hypot(P.x - c.x, P.z - c.z) < (c.r || 1);
     const timed = c.at == null || L.talkT >= c.at;
-    if (!near || !timed) continue;
+    if (!timed || !placeFits(game, c) || !canHear(game, c.key)) continue;
     game.say(c.key);
     L.extraSaid = (L.extraSaid || 0) + 1;
     L.lastExtra = L.talkT;

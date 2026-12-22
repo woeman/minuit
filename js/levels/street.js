@@ -85,19 +85,19 @@ export function build(game) {
   sun.shadow.camera.far = 60;
 
   // People at the stop.
-  const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
-  const student = new Human(PEOPLE.student); student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
+  const commuter = new Human(PEOPLE.commuter); commuter.role = 'commuter'; commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
+  const student = new Human(PEOPLE.student); student.role = 'student'; student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
   student.head.rotation.x = .5;
-  const waiter = new Human({ ...PEOPLE.resident, name: 'Le serveur', coat: '#2a2a2a', apron: '#f2efe8', hat: null });
+  const waiter = new Human({ ...PEOPLE.resident, name: 'Le serveur', coat: '#2a2a2a', apron: '#f2efe8', hat: null }); waiter.role = 'waiter';
   waiter.root.position.set(-.6, 0, -.2); waiter.yaw = Math.PI; waiter.faceTo = Math.PI; waiter.range = 2.4; waiter.fov = 60 * Math.PI / 180;
   waiter.blind = true;
-  const seller = new Human({ ...PEOPLE.concierge, name: 'La marchande', coat: '#2d4a3a', glasses: false });
+  const seller = new Human({ ...PEOPLE.concierge, name: 'La marchande', coat: '#2d4a3a', glasses: false }); seller.role = 'kiosk';
   seller.root.position.set(4.55, 0, -1.7); seller.yaw = -Math.PI / 2; seller.faceTo = seller.yaw; seller.range = 2.2; seller.fov = 55 * Math.PI / 180;
   seller.blind = true;
   for (const h of [commuter, student, waiter, seller]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
-  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.root.position.set(4.2, .35, -.6); B.add(driver.root);
+  const driver = new Human(PEOPLE.driver); driver.role = 'driver'; driver.crouch = .5; driver.root.position.set(4.2, .35, -.6); B.add(driver.root);
   const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;
 
   const STOP = 8.6, MID = STOP - .4;
@@ -105,7 +105,7 @@ export function build(game) {
   const level = {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
-    objective: UI.objStreet, humans: [commuter, student, waiter, seller], flags: {}, bus: state,
+    objective: UI.objStreet, folk: [commuter, student, waiter, seller, driver], humans: [commuter, student, waiter, seller], flags: {}, bus: state,
   };
   const spots = [];
   const spot = (x, z, r, label, fn) => spots.push({ pos: new THREE.Vector3(x, 0, z), r, label, fn, once: true, used: false });
