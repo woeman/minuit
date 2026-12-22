@@ -243,7 +243,7 @@ export function tickChatter(game) {
   if (!L.extraLines) L.extraLines = pickLevelLines(game, list);
   // Story lines already on screen or waiting go first.
   if (game.lineT > 0 || game.lineQ.length) return;
-  if (L.extraSaid >= 5) return;
+  if ((game.extraSaid?.[L.id] || 0) >= 1) return;
   if (L.lastExtra != null && L.talkT - L.lastExtra < 9) return;
   for (const c of L.extraLines) {
     if (game.heardLines.has(c.key) || game.pendingLines.has(c.key)) continue;
@@ -251,8 +251,26 @@ export function tickChatter(game) {
     const timed = c.at == null || L.talkT >= c.at;
     if (!timed || !placeFits(game, c) || !canHear(game, c.key)) continue;
     game.say(c.key);
-    L.extraSaid = (L.extraSaid || 0) + 1;
+    game.extraSaid = game.extraSaid || {};
+    game.extraSaid[L.id] = (game.extraSaid[L.id] || 0) + 1;
     L.lastExtra = L.talkT;
     return;
   }
+}
+
+// A person on a path may offer one of this level's chosen extras, within the same budget.
+export function sayExtra(game, key) {
+  const L = game.level;
+  if (!L || !canHear(game, key)) return;
+  const list = CHATTER[L.id];
+  if (!list) return;
+  if (!L.extraLines) L.extraLines = pickLevelLines(game, list);
+  if (!L.extraLines.some(c => c.key === key)) return;
+  if ((game.extraSaid?.[L.id] || 0) >= 1) return;
+  if (L.lastExtra != null && (L.talkT || 0) - L.lastExtra < 9) return;
+  if (game.lineT > 0 || game.lineQ.length) return;
+  game.say(key);
+  game.extraSaid = game.extraSaid || {};
+  game.extraSaid[L.id] = (game.extraSaid[L.id] || 0) + 1;
+  L.lastExtra = L.talkT || 0;
 }

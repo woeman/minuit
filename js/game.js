@@ -73,7 +73,7 @@ export class Game {
   }
 
   start(watch = false) {
-    this.watch = watch; this.stats = { caught: 0, start: this.time, things: new Set() }; this.heardLines = new Set(); this.pendingLines = new Set();
+    this.watch = watch; this.stats = { caught: 0, start: this.time, things: new Set() }; this.heardLines = new Set(); this.pendingLines = new Set(); this.extraSaid = {};
     this.ui.watch(watch);
     this.input.enabled = !watch;
     this.next('home', true);

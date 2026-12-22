@@ -6,7 +6,7 @@ import { lights, sign, facade, sky } from './common.js';
 import { box, rbox, cyl, lathe, plant, chair } from '../props.js';
 import { M, std, lobbyTileTex, marbleTex, plasterTex, tex, pavementTex } from '../materials.js';
 import { UI } from '../lines.js';
-import { canHear } from '../chatter.js';
+import { sayExtra } from '../chatter.js';
 
 const X0 = -3, X1 = 3, Z0 = 0, Z1 = 12, C = 4.2;
 
@@ -210,9 +210,9 @@ export function build(game) {
   // Comings and goings, on a loop.
   const S = [
     { t: 10, fn: () => { resident.root.visible = true; resident.active = true; resident.root.position.set(1.4, 0, 9.6); resident.yaw = Math.PI;
-      resident.setPath([{ x: 1.0, z: 8.6, fn: () => { if (canHear(game, 'ppl16')) game.say('ppl16'); } }, { x: .4, z: 5.0, fn: () => { if (canHear(game, 'ppl13')) game.say('ppl13'); } }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); if (canHear(game, 'ppl15')) game.say('ppl15'); setTimeout(() => game.say('byeBack'), 1500); } }, { x: -.55, z: .9, fn: () => { if (canHear(game, 'ppl14')) game.say('ppl14'); if (canHear(game, 'ppl17')) game.say('ppl17'); openDoor(6.5); } }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
+      resident.setPath([{ x: 1.0, z: 8.6, fn: () => sayExtra(game, 'ppl16') }, { x: .4, z: 5.0, fn: () => sayExtra(game, 'ppl13') }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); sayExtra(game, 'ppl15'); setTimeout(() => game.say('byeBack'), 1500); } }, { x: -.55, z: .9, fn: () => { sayExtra(game, 'ppl14'); sayExtra(game, 'ppl17'); openDoor(6.5); } }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
     { t: 31, fn: () => { postman.root.visible = true; postman.active = true; postman.root.position.set(-.55, 0, -3.2); postman.yaw = 0; openDoor(4.2);
-      postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => { game.say('post'); if (canHear(game, 'ppl18')) game.say('ppl18'); } }, { x: -.6, z: 1.5, fn: () => { if (canHear(game, 'ppl21')) game.say('ppl21'); } }, { x: -2.2, z: 4.3, face: -90, wait: 6, fn: () => { if (canHear(game, 'ppl19')) game.say('ppl19'); if (canHear(game, 'ppl20')) game.say('ppl20'); if (canHear(game, 'ppl22')) game.say('ppl22'); } }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); if (canHear(game, 'ppl56')) game.say('ppl56'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
+      postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => { game.say('post'); sayExtra(game, 'ppl18'); } }, { x: -.6, z: 1.5, fn: () => sayExtra(game, 'ppl21') }, { x: -2.2, z: 4.3, face: -90, wait: 6, fn: () => { sayExtra(game, 'ppl19'); sayExtra(game, 'ppl20'); sayExtra(game, 'ppl22'); } }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); sayExtra(game, 'ppl56'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
   ];
   const LOOP = 58;
   level.t = 0;
