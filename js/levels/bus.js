@@ -59,6 +59,7 @@ export function build(game) {
     rbox(.48, .1, .9, .04, seatM, 0, .42, 0, sg);
     const back = rbox(.1, .5, .9, .04, seatM, -.24, .5, 0, sg); back.rotation.z = -.12;
     seats.push([x, s]);
+    world.addHide([x - .28, 0, s * .72 - .38], [x + .28, .4, s * .72 + .38], 'seat');
   }
   for (const x of [-3.35, -.75, 1.85, 4.45]) cyl(.025, .025, H, poleM, x, 0, 0, g, 10);
   // the stop request strip and a ceiling light row
@@ -125,7 +126,7 @@ export function build(game) {
     t += dt;
     if (!game.watch && !level.flags.free && t > 8 && game.mode === 'cut') {
       game.endIntro(); game.player.posed = false; game.player.locked = false;
-      level.flags.free = true; level.playUntil = t + 14;
+      level.flags.free = true; level.playUntil = t + 25;
     }
     if (level.flags.free && t > level.playUntil && game.mode === 'play') {
       level.flags.free = false; level.cinematic = true;
@@ -133,7 +134,7 @@ export function build(game) {
       game.next('office');
     }
     // the city slides past; buildings wrap round
-    const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
+    const k = t > 32 ? Math.max(0, 1 - (t - 32) / 3) : 1;
     const v = speed * k;
     for (const f of fronts) { f.position.x -= v * dt; if (f.position.x < -45) f.position.x += 77; }
     trees.position.x -= v * dt; if (trees.position.x < -40) trees.position.x += 44;
@@ -141,11 +142,18 @@ export function build(game) {
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
     for (const h of [mother, child, stander, driver, commuter]) h.update(dt);
-    if (!game.watch && level.flags.free && game.mode === 'play' && game.player.pos.z < .35) {
+    level.flags.lookWarn = 0;
+    const out = game.player.pos.z < .35 && !game.player.hidden;
+    if (!game.watch && level.flags.free && game.mode === 'play' && out) {
       mother.blind = false; mother.range = 3.5;
-      const v = mother.sees(game.player, world);
-      mother.meter = Math.min(1, (mother.meter || 0) + v * dt);
+      mother.lookAt = game.player.pos.clone();
+      // The eye shows at once, then about three seconds to get back under the seat.
+      mother.meter = Math.min(1, (mother.meter || 0) + dt / 3.2);
+      level.flags.lookWarn = Math.max(.5, mother.meter);
       if (mother.meter >= 1) game.caught(mother);
+    } else {
+      mother.meter = Math.max(0, (mother.meter || 0) - dt * .8);
+      if (!out) mother.lookAt = null;
     }
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };

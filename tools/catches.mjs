@@ -114,13 +114,17 @@ function check(name, caught, avoided) {
   const G = boot('bus');
   G.level.flags.free = true;
   G.level.playUntil = 999;
-  run(G, 4, () => hold(G, 1.5, 0, 0.05, false));
+  run(G, 2, () => hold(G, 1.5, 0, 0.05, false));
+  const early = G.mode === 'caught';
+  const warned = (G.level.flags.lookWarn || 0) >= .5;
+  run(G, 2.2, () => hold(G, 1.5, 0, 0.05, false));
   const caught = G.mode === 'caught';
   const H = boot('bus');
   H.level.flags.free = true;
   H.level.playUntil = 999;
-  run(H, 4, () => hold(H, 2.6, 0, 0.72, true));
-  check('mother', caught, H.mode !== 'caught');
+  run(H, 2, () => hold(H, 1.5, 0, 0.05, false));
+  run(H, 3, () => hold(H, 2.6, 0, 0.72, true));
+  check('mother', caught && !early && warned, H.mode !== 'caught');
 }
 
 // Inès: warning first, then she turns to the window.
@@ -137,6 +141,24 @@ function check(name, caught, avoided) {
   const H = boot('office');
   run(H, 16, () => hold(H, -8.4, 0, -3.6, false));
   check('ines', caught && warned && turned, H.mode !== 'caught');
+}
+
+// Free ride lasts long enough for the four things under the seats.
+{
+  const G = boot('bus');
+  G.level.flags.free = true;
+  G.level.playUntil = 25;
+  let freeFor = 0;
+  const dt = 1 / 30;
+  for (let t = 0; t < 26; t += dt) {
+    hold(G, 2.6, 0, 0.72, true);
+    G.update(dt);
+    if (G.level.flags.free && G.levelId === 'bus') freeFor += dt;
+    else break;
+  }
+  const spots = (G.level.spots || []).length;
+  console.log(`ride free ${freeFor.toFixed(1)}s spots ${spots}`);
+  if (freeFor < 24.5 || spots < 4) { console.log('FAIL ride window'); process.exit(1); }
 }
 
 if (results.some(r => !r.ok)) process.exit(1);
