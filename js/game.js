@@ -5,7 +5,7 @@ import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO } from './lines.js';
-import { tickChatter, chatterReady } from './chatter.js';
+import { tickChatter } from './chatter.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
@@ -90,7 +90,6 @@ export class Game {
   }
 
   // ---------- talking ----------
-  chatterReady() { return chatterReady(this); }
   say(key, opts = {}) {
     const line = typeof key === 'string' ? LINES[key] : key;
     if (!line) return;

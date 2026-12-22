@@ -243,8 +243,7 @@ export function build(game) {
     // the door won't close on a cat: it nudges him
     const P = game.player.pos;
     if (door.v > .02 && door.v < .55 && P.x > -1.1 && P.x < 0 && P.z > -.3 && P.z < .25) P.z = P.z < 0 ? -.35 : .3;
-    if (!game.chatterReady() && P.z < -.15) P.z = -.15;
-    if (game.chatterReady() && P.z < -.4) { game.next('street'); }
+    if (P.z < -.4) { game.next('street'); }
     if (rare.cat) {
       other.visible = true;
       other.position.x = -2.1 + Math.sin(level.t * .7) * .08;
@@ -276,7 +275,7 @@ export function build(game) {
     { until: reading(), sneak: true }, { go: [-2.55, 6.2] },
     { until: reading(), sneak: true }, { go: [-2.2, 4.6] }, { go: [-2.0, 3.35] },
     { until: reading(), sneak: true }, { go: [-1.95, 1.05] },
-    { until: g => { const [, r, p] = g.level.humans; return g.chatterReady() && g.level.door.v > .8 && ((r.active && r.root.position.z < -.4) || (p.active && p.pi >= 4 && p.root.position.z < -.4)); }, sneak: true },
+    { until: g => { const [, r, p] = g.level.humans; return g.level.door.v > .8 && ((r.active && r.root.position.z < -.4) || (p.active && p.pi >= 4 && p.root.position.z < -.4)); }, sneak: true },
     { go: [-.9, .45] }, { go: [-.6, -1.0] },
   ];
   return level;

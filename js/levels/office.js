@@ -6,7 +6,6 @@ import { lights, facade, streetLamp, tree, planter, sky, sign } from './common.j
 import { box, rbox, cyl, lathe, desk, bistroChair, plant, picture } from '../props.js';
 import { std, M, pavementTex, asphaltTex, stoneTex, plasterTex, herringboneTex, tex } from '../materials.js';
 import { UI } from '../lines.js';
-import { CHATTER } from '../chatter.js';
 
 export function build(game) {
   const scene = new THREE.Scene();
@@ -87,7 +86,6 @@ export function build(game) {
   ];
 
   function reunion() {
-    for (const c of CHATTER.office) if (!game.heardLines.has(c.key)) game.say(c.key);
     level.flags.talkOff = true;
     const P = game.player;
     P.locked = true; P.posed = true; game.cat.setPose('meerkat', 5);

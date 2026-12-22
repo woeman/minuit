@@ -190,7 +190,7 @@ export function build(game) {
     // the mirror only reflects when Pépin is near, to keep phones smooth
     if (reflector) reflector.visible = game.mode === 'mirror' || game.camera.position.distanceTo(mirrorSpot) < 3.2 && game.camera.position.z > mirrorSpot.z - .2;
     // out of the door
-    if (level.flags.open && game.player.pos.z > handleW.z + .2 && (!game.watch || game.chatterReady())) game.next('lobby');
+    if (level.flags.open && game.player.pos.z > handleW.z + .2) game.next('lobby');
   };
 
   // Watch-me-play route: explore a little, look in the mirror, knock the glass off, then the door.
