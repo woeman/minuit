@@ -120,17 +120,19 @@ export function build(game) {
   let t = 0, speed = 9, playUntil = 0;
   level.update = (dt) => {
     t += dt;
+    if (game.watch && t > 24.5 && game.mode !== 'caught' && game.chatterReady()) { game.player.posed = false; game.next('office'); }
     if (!game.watch && !level.flags.free && t > 8 && game.mode === 'cut') {
       game.endIntro(); game.player.posed = false; game.player.locked = false;
       level.flags.free = true; playUntil = t + 14;
     }
-    if (level.flags.free && t > playUntil && game.mode === 'play') {
+    if (level.flags.free && t > playUntil && t > 23 && game.mode === 'play' && game.chatterReady()) {
       level.flags.free = false; level.cinematic = true;
       game.player.posed = true; game.say('smell');
       game.next('office');
     }
     // the city slides past; buildings wrap round
-    const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
+    const rolling = game.watch ? t < 22 || !game.chatterReady() : !level.flags.free || t < 22 || !game.chatterReady();
+    const k = rolling ? 1 : (t > 22 ? Math.max(.15, 1 - (t - 22) / 3) : 1);
     const v = speed * k;
     for (const f of fronts) { f.position.x -= v * dt; if (f.position.x < -45) f.position.x += 77; }
     trees.position.x -= v * dt; if (trees.position.x < -40) trees.position.x += 44;
@@ -154,7 +156,7 @@ export function build(game) {
     { t: 12.2, fn: () => { child.reach = 0; child.lookAt = new THREE.Vector3(10, 1, 20); game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
     { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); } },
     { t: 20.5, fn: () => { if (game.watch) game.say('smell'); } },
-    { t: 24.5, fn: () => { if (game.watch) { game.player.posed = false; game.next('office'); } } },
+    { t: 24.5, fn: () => { if (game.watch) game.player.posed = false; } },
   ];
   level.autopilot = [{ wait: 60 }];
   return level;

@@ -132,7 +132,7 @@ export function build(game) {
     studentT += dt;
     const up = studentT % 9 > 6.8;
     student.blind = !up; student.head.rotation.x = up ? 0 : .5; student.scanAmp = up ? .6 : 0;
-    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 18)) { state.phase = 'arrive'; state.x = -40; state.v = 13; game.sound('bus'); if (!state.buses) game.say('late'); }
+    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 18) && game.chatterReady()) { state.phase = 'arrive'; state.x = -40; state.v = 13; game.sound('bus'); if (!state.buses) game.say('late'); }
     if (state.phase === 'arrive') {
       const d = STOP - state.x;
       state.v = Math.min(13, Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
@@ -166,7 +166,7 @@ export function build(game) {
     // boarding through the middle door
     busFloor.on = state.phase === 'open' || state.phase === 'close';
     busFloor.min[0] = state.x - 5.5; busFloor.max[0] = state.x + 5.5;
-    if (state.doors > .7 && Math.abs(P.pos.x - MID) < .55 && P.pos.z < -3.75 && !level.flags.boarding) {
+    if (state.doors > .7 && Math.abs(P.pos.x - MID) < .55 && P.pos.z < -3.75 && !level.flags.boarding && game.chatterReady()) {
       level.flags.boarding = true;
       P.jumpTo(new THREE.Vector3(MID, .23, -5.0), () => game.next('bus'));
     }

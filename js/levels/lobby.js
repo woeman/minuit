@@ -209,9 +209,9 @@ export function build(game) {
   // Comings and goings, on a loop.
   const S = [
     { t: 10, fn: () => { resident.root.visible = true; resident.active = true; resident.root.position.set(1.4, 0, 9.6); resident.yaw = Math.PI;
-      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); setTimeout(() => game.say('byeBack'), 1500); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
+      resident.setPath([{ x: 1.0, z: 8.6, fn: () => game.say('ppl16') }, { x: .4, z: 5.0, fn: () => game.say('ppl13') }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); game.say('ppl15'); setTimeout(() => game.say('byeBack'), 1500); } }, { x: -.55, z: .9, fn: () => { game.say('ppl14'); game.say('ppl17'); openDoor(6.5); } }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
     { t: 31, fn: () => { postman.root.visible = true; postman.active = true; postman.root.position.set(-.55, 0, -3.2); postman.yaw = 0; openDoor(4.2);
-      postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => game.say('post') }, { x: -.6, z: 1.5 }, { x: -2.2, z: 4.3, face: -90, wait: 6 }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
+      postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => { game.say('post'); game.say('ppl18'); } }, { x: -.6, z: 1.5, fn: () => game.say('ppl21') }, { x: -2.2, z: 4.3, face: -90, wait: 6, fn: () => { game.say('ppl19'); game.say('ppl20'); game.say('ppl22'); } }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); game.say('ppl56'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
   ];
   const LOOP = 58;
   level.t = 0;
@@ -243,7 +243,8 @@ export function build(game) {
     // the door won't close on a cat: it nudges him
     const P = game.player.pos;
     if (door.v > .02 && door.v < .55 && P.x > -1.1 && P.x < 0 && P.z > -.3 && P.z < .25) P.z = P.z < 0 ? -.35 : .3;
-    if (P.z < -.4) { game.next('street'); }
+    if (!game.chatterReady() && P.z < -.15) P.z = -.15;
+    if (game.chatterReady() && P.z < -.4) { game.next('street'); }
     if (rare.cat) {
       other.visible = true;
       other.position.x = -2.1 + Math.sin(level.t * .7) * .08;
@@ -275,7 +276,7 @@ export function build(game) {
     { until: reading(), sneak: true }, { go: [-2.55, 6.2] },
     { until: reading(), sneak: true }, { go: [-2.2, 4.6] }, { go: [-2.0, 3.35] },
     { until: reading(), sneak: true }, { go: [-1.95, 1.05] },
-    { until: g => { const [, r, p] = g.level.humans; return g.level.door.v > .8 && ((r.active && r.root.position.z < -.4) || (p.active && p.pi >= 4 && p.root.position.z < -.4)); }, sneak: true },
+    { until: g => { const [, r, p] = g.level.humans; return g.chatterReady() && g.level.door.v > .8 && ((r.active && r.root.position.z < -.4) || (p.active && p.pi >= 4 && p.root.position.z < -.4)); }, sneak: true },
     { go: [-.9, .45] }, { go: [-.6, -1.0] },
   ];
   return level;

@@ -164,10 +164,16 @@ export function build(game) {
   level.intro = [
     { t: 0, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); owner.setPath([{ x: 5.35, z: 6.2 }, { x: 5.35, z: 6.6, face: 180, wait: 3.8 }]); owner.lookAt = null; } },
     { t: 1.2, fn: () => game.say('leave1') },
+    { t: 2.0, fn: () => game.say('ppl06') },
     { t: 2.2, fn: () => { owner.lookAt = game.player.pos.clone(); } },
     { t: 3.4, fn: () => game.say('leave2') },
+    { t: 4.2, fn: () => game.say('ppl02') },
+    { t: 5.0, fn: () => game.say('ppl04') },
     { t: 5.4, fn: () => { owner.lookAt = null; owner.setPath([{ x: 5.4, z: 7.45, face: 0 }]); } },
+    { t: 5.8, fn: () => game.say('ppl01') },
+    { t: 6.2, fn: () => game.say('ppl03') },
     { t: 6.6, fn: () => { game.say('leave3'); game.sound('handle'); doorTarget.v = 1; } },
+    { t: 7.0, fn: () => game.say('ppl05') },
     { t: 7.4, fn: () => owner.setPath([{ x: 5.4, z: 8.4 }, { x: 5.4, z: 9.4 }]) },
     { t: 9.0, fn: () => { doorTarget.v = 0; } },
     { t: 9.8, fn: () => { game.sound('slam'); owner.root.visible = false; } },
@@ -184,7 +190,7 @@ export function build(game) {
     // the mirror only reflects when Pépin is near, to keep phones smooth
     if (reflector) reflector.visible = game.mode === 'mirror' || game.camera.position.distanceTo(mirrorSpot) < 3.2 && game.camera.position.z > mirrorSpot.z - .2;
     // out of the door
-    if (level.flags.open && game.player.pos.z > handleW.z + .2) game.next('lobby');
+    if (level.flags.open && game.player.pos.z > handleW.z + .2 && (!game.watch || game.chatterReady())) game.next('lobby');
   };
 
   // Watch-me-play route: explore a little, look in the mirror, knock the glass off, then the door.

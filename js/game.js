@@ -5,6 +5,7 @@ import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO } from './lines.js';
+import { tickChatter, chatterReady } from './chatter.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
@@ -30,6 +31,8 @@ export class Game {
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = { caught: 0, start: 0, things: new Set() };
     this.huhSaid = new Set();
+    this.heardLines = new Set();
+    this.pendingLines = new Set();
   }
 
   loadLook() {
@@ -70,7 +73,7 @@ export class Game {
   }
 
   start(watch = false) {
-    this.watch = watch; this.stats = { caught: 0, start: this.time, things: new Set() };
+    this.watch = watch; this.stats = { caught: 0, start: this.time, things: new Set() }; this.heardLines = new Set(); this.pendingLines = new Set();
     this.ui.watch(watch);
     this.input.enabled = !watch;
     this.next('home', true);
@@ -87,17 +90,23 @@ export class Game {
   }
 
   // ---------- talking ----------
+  chatterReady() { return chatterReady(this); }
   say(key, opts = {}) {
     const line = typeof key === 'string' ? LINES[key] : key;
     if (!line) return;
     if (opts.only && !opts.only()) return;
     if (opts.quiet && (this.lineT > 0 || this.lineQ.length)) return;
-    this.lineQ.push(line);
+    if (typeof key === 'string' && /^(pep|ppl|ear)\d+$/.test(key)) {
+      if (this.heardLines.has(key) || this.pendingLines.has(key)) return;
+      this.pendingLines.add(key);
+      this.lineQ.push({ ...line, key });
+    } else this.lineQ.push(line);
     if (this.lineT <= 0) this._nextLine();
   }
   _nextLine() {
     const l = this.lineQ.shift();
     if (!l) { this.ui.say(null); return; }
+    if (l.key) { this.pendingLines.delete(l.key); this.heardLines.add(l.key); }
     this.ui.say({ who: WHO[l.who] || l.who, fr: l.fr, en: l.en, cat: l.who === 'pepin' });
     this.lineT = Math.max(2.2, l.fr.length * .055 + 1);
     if (l.who === 'pepin' && Math.random() < .35) this.meow(true);
@@ -222,7 +231,7 @@ export class Game {
     const photo = this.snapshot(cam, 640, 480);
     const line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
     this.sound('caught');
-    this.ui.say(null); this.lineQ = []; this.lineT = 0;
+    this.ui.say(null); this.lineQ = []; this.lineT = 0; this.pendingLines.clear();
     this.ui.caught({ photo, who: h.look.name, line, caption: line.caption, count: this.stats.caught }, () => {
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
@@ -302,6 +311,8 @@ export class Game {
 
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     L.update?.(dt);
+    this._chatterDt = dt;
+    if (this.mode === 'play' || this.mode === 'cut') tickChatter(this);
     if (this.mode === 'play' && !L.cinematic) this.stealth(dt);
 
     // things to do nearby
