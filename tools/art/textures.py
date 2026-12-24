@@ -3,7 +3,7 @@
 Usage: python3 tools/art/textures.py SRC [name ...]
 SRC holds the CC0 scans they start from (see art/CREDITS.md). Each surface gets
   name_c.webp  colour      name_n.webp  normal (OpenGL)      name_r.webp  roughness
-Every tile repeats without a seam. The size of one tile in metres is in js/materials.js.
+Every tile repeats without a seam. The size of one tile in metres is in js/assets.js.
 """
 import sys, os
 import numpy as np

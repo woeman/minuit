@@ -8,7 +8,7 @@ import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const touch = matchMedia('(pointer: coarse)').matches;
-const low = touch || Math.min(innerWidth, innerHeight) < 700;
+const low = touch || Math.min(innerWidth, innerHeight) < 480;
 document.body.classList.toggle('touch', touch);
 
 // ---------- renderer ----------
@@ -245,9 +245,18 @@ resize();
 
 // ---------- loop ----------
 backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
-let last = performance.now();
+// If the picture cannot keep up, draw it with fewer pixels, a step at a time. It never drops below what still looks sharp enough.
+const full = renderer.getPixelRatio(), steps = [1, .84, .7, .58]; let step = 0, frames = 0, since = performance.now(), slow = 0;
+function pace(now) {
+  if (G.loading || paused || document.hidden || now - since > 4000) { frames = 0; since = now; slow = 0; return; }
+  frames++; if (now - since < 1500) return;
+  const fps = frames * 1000 / (now - since); frames = 0; since = now; slow = fps < (low ? 28 : 42) ? slow + 1 : 0;
+  if (slow >= 2 && step < steps.length - 1) { slow = 0; step++; renderer.setPixelRatio(full * steps[step]); G.look.resize(); }
+}
+let last = performance.now(), odd = false;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = (now - last) / 1000; last = now;
+  const now = performance.now(), dt = (now - last) / 1000; last = now; pace(now);
   if (!paused) G.update(dt); else input.endFrame();
+  if (low) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every other frame on phones
   G.render();
 });
