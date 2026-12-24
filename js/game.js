@@ -284,6 +284,7 @@ export class Game {
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
     const L = this.level; if (!L || this.loading) return;
+    this.audio?.scape?.update(dt, this);
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }

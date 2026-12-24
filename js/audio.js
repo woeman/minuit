@@ -1,16 +1,25 @@
-// Sounds made on the fly with Web Audio: meows, purrs, doors, the bus, and a quiet waltz.
-// Real recordings can replace any of these later.
+// Sounds: recordings from art/sounds where there is one, otherwise made on the fly with Web Audio, and a quiet waltz.
+// What surrounds you (city, footsteps, engine) is in soundscape.js.
+import { Soundscape } from './soundscape.js';
+
+// Which recordings stand for a sound: [name, loudness, speed, seconds later]
+const TAKES = {
+  meow: [['meow', .5, () => .92 + Math.random() * .2]], clink: [['cup', .5, 1], ['cup', .35, 1.12, .4]], crunch: [['eat', .5, 1.15], ['eat', .5, 1.3, .8]], scratch: [0, .13, .27, .4, .55].map((w, i) => ['scratch', .4, .8 + i * .05, w]),
+  handle: [['latch', .7, 1]], creak: [['open', .6, .9], ['creak', .35, .8, .25]], slam: [['close', .9, .9], ['thud', .6, .7, .02]], bigdoor: [['latch', .7, .7], ['creak', .5, .6, .3], ['thud', .5, .55, 1.3]], ding: [['ding', .45, 1]],
+  tap: [0, .22, .44].map(w => ['glass', .5, () => 1.1 + Math.random() * .1, w]), pad: [['soft', .4, 1.2], ['soft', .3, 1.35, .06]], thump: [['land', .55, 1.1], ['soft', .4, 1, .07]],
+};
 export class Audio {
   constructor() { this.ctx = null; this.on = true; this.musicOn = true; this.music = null; }
   start() {
     if (this.ctx || typeof window === 'undefined') return;
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-    this.master = this.ctx.createGain(); this.master.gain.value = .8; this.master.connect(this.ctx.destination);
+    this.master = this.ctx.createGain(); this.master.gain.value = .8; const lid = this.ctx.createDynamicsCompressor(); lid.threshold.value = -12; lid.ratio.value = 8; lid.attack.value = .004; lid.release.value = .2; this.master.connect(lid).connect(this.ctx.destination); // never harsh
     this.sfx = this.ctx.createGain(); this.sfx.connect(this.master);
     this.mus = this.ctx.createGain(); this.mus.gain.value = .22; this.mus.connect(this.master);
     const len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noiseBuf = b;
+    this.scape = new Soundscape(this);
     if (this.musicOn) this.startMusic();
   }
   get t() { return this.ctx.currentTime; }
@@ -29,6 +38,8 @@ export class Audio {
   }
   play(name) {
     if (!this.ctx || !this.on) return;
+    const takes = TAKES[name];
+    if (takes && this.scape?.clips[takes[0][0]]) { for (const [n, gain, rate, when] of takes) this.scape.clip(n, { gain, rate: typeof rate === 'function' ? rate() : rate, when }); return; }
     const f = this[name]; if (f) f.call(this);
   }
   meow() {
@@ -43,7 +54,10 @@ export class Audio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .06); g.gain.setValueAtTime(.3, t + .4); g.gain.exponentialRampToValueAtTime(.0001, t + .62);
     o.connect(f1).connect(f2).connect(g).connect(this.sfx); o.start(t); vib.start(t); o.stop(t + .7); vib.stop(t + .7);
   }
-  purr() { for (let i = 0; i < 40; i++) this.noise(.03, 120, 1.2, 'lowpass', .25, .015, i * .045); }
+  purr() { // about 25 little pulses a second, louder breathing in than out
+    const c = this.ctx, t = this.t, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), d = c.createGain(), e = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 2; o.type = 'sawtooth'; o.frequency.value = 25; d.gain.value = .5; g.gain.value = .5; o.connect(d).connect(g.gain);
+    e.gain.setValueAtTime(0, t); for (let i = 0; i < 4; i++) { e.gain.linearRampToValueAtTime(.55, t + i * 1.5 + .5); e.gain.linearRampToValueAtTime(.12, t + i * 1.5 + .75); e.gain.linearRampToValueAtTime(.38, t + i * 1.5 + 1.1); e.gain.linearRampToValueAtTime(.08, t + i * 1.5 + 1.5); } e.gain.linearRampToValueAtTime(0, t + 6.4); s.connect(f).connect(g).connect(e).connect(this.sfx); s.start(t); o.start(t); s.stop(t + 6.5); o.stop(t + 6.5);
+  }
   clink() { this.tone(2900, .25, 'sine', .12); this.tone(4100, .2, 'sine', .08, .01, .02); this.tone(2600, .3, 'sine', .1, .01, .42); this.noise(.08, 5000, 2, 'bandpass', .2, .002, .42); }
   crunch() { for (let i = 0; i < 6; i++) this.noise(.04, 2500 + Math.random() * 2000, 1, 'bandpass', .25, .002, i * .18 + Math.random() * .05); }
   coo() { for (let i = 0; i < 3; i++) this.tone(430, .22, 'sine', .08, .05, i * .35, 380); }
@@ -52,9 +66,7 @@ export class Audio {
   creak() { this.tone(180, .9, 'sawtooth', .05, .2, 0, 120); this.noise(.8, 400, 8, 'bandpass', .06, .2); }
   slam() { this.noise(.35, 140, 1, 'lowpass', .7, .002); this.tone(70, .3, 'sine', .4, .002); }
   bigdoor() { this.tone(110, 1.5, 'sawtooth', .04, .3, 0, 80); this.noise(1.4, 300, 6, 'bandpass', .05, .3); }
-  doors() { this.noise(.7, 3000, .7, 'highpass', .15, .02); this.tone(880, .12, 'square', .03, .005, .02); }
-  bus() { this.noise(3, 90, .8, 'lowpass', .35, .6); this.tone(55, 3, 'sawtooth', .05, .8); }
-  busRide() { for (let i = 0; i < 6; i++) { this.noise(4, 80, .7, 'lowpass', .25, .8, i * 4); } }
+  doors() { this.noise(.9, 2600, .6, 'highpass', .13, .03); this.noise(.12, 180, 1, 'lowpass', .5, .004, .75); this.tone(880, .12, 'square', .02, .005, .02); } // air, then the leaves meet
   ding() { this.tone(988, .6, 'sine', .12); this.tone(784, .8, 'sine', .12, .01, .35); }
   // jumping: claws and a push of air, then soft paws or a heavier landing
   leap() { this.noise(.05, 2600, 1.2, 'bandpass', .07, .004); this.noise(.16, 700, .8, 'bandpass', .06, .04, .02); }

@@ -87,7 +87,7 @@ export function build(game) {
     t += dt;
     // the city slides past; buildings wrap round
     const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
-    const v = speed * k;
+    const v = speed * k; level.speed = v;
     town.position.x -= v * dt;
     for (const [list, wrap] of [[fronts, 110], [trees, 132], [posts, 132]]) for (const f of list) { f.position.x -= v * dt; if (f.position.x < -wrap / 2) f.position.x += wrap; }
     bridge.position.x -= v * dt * .55; far.position.x -= v * dt * .3; tower.position.x -= v * dt * .04;
@@ -98,7 +98,7 @@ export function build(game) {
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };
   level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); game.say('aboard'); game.sound('busRide'); } },
+    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); game.say('aboard'); } },
     { t: 4.2, fn: () => game.camShot([-1.8, 1.4, .4], [3, 1.2, -6], { slide: [.6, 0, 0] }) },
     { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.6, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([3.6, .9, -.2], [.4, .7, -.72]); } },
     { t: 9.5, fn: () => { mother.lookAt = new THREE.Vector3(10, 1, 20); game.say('kid2'); } },

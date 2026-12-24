@@ -136,7 +136,7 @@ export function build(game) {
     studentT += dt;
     const up = studentT % 9 > 6.8;
     student.blind = !up; student.head.rotation.x = up ? 0 : .5; student.scanAmp = up ? .6 : 0;
-    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 18)) { state.phase = 'arrive'; state.x = -40; state.v = 13; game.sound('bus'); if (!state.buses) game.say('late'); }
+    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 18)) { state.phase = 'arrive'; state.x = -40; state.v = 13; if (!state.buses) game.say('late'); }
     if (state.phase === 'arrive') {
       const d = STOP - state.x;
       state.v = Math.min(13, Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
