@@ -56,6 +56,10 @@ export class Audio {
   bus() { this.noise(3, 90, .8, 'lowpass', .35, .6); this.tone(55, 3, 'sawtooth', .05, .8); }
   busRide() { for (let i = 0; i < 6; i++) { this.noise(4, 80, .7, 'lowpass', .25, .8, i * 4); } }
   ding() { this.tone(988, .6, 'sine', .12); this.tone(784, .8, 'sine', .12, .01, .35); }
+  // jumping: claws and a push of air, then soft paws or a heavier landing
+  leap() { this.noise(.05, 2600, 1.2, 'bandpass', .07, .004); this.noise(.16, 700, .8, 'bandpass', .06, .04, .02); }
+  pad() { this.noise(.07, 260, .9, 'lowpass', .28, .003); this.noise(.06, 220, .9, 'lowpass', .2, .003, .07); }
+  thump() { this.noise(.12, 170, .9, 'lowpass', .6, .003); this.noise(.1, 150, .9, 'lowpass', .4, .003, .07); this.noise(.05, 1500, 1, 'bandpass', .05, .003); }
   tap() { for (let i = 0; i < 3; i++) this.noise(.03, 1800, 3, 'bandpass', .35, .001, i * .22); }
   gasp() { this.noise(.4, 1600, 1, 'bandpass', .08, .08); }
   caught() { this.tone(392, .5, 'triangle', .2); this.tone(311, .7, 'triangle', .2, .01, .35); this.tone(233, 1.2, 'triangle', .2, .01, .7); }

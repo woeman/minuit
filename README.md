@@ -29,6 +29,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/cat.js` | Pépin: his animation, poses and look. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
+| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
@@ -41,7 +42,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
 | `js/audio.js` | Meows, purrs, doors, the bus and a quiet waltz, all made on the fly with Web Audio. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Swapping in art
 
