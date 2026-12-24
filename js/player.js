@@ -115,7 +115,7 @@ export class Player {
     this.wasHanging = this.hang > 0;
     this.suspension.update(dt); this.dust.update(dt);
     const a = this.arc;
-    c.update(dt, { speed: a ? 0 : this.speed, crouch: this.sneaking, hang: this.hang > 0, turn, jump: a?.pose, pitch: a?.pitch, give: this.suspension });
+    c.update(dt, { speed: a ? 0 : this.speed, crouch: this.sneaking, hang: this.hang > 0, turn, jump: a?.pose, pitch: a?.pitch, air: a?.phase === 'air', give: this.suspension });
   }
 }
 

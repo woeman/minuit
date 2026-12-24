@@ -270,6 +270,7 @@ export class Cat {
   setPose(name, rate = 6) { this.target = POSES[name] || POSES.stand; this.poseName = name; this.poseRate = rate; }
 
   // motion: { speed (m/s), crouch, hang, turn, jump, pitch, give }
+  //   air: his paws are off the ground
   //   jump: a ready-made pose for this instant of a jump, pitch: nose up (radians), give: his Suspension
   update(dt, motion = {}) {
     this.time += dt;
