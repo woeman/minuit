@@ -80,6 +80,8 @@ export function cabin(o = {}) {
     tube([[s * .74, 2.0, -4.9], [s * .74, 2.0, 3.2]], .0165, pole, g, 2, 12); for (let z = -4.6; z < 3.2; z += 1.3) { tube([[s * .74, 2.0, z], [s * .78, 2.38, z]], .012, pole, g, 1, 8); if (Math.abs(z % 2.6) > 1) { const y = 1.97; tube([[s * .74, y, z + .5], [s * .74, y - .1, z + .5]], .009, dark, g, 1, 6); const r = put(new THREE.TorusGeometry(.055, .009, 8, 24), dark, s * .74, y - .165, z + .5, g); r.rotation.y = .3; } }
   }
   const ce = new THREE.PlaneGeometry(1.8, L - .2); ce.rotateX(Math.PI / 2); put(ce, lin2, 0, 2.42, 0, g); for (const s of [-1, 1]) for (let z = -4.5; z < 5; z += 1.5) { rbox(.17, .02, 1.3, .008, plain('#ffffff', { emissive: '#fff4e2', emissiveIntensity: 2.4, roughness: .4 }), s * .5, 2.405, z, g); }
+  for (const s of [-1, 1]) for (const z of WHEELS) { // housings over the wheels
+    const h = new THREE.CylinderGeometry(.59, .59, .46, 30, 1, false, 0, Math.PI); h.rotateZ(Math.PI / 2); h.rotateX(-Math.PI / 2 + Math.PI / 2); put(metric(h), plain('#5a6569', { roughness: .5, side: THREE.DoubleSide }), s * (SIDE - .28), .5 - FLOOR, z, g); }
   // seats: a moulded shell with cushions, hung from the wall on one leg
   for (const [z, s] of SEATS) { const q = at(new THREE.Group(), s * .72, 0, z, g);
     tube([[-s * .12, 0, .02], [-s * .12, .2, .0], [-s * .1, .4, 0]], .024, shellM, q, 10, 10); rbox(.12, .012, .18, .005, shellM, -s * .12, 0, .02, q); tube([[s * .4, .24, 0], [-s * .1, .38, 0]], .02, shellM, q, 2, 8); rbox(.9, .035, .44, .016, shellM, 0, .4, 0, q);
