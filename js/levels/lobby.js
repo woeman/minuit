@@ -28,7 +28,7 @@ export function build(game) {
   for (let i = 0; i < 3; i++) { const f = put(frameGeo(4.7, 3.3, curve([[0, 0], [.004, .02], [.03, .05], [.06, .03], [.08, .035], [.1, 0]], 16)), trim, 0, C, 2 + i * 4, g, false); f.rotation.x = Math.PI / 2; f.receiveShadow = true; }
   // the runner, held by brass rods, and a coir mat at the door
   const runner = drawing('runner', 256, 512, (c) => { c.fillStyle = '#6e2120'; c.fillRect(0, 0, 256, 512); for (const [x, w, k] of [[0, 12, '#3a1212'], [18, 8, '#b98f4c'], [32, 3, '#b98f4c']]) { c.fillStyle = k; c.fillRect(x, 0, w, 512); c.fillRect(256 - x - w, 0, w, 512); } c.fillStyle = '#7d2b28'; for (let y = 0; y < 8; y++) for (let x = 0; x < 3; x++) { c.save(); c.translate(68 + x * 60, 32 + y * 64 + (x % 2) * 32); c.rotate(.785); c.fillRect(-8, -8, 16, 16); c.restore(); } });
-  const rg = new THREE.BoxGeometry(1.1, .01, 8.6, 1, 1, 1), ru = rg.attributes.uv; for (let i = 0; i < ru.count; i++) ru.setY(i, ru.getY(i) * 4); put(rg, surface('wool', '#ffffff', { map: runner, span: [1.1, 2.15], ns: .8 }), -.2, .005, 4.6, g, false);
+  const rg = new THREE.BoxGeometry(1.1, .01, 8.6, 1, 1, 1), ru = rg.attributes.uv; for (let i = 0; i < ru.count; i++) ru.setY(i, ru.getY(i) * 4); put(rg, surface('wool', '#b8aca8', { map: runner, span: [1.1, 2.15], ns: .8 }), -.2, .005, 4.6, g, false);
   rbox(1.5, .014, .8, .004, surface('wool', '#7d5f38', { rough: 1.1 }), 0, 0, .75, g);
 
   const wall = (x0, z0, x1, z1, y0 = 0, y1 = C, mat = wallM, t = .3) => {
@@ -135,7 +135,7 @@ export function build(game) {
   world.addHide([1.95, 0, 7.4], [2.85, .45, 8.6], 'pram');
 
   // Stairs at the back on the west side: stone steps, a red runner on brass rods, an iron banister, and a coloured window on the half-landing.
-  const stairM = surface('stone', '#ddd3c0'), wool = surface('wool', '#ffffff', { map: runner, span: [1, 1], ns: .8 }), P = i => [(i + 1) * .17, 9.0 + i * .28];
+  const stairM = surface('stone', '#ddd3c0'), wool = surface('wool', '#b8aca8', { map: runner, span: [1, 1], ns: .8 }), P = i => [(i + 1) * .17, 9.0 + i * .28];
   for (let i = 0; i < 12; i++) {
     const [y, z] = P(i); box(1.8, y, .28, stairM, -2.1, 0, z, g); rbox(1.83, .035, .32, .014, stairM, -2.1, y - .035, z - .015, g);
     const t = new THREE.BoxGeometry(1.0, .008, .3), u = t.attributes.uv; for (let k = 0; k < u.count; k++) u.setY(k, (u.getY(k) + i) * .28); put(t, wool, -2.1, y + .004, z - .01, g); const r = new THREE.BoxGeometry(1.0, .15, .008), q = r.attributes.uv; for (let k = 0; k < q.count; k++) q.setY(k, (q.getY(k) + i) * .28); put(r, wool, -2.1, y - .105, z - .146, g);
@@ -165,10 +165,10 @@ export function build(game) {
   const lamps = [], glow = plain('#fff0d8', { emissive: '#ffca86', emissiveIntensity: 3.2, side: THREE.DoubleSide, roughness: .5 });
   for (const [x, z] of [[-2.9, 2.5], [-2.9, 8.5], [2.9, 8.5], [2.9, 1.2]]) {
     const s = Math.sign(x), G = at(new THREE.Group(), s * 2.94, 2.3, z, g, -s * Math.PI / 2); turned([[0, 0], [.06, 0], [.055, .015], [.02, .025], [0, .027]], brass, 0, 0, 0, G, 24).rotation.x = Math.PI / 2; tube([[0, 0, .01], [0, -.05, .08], [0, .0, .14], [0, .05, .14]], .009, brass, G, 18, 8); turned([[0, 0], [.035, .0], [.04, .014], [0, .016]], brass, 0, .05, .14, G, 20); lathe(curve([[.03, 0], [.07, .03], [.085, .09], [.075, .13], [.1, .17]], 16), glow, 0, .066, .14, G, 32);
-    lamps.push({ pos: [s * 2.78, 2.46, z], color: [1, .8, .58], power: 5.5, r: .1 });
+    lamps.push({ pos: [s * 2.78, 2.46, z], color: [1, .86, .7], power: 5.5, r: .1 });
   }
-  { const L = at(new THREE.Group(), 0, 2.95, 6, g); cyl(.006, .006, C - 3.5, iron, 0, .55, 0, L, 6); turned([[0, .56], [.02, .55], [.05, .5], [.16, .44], [.17, .42]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2; tube([[Math.sin(a) * .165, .43, Math.cos(a) * .165], [Math.sin(a) * .13, .02, Math.cos(a) * .13]], .007, brass, L, 1, 6); } lathe([[.13, .02], [.163, .42]], M.glass(.22), 0, 0, 0, L, 6).castShadow = false; turned([[0, -.05], [.012, -.045], [.03, 0], [.14, .015], [.14, .03], [0, .03]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 3; i++) { const a = i * 2.09; cyl(.009, .009, .08, plain('#efe7d2'), Math.sin(a) * .045, .1, Math.cos(a) * .045, L, 10); turned([[0, 0], [.011, .014], [.006, .035], [0, .05]], glow, Math.sin(a) * .045, .18, Math.cos(a) * .045, L, 10); } lamps.push({ pos: [0, 3.18, 6], color: [1, .81, .6], power: 11, r: .12 }); }
-  lamps.push({ pos: [2.3, 1.04, 3.62], color: [1, .82, .62], power: 2.2, r: .06, dir: [0, -1, 0], edge: -.2 }, { pos: [2.45, 2.6, 4.6], color: [1, .82, .62], power: 2.6, r: .1 }, { pos: [1.4, 2.0, 10.4], color: [1, .81, .6], power: 1.6, r: .1 }, { pos: [-2.1, 3.0, 13.6], color: [1, .88, .62], power: 5, r: .4 });
+  { const L = at(new THREE.Group(), 0, 2.95, 6, g); cyl(.006, .006, C - 3.5, iron, 0, .55, 0, L, 6); turned([[0, .56], [.02, .55], [.05, .5], [.16, .44], [.17, .42]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2; tube([[Math.sin(a) * .165, .43, Math.cos(a) * .165], [Math.sin(a) * .13, .02, Math.cos(a) * .13]], .007, brass, L, 1, 6); } lathe([[.13, .02], [.163, .42]], M.glass(.22), 0, 0, 0, L, 6).castShadow = false; turned([[0, -.05], [.012, -.045], [.03, 0], [.14, .015], [.14, .03], [0, .03]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 3; i++) { const a = i * 2.09; cyl(.009, .009, .08, plain('#efe7d2'), Math.sin(a) * .045, .1, Math.cos(a) * .045, L, 10); turned([[0, 0], [.011, .014], [.006, .035], [0, .05]], glow, Math.sin(a) * .045, .18, Math.cos(a) * .045, L, 10); } lamps.push({ pos: [0, 3.18, 6], color: [1, .86, .7], power: 11, r: .12 }); }
+  lamps.push({ pos: [2.3, 1.04, 3.62], color: [1, .82, .62], power: 2.2, r: .06, dir: [0, -1, 0], edge: -.2 }, { pos: [2.45, 2.6, 4.6], color: [1, .82, .62], power: 2.6, r: .1 }, { pos: [1.4, 2.0, 10.4], color: [1, .86, .7], power: 1.6, r: .1 }, { pos: [-2.1, 3.0, 13.6], color: [1, .88, .62], power: 5, r: .4 });
   // the morning sun reaches in over the door, and through it when it opens
   lights(scene, { sun: '#ffe9cc', sunPos: [SUN[0] * 2, 1 + SUN[1] * 2, 6 + SUN[2] * 2], sunAt: [0, 1, 6], sunI: 16, hemi: 1.5, sky: '#d9e2e8', ground: '#5a4a3a', shadowSize: 10, mapSize: game.low ? 2048 : 4096 });
 

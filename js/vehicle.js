@@ -6,7 +6,7 @@ import { put, box, rbox, cyl, turned, tube, sheet, curve, pillow } from './shape
 import { drawing } from './props.js';
 
 export const L = 11, W = 2.5, FLOOR = .35, H = 2.45;   // H: inside height
-const V2 = THREE.Vector2, TOP = 2.98, SIDE = W / 2, DOORS = [L / 2 - 1.1, -.4], WHEELS = [L / 2 - 2.35, -L / 2 + 2.2], DOORW = 1.24;
+const V2 = THREE.Vector2, TOP = 2.98, SIDE = W / 2, DOORS = [L / 2 - 1.1, -.4], WHEELS = [L / 2 - 2.3, -L / 2 + 2.2], DOORW = 1.24;
 const at = (o, x, y, z, parent, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; parent?.add(o); return o; };
 const face = (w, h, mat, x, y, z, parent, ry = 0, shadow = false) => { const m = put(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent, shadow); m.rotation.y = ry; return m; };
 
@@ -52,7 +52,7 @@ export function shell(o = {}) {
   }
   const plate = drawing('plate', 512, 112, (c) => { c.fillStyle = '#f1f0ea'; c.fillRect(0, 0, 512, 112); c.fillStyle = '#1d3f94'; c.fillRect(0, 0, 42, 112); c.fillRect(470, 0, 42, 112); c.fillStyle = '#17181a'; c.font = '700 84px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MN-038-UT', 256, 60); }); const pl = plain('#ffffff', { map: plate, roughness: .35 }); face(.52, .114, pl, 0, .5, L / 2 + .004, g); face(.52, .114, pl, 0, .95, -L / 2 - .006, g, Math.PI);
   // back
-  end(.32, 2.95, paint, 0, -1, .1); face(1.9, .8, plain('#0c0f10', { roughness: .06 }), 0, 1.95, -L / 2 + .02 - .032, g, Math.PI); display('38', .5, .24, .55, 2.6, -L / 2 + .05, g, Math.PI); for (let i = 0; i < 9; i++) box(1.5, .028, .012, dark, 0, .68 + i * .05 - .28, -L / 2 - .004, g);
+  end(.32, 2.95, paint, 0, -1, .1); face(1.9, .8, o.inside ? plain('#26302f', { roughness: .03, transparent: true, opacity: .15, depthWrite: false }) : plain('#0c0f10', { roughness: .06 }), 0, 1.95, -L / 2 + .02 - .032, g, Math.PI); display('38', .5, .24, .55, 2.6, -L / 2 + .05, g, Math.PI); for (let i = 0; i < 9; i++) box(1.5, .028, .012, dark, 0, .68 + i * .05 - .28, -L / 2 - .004, g);
   for (const s of [-1, 1]) for (const [y, c, e] of [[1.45, '#a51616', .8], [1.25, '#c4641a', 0], [1.05, '#8a1010', .4]]) { const l = turned([[0, 0], [.07, 0], [.066, .02], [0, .032]], plain(c, { roughness: .12, emissive: c, emissiveIntensity: e }), s * 1.08, y, -L / 2 + .035, g, 24); l.rotation.x = -Math.PI / 2; }
   box(W - .1, .1, L - .2, dark, 0, .24, 0, g);                                   // underside
   // doors: two leaves each, glazed from top to bottom
@@ -81,7 +81,8 @@ export function cabin(o = {}) {
   }
   const ce = new THREE.PlaneGeometry(1.8, L - .2); ce.rotateX(Math.PI / 2); put(ce, lin2, 0, 2.42, 0, g); for (const s of [-1, 1]) for (let z = -4.5; z < 5; z += 1.5) { rbox(.17, .02, 1.3, .008, plain('#ffffff', { emissive: '#fff4e2', emissiveIntensity: 2.4, roughness: .4 }), s * .5, 2.405, z, g); }
   for (const s of [-1, 1]) for (const z of WHEELS) { // housings over the wheels
-    const h = new THREE.CylinderGeometry(.59, .59, .46, 30, 1, false, 0, Math.PI); h.rotateZ(Math.PI / 2); h.rotateX(-Math.PI / 2 + Math.PI / 2); put(metric(h), plain('#5a6569', { roughness: .5, side: THREE.DoubleSide }), s * (SIDE - .28), .5 - FLOOR, z, g); }
+    const h = new THREE.CylinderGeometry(.59, .59, .46, 30, 1, false, 0, Math.PI); h.rotateZ(Math.PI / 2); h.rotateX(-Math.PI / 2 + Math.PI / 2); put(metric(h), plain('#5a6569', { roughness: .5, side: THREE.DoubleSide }), s * (SIDE - .28), .5 - FLOOR, z, g); box(.46, .5 - FLOOR, 1.18, plain('#5a6569', { roughness: .5 }), s * (SIDE - .28), 0, z, g); }
+  { const z = -L / 2 + .17; rbox(IW, .9, .03, .006, lin, 0, 0, z, g); box(IW, .03, .05, dark, 0, .89, z + .01, g); rbox(IW, .34, .03, .006, lin, 0, 2.08, z, g); for (const s of [-1, 1]) rbox(.14, 1.3, .03, .006, lin, s * (IW / 2 - .07), .85, z, g); } // the back wall, round its window
   // seats: a moulded shell with cushions, hung from the wall on one leg
   for (const [z, s] of SEATS) { const q = at(new THREE.Group(), s * .72, 0, z, g);
     tube([[-s * .12, 0, .02], [-s * .12, .2, .0], [-s * .1, .4, 0]], .024, shellM, q, 10, 10); rbox(.12, .012, .18, .005, shellM, -s * .12, 0, .02, q); tube([[s * .4, .24, 0], [-s * .1, .38, 0]], .02, shellM, q, 2, 8); rbox(.9, .035, .44, .016, shellM, 0, .4, 0, q);

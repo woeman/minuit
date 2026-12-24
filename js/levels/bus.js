@@ -78,7 +78,7 @@ export function build(game) {
 
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
-    spawn: { x: 2.6, y: 0, z: .72, rot: -90 },
+    spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver], flags: { ride: true }, cinematic: true,
     light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
@@ -98,12 +98,12 @@ export function build(game) {
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };
   level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); game.say('aboard'); } },
+    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); game.say('aboard'); } },
     { t: 4.2, fn: () => game.camShot([-1.8, 1.4, .4], [3, 1.2, -6], { slide: [.6, 0, 0] }) },
-    { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.6, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([3.6, .9, -.2], [.4, .7, -.72]); } },
+    { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.42, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([1.3, 1.12, .66], [.6, .78, -.72]); } },
     { t: 9.5, fn: () => { mother.lookAt = new THREE.Vector3(10, 1, 20); game.say('kid2'); } },
     { t: 12.2, fn: () => { child.reach = 0; child.lookAt = new THREE.Vector3(10, 1, 20); game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
-    { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); } },
+    { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); } },
     { t: 20.5, fn: () => game.say('smell') },
     { t: 24.5, fn: () => { game.player.posed = false; game.next('office'); } },
   ];

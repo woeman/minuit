@@ -8,7 +8,7 @@ import { put, turned, tube, frameGeo, curve, panelled, drapes, OGEE } from './sh
 import { facade, railing, tree, run, shrub } from './town.js';
 
 const DEG = Math.PI / 180, V2 = THREE.Vector2;
-const FLOORS = { herringbone: () => surface('parquet', '#ffffff', { rough: .9 }), tomette: () => surface('tomette', '#ffffff', { rough: .95 }), marble: () => surface('marble', '#e9e7e2') };
+const FLOORS = { herringbone: () => surface('parquet', '#dcd3c8', { rough: .9 }), tomette: () => surface('tomette', '#ffffff', { rough: .95 }), marble: () => surface('marble', '#e9e7e2') };
 const floorMat = kind => (FLOORS[kind] || FLOORS.herringbone)();
 
 export function buildApartment(L, world) {
