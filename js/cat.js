@@ -84,9 +84,6 @@ export const POSES = {
   roll: P({ roll: 3.05, hipY: .08, hipZ: -.11, shY: .08, shZ: .11, arch: -.02, headY: .1, headZ: .2, headP: -.6, headRoll: .2,
     fl: [.04, -.03, .15], fr: [-.04, -.05, .13], bl: [.05, -.04, -.07], br: [-.05, -.02, -.1], hock: [.03, -.02],
     tailUp: -.1, tailCurl: .2, tailSide: .4, sway: .2, eyes: .8 }),
-  jump: P({ hipY: .2, shY: .23, headY: .31, headZ: .2, headP: -.15,
-    fl: [.03, .08, .21], fr: [-.03, .08, .21], bl: [.036, .07, -.2], br: [-.036, .07, -.2], hock: [.03, -.05],
-    tailUp: .25, tailCurl: 0, sway: 0 }),
   hang: P({ hipY: .02, hipZ: -.05, shY: .27, shZ: .1, arch: -.02, headY: .31, headZ: .19, headP: -.2,
     fl: [.03, .33, .18], fr: [-.03, .33, .18], bl: [.04, -.05, -.02], br: [-.04, -.06, 0], hock: [.04, -.02],
     tailUp: -1.1, tailCurl: .1, sway: .4, ears: .2 }),
@@ -272,22 +269,30 @@ export class Cat {
   // Choose what Pépin is doing. name is a key of POSES.
   setPose(name, rate = 6) { this.target = POSES[name] || POSES.stand; this.poseName = name; this.poseRate = rate; }
 
-  // motion: { speed (m/s), crouch, air }
+  // motion: { speed (m/s), crouch, hang, turn, jump, pitch, give }
+  //   air: his paws are off the ground
+  //   jump: a ready-made pose for this instant of a jump, pitch: nose up (radians), give: his Suspension
   update(dt, motion = {}) {
     this.time += dt;
-    const p = this.pose, t = this.time;
+    const t = this.time;
+    let p = this.pose;
     const speed = motion.speed || 0;
     this.speed = lerp(this.speed, speed, clamp(dt * 8, 0, 1));
     const sp = this.speed;
     // Target pose for locomotion.
     let tgt = this.target;
-    if (motion.air) tgt = POSES.jump;
+    if (motion.jump) tgt = motion.jump;
     else if (motion.hang) tgt = POSES.hang;
-    lerpPose(p, tgt, clamp(dt * this.poseRate, 0, 1));
-    if (!dt) lerpPose(p, tgt, 1);
+    if (motion.jump) {
+      // the jump sets every joint itself; only his tail follows late, like the rope it is
+      const { tailUp, tailCurl, tailWrap } = p, k = clamp(dt * 11, 0, 1);
+      lerpPose(p, tgt, 1);
+      p.tailUp = lerp(tailUp, tgt.tailUp, k); p.tailCurl = lerp(tailCurl, tgt.tailCurl, k); p.tailWrap = lerp(tailWrap, 0, k);
+    } else lerpPose(p, tgt, dt ? clamp(dt * this.poseRate, 0, 1) : 1);
+    if (motion.give) p = motion.give.apply(p, motion.pitch);
 
     // Gait: lateral walk at low speed, trot when fast. Feet plant and slide back in his own space.
-    const moving = sp > .03 && !motion.air && !motion.hang && !this.target.roll;
+    const moving = sp > .03 && !motion.jump && !motion.hang && !this.target.roll;
     const freq = clamp(.9 + sp * 2.1, .9, 4.4);
     this.gait += dt * freq * (moving ? 1 : 0);
     const trot = smooth(clamp((sp - .8) / .6, 0, 1));
@@ -308,6 +313,7 @@ export class Cat {
       }
       feet[k] = base;
     }
+    this.feet = feet;
     const bob = moving ? Math.sin(this.gait * Math.PI * 4) * .006 * clamp(sp, 0, 1.5) : 0;
     const breathe = Math.sin(t * 2.2) * .0025 * p.breathe;
     const wig = p.wiggle ? Math.sin(t * 9) * .012 * p.wiggle : 0;
@@ -330,7 +336,10 @@ export class Cat {
       return [lerp(a[1], b[1], k) * breath, lerp(a[2], b[2], k) * breath];
     };
     this.torso.update(pts, rad);
-    this.pivot.rotation.z = p.roll;
+    // nose up or down round the middle of his body, .2 above the floor
+    const nose = motion.pitch || 0;
+    this.pivot.rotation.set(-nose, 0, p.roll);
+    this.pivot.position.set(0, nose ? .2 - .125 * Math.cos(nose) : .075, .125 * Math.sin(nose));
 
     // Legs.
     const hint = V(0, 0, 1), hintF = V(0, 0, -1);
