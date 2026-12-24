@@ -30,6 +30,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
+| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
