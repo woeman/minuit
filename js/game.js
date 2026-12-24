@@ -29,9 +29,14 @@ export class Game {
   }
 
   loadLook() {
-    try { return { ...DEFAULT_LOOK, ...JSON.parse(localStorage.getItem('minuit-look') || '{}') }; } catch { return { ...DEFAULT_LOOK }; }
+    // Looks saved before he was modelled on the real Pépin keep their accessories, not the old coat and eye colours.
+    try {
+      const saved = JSON.parse(localStorage.getItem('minuit-look') || '{}');
+      if (saved.v !== 2) { delete saved.eyes; delete saved.fur; delete saved.sheen; }
+      return { ...DEFAULT_LOOK, ...saved };
+    } catch { return { ...DEFAULT_LOOK }; }
   }
-  saveLook() { try { localStorage.setItem('minuit-look', JSON.stringify(this.cat.look)); } catch { } }
+  saveLook() { try { localStorage.setItem('minuit-look', JSON.stringify({ ...this.cat.look, v: 2 })); } catch { } }
 
   // ---------- levels ----------
   load(id, opts = {}) {

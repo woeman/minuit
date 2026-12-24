@@ -26,7 +26,9 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `css/minuit.css` | Interface styling. |
 | `data/apartment.js` | **The apartment's layout**: rooms, walls, doors, windows and furniture, in metres. Change this file to match a real flat. |
 | `js/main.js` | Start-up, the game loop, modes and level switching. |
-| `js/cat.js` | Pépin: his model, animation and poses, and his look (`appearance`). |
+| `js/cat.js` | Pépin: his animation, poses and look. |
+| `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
+| `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: models, walking, and what they can see. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |
