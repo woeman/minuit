@@ -31,7 +31,7 @@ French noir jazz, with a swing ride cymbal and hi-hat featuring heavily everywhe
 
 ## Pépin
 
-- Black, short-haired, slim, with amber eyes (eye colour can be changed).
+- Modelled on the real Pépin: black and long-haired with brown lights in the coat, a thick ruff, a plume of a tail, tufted ears and yellow-green eyes (eye colour can be changed).
 - A collar with a small tag is his only accessory to start.
 - He can walk, trot, sneak (crouch), jump up onto things, drop down, hide, meow, and do a range of idle and expressive poses.
 - **The mirror:** in the apartment there is a tall mirror. Walking up to it opens Mirror mode, where Pépin can strike many poses (sit, loaf, groom, stretch, arched back, roll on his back, meow, the "Egyptian statue", curious head tilt and more). Mirror mode is also the home for **customising Pépin's look** later (collar, tag, eye colour, fur patterns, accessories). The prototype has the hook and a first few options.

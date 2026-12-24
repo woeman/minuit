@@ -1,9 +1,8 @@
-// Pépin: model, animation and poses.
-// The body, neck and tail are smooth tubes that bend every frame; the legs are tapered segments
-// placed by simple two-joint IK, so every pose keeps his paws where they should be.
+// Pépin: animation and poses.
+// Works out where his spine, head, tail and legs are every frame (the legs by simple two-joint IK, so
+// every pose keeps his paws where they should be) and hands those joints to pepin-model.js, which draws him.
 import * as THREE from 'three';
-import { Loft, limbGeometry } from './loft.js';
-import { eyeTex, furTex } from './materials.js';
+import { PepinModel } from './pepin-model.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -12,17 +11,18 @@ const smooth = t => t * t * (3 - 2 * t);
 
 // Pépin's look. Mirror mode changes these; later this is where unlockable looks plug in.
 export const DEFAULT_LOOK = {
-  fur: '#141414',      // coat colour
-  sheen: '#5d5f6b',    // the soft shine on black fur
-  eyes: '#d9a21b',     // amber
+  fur: '#1f1917',      // black, a soft brown-black where light reaches it
+  warm: '#46301f',     // the rusty brown in the sun
+  sheen: '#8d93a3',    // the cool shine along the hairs
+  eyes: '#b3ab58',     // yellow-green
   collar: '#9e2a2b',   // red leather
   tag: '#c9a24c',      // brass tag
-  socks: false,        // white paws (for later)
-  locket: false,       // white chest patch (for later)
+  socks: false,        // white paws
+  locket: false,       // white chest patch
 };
 
 export const LOOK_OPTIONS = {
-  eyes: [['Ambre', '#d9a21b'], ['Or', '#e7c33a'], ['Vert', '#7bb34a'], ['Cuivre', '#c96a22'], ['Noisette', '#a88a3a']],
+  eyes: [['Vert doré', '#b3ab58'], ['Ambre', '#d9a21b'], ['Or', '#e7c33a'], ['Vert', '#7bb34a'], ['Cuivre', '#c96a22'], ['Noisette', '#a88a3a']],
   collar: [['Rouge', '#9e2a2b'], ['Bleu nuit', '#23345e'], ['Vert sapin', '#2f5b3d'], ['Moutarde', '#c79a2a'], ['Sans collier', null]],
   tag: [['Laiton', '#c9a24c'], ['Argent', '#cfd3d6'], ['Cuivre', '#b8693d']],
   socks: [['Non', false], ['Chaussettes blanches', true]],
@@ -126,15 +126,8 @@ function solve2(A, T, l1, l2, hint, out) {
   return T;
 }
 
-const DOWN = V(0, -1, 0);
-function aim(mesh, from, to) { // point a -Y hanging segment from "from" towards "to"
-  mesh.position.copy(from);
-  const dir = new THREE.Vector3().subVectors(to, from).normalize();
-  mesh.quaternion.setFromUnitVectors(DOWN, dir);
-}
-
 export class Cat {
-  constructor(look = DEFAULT_LOOK) {
+  constructor(look = DEFAULT_LOOK, Model = PepinModel) {
     this.look = { ...look };
     this.root = new THREE.Group();          // world position and facing
     this.pivot = new THREE.Group();         // rolls round its centre for lying poses
@@ -145,125 +138,22 @@ export class Cat {
     this.target = POSES.stand;
     this.time = 0; this.gait = 0; this.speed = 0; this.blinkT = 2; this.blink = 0;
     this.poseRate = 6;
-    this._mats();
     this._build();
+    this.model = new Model(this);
+    this.model.setLook(this.look);
     this.update(0);
   }
 
-  _mats() {
-    const L = this.look;
-    const fur = furTex();
-    this.mFur = new THREE.MeshPhysicalMaterial({ color: L.fur, roughness: .62, metalness: 0, sheen: 1, sheenColor: new THREE.Color(L.sheen), sheenRoughness: .42, roughnessMap: fur, bumpMap: fur, bumpScale: .4 });
-    this.mInner = new THREE.MeshStandardMaterial({ color: '#4a3034', roughness: .8, side: THREE.DoubleSide });
-    this.mNose = new THREE.MeshStandardMaterial({ color: '#2a1d1f', roughness: .3 });
-    this.mMouth = new THREE.MeshStandardMaterial({ color: '#5c1f26', roughness: .5 });
-    this.mEye = new THREE.MeshStandardMaterial({ color: '#ffffff', map: eyeTex(L.eyes), roughness: .25, emissive: new THREE.Color(L.eyes), emissiveIntensity: .12 });
-    if (!this.mEye.map) this.mEye.color.set(L.eyes);
-    this.mCornea = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .02, metalness: .1, transparent: true, opacity: .22 });
-    this.mCollar = new THREE.MeshStandardMaterial({ color: L.collar || '#9e2a2b', roughness: .5 });
-    this.mTag = new THREE.MeshStandardMaterial({ color: L.tag, metalness: .9, roughness: .25 });
-    this.mWhite = new THREE.MeshPhysicalMaterial({ color: '#eeeae4', roughness: .7, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: .5 });
-    this.mWhisker = new THREE.LineBasicMaterial({ color: '#d8d4cc', transparent: true, opacity: .55 });
-  }
-
-  setLook(look) {
-    Object.assign(this.look, look);
-    const L = this.look;
-    this.mFur.color.set(L.fur); this.mFur.sheenColor.set(L.sheen);
-    const t = eyeTex(L.eyes);
-    if (t) { this.mEye.map = t; this.mEye.needsUpdate = true; } else this.mEye.color.set(L.eyes);
-    this.mEye.emissive.set(L.eyes);
-    this.collar.visible = !!L.collar; this.tag.visible = !!L.collar;
-    if (L.collar) this.mCollar.color.set(L.collar);
-    this.mTag.color.set(L.tag);
-    for (const p of this.paws) p.material = L.socks ? this.mWhite : this.mFur;
-    this.locket.visible = !!L.locket;
-  }
+  setLook(look) { Object.assign(this.look, look); this.model.setLook(this.look); }
 
   _build() {
-    const B = this.body, fur = this.mFur;
-    const add = (m, parent = B) => { m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
-    // Torso, neck and tail tubes.
-    this.torso = new Loft(28, 18, fur); add(this.torso.mesh);
-    this.neck = new Loft(10, 14, fur); add(this.neck.mesh);
-    this.tail = new Loft(24, 10, fur); add(this.tail.mesh);
-    // Legs.
-    const seg = (r0, r1, len) => add(new THREE.Mesh(limbGeometry(r0, r1, len), fur));
-    this.legs = {};
-    for (const s of ['l', 'r']) {
-      const side = s === 'l' ? 1 : -1;
-      const thigh = seg(.03, .02, .09);
-      const muscle = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), fur);
-      muscle.scale.set(.032, .046, .044); muscle.position.set(side * .003, -.022, .004); thigh.add(muscle); muscle.castShadow = true;
-      const shin = seg(.019, .012, .088);
-      const meta = seg(.012, .01, .07);
-      const bpaw = add(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), fur)); bpaw.scale.set(.015, .011, .022);
-      const upper = seg(.026, .017, .08);
-      const blade = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), fur);
-      blade.scale.set(.024, .04, .03); blade.position.set(side * .002, -.012, 0); upper.add(blade); blade.castShadow = true;
-      const fore = seg(.016, .012, .085);
-      const fpaw = add(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), fur)); fpaw.scale.set(.015, .011, .02);
-      this.legs['b' + s] = { side, thigh, shin, meta, paw: bpaw, knee: V(0, 0, 0) };
-      this.legs['f' + s] = { side, upper, fore, paw: fpaw, elbow: V(0, 0, 0) };
-    }
-    this.paws = [this.legs.bl.paw, this.legs.br.paw, this.legs.fl.paw, this.legs.fr.paw];
-    // Head.
-    const H = this.head = new THREE.Group(); B.add(H); H.scale.setScalar(1.14);
-    const sph = (sx, sy, sz, x, y, z, mat = fur, parent = H) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
-      m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
-    };
-    sph(.05, .045, .052, 0, 0, 0);               // skull
-    sph(.032, .027, .03, .025, -.015, .016);     // cheeks
-    sph(.032, .027, .03, -.025, -.015, .016);
-    sph(.017, .015, .018, .0105, -.021, .043);   // muzzle pads
-    sph(.017, .015, .018, -.0105, -.021, .043);
-    sph(.02, .012, .02, 0, .02, .03);            // brow
-    sph(.0075, .0055, .0065, 0, -.0085, .0575, this.mNose);
-    this.jaw = new THREE.Group(); this.jaw.position.set(0, -.024, .012); H.add(this.jaw);
-    sph(.016, .009, .022, 0, -.008, .022, fur, this.jaw);
-    this.mouth = sph(.012, .007, .018, 0, -.004, .026, this.mMouth);
-    // Eyes with a flat front projection so the slit pupil stays round-cornered and upright.
-    const eyeGeo = new THREE.SphereGeometry(.0112, 20, 16);
-    const p = eyeGeo.attributes.position, uv = eyeGeo.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / .0112 * .46, .5 + p.getY(i) / .0112 * .46);
-    this.eyes = [];
-    for (const s of [1, -1]) {
-      const g = new THREE.Group(); g.position.set(s * .0205, .006, .0385); g.rotation.set(-.05, s * .34, 0); H.add(g);
-      const e = new THREE.Mesh(eyeGeo, this.mEye); g.add(e);
-      const c = new THREE.Mesh(new THREE.SphereGeometry(.012, 16, 12), this.mCornea); g.add(c);
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(.0127, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), fur);
-      g.add(lid); lid.rotation.x = -1.4;
-      this.eyes.push({ g, lid });
-    }
-    // Ears: cupped half cones.
-    this.ears = [];
-    const earGeo = new THREE.ConeGeometry(.026, .05, 14, 1, true, Math.PI / 2, Math.PI);
-    earGeo.translate(0, .025, 0);
-    const innerGeo = new THREE.ConeGeometry(.02, .04, 12, 1, true, Math.PI / 2, Math.PI);
-    innerGeo.translate(0, .02, .003);
-    const earMat = this.mFur.clone(); earMat.side = THREE.DoubleSide;
-    for (const s of [1, -1]) {
-      const g = new THREE.Group(); g.position.set(s * .028, .03, -.004); H.add(g);
-      const o = new THREE.Mesh(earGeo, earMat); o.castShadow = true; g.add(o);
-      const i = new THREE.Mesh(innerGeo, this.mInner); g.add(i);
-      this.ears.push({ g, s });
-    }
-    // Whiskers.
-    const wv = [];
-    for (const s of [1, -1]) for (let k = 0; k < 5; k++) {
-      const y = -.018 - k * .0035, a = (k - 2) * .12;
-      wv.push(s * .014, y, .05, s * (.014 + .075 * Math.cos(a)), y - .01 + Math.sin(a) * .02, .05 + .02 - k * .006);
-    }
-    for (const s of [1, -1]) wv.push(s * .02, .02, .045, s * .05, .045, .06); // brow whiskers
-    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wv, 3));
-    H.add(new THREE.LineSegments(wg, this.mWhisker));
-    // Collar, tag and an optional white chest patch.
-    this.collar = add(new THREE.Mesh(new THREE.TorusGeometry(.04, .0055, 8, 28), this.mCollar));
-    this.tag = new THREE.Mesh(new THREE.CylinderGeometry(.0085, .0085, .002, 18), this.mTag);
-    this.tag.rotation.x = Math.PI / 2; this.collar.add(this.tag);
-    this.locket = add(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), this.mWhite));
-    this.locket.scale.set(.018, .028, .012); this.locket.visible = false;
+    // The joints. The model (pepin-model.js) hangs his skin and fur on them.
+    const leg = (side) => ({ side, hip: V(0, 0, 0), knee: V(0, 0, 0), hock: V(0, 0, 0), foot: V(0, 0, 0) });
+    const arm = (side) => ({ side, shoulder: V(0, 0, 0), elbow: V(0, 0, 0), foot: V(0, 0, 0) });
+    this.legs = { bl: leg(1), br: leg(-1), fl: arm(1), fr: arm(-1) };
+    this.head = new THREE.Object3D();
+    this.jaw = new THREE.Object3D(); this.jaw.position.set(0, -.016, .008);
+    this.ears = [1, -1].map(s => { const g = new THREE.Object3D(); g.position.set(s * .0285, .0255, -.007); return { g, s }; });
   }
 
   // Choose what Pépin is doing. name is a key of POSES.
@@ -328,21 +218,12 @@ export class Cat {
     const bend = clamp((motion.turn || 0) * .02, -.03, .03);
     M.x += bend;
     const pts = [rump, H.clone().lerp(M, .1), H.clone().lerp(M, .55), M, M.clone().lerp(S, .5), S, chest];
-    const R = [[0, .026, .03], [.14, .05, .062], [.32, .053, .066], [.55, .046, .057], [.76, .05, .066], [.9, .045, .06], [1, .028, .036]];
-    const rad = (u) => {
-      let i = 0; while (i < R.length - 2 && u > R[i + 1][0]) i++;
-      const a = R[i], b = R[i + 1], k = smooth(clamp((u - a[0]) / (b[0] - a[0]), 0, 1));
-      const breath = 1 + Math.sin(t * 2.2) * .02 * p.breathe * Math.sin(Math.PI * u);
-      return [lerp(a[1], b[1], k) * breath, lerp(a[2], b[2], k) * breath];
-    };
-    this.torso.update(pts, rad);
     // nose up or down round the middle of his body, .2 above the floor
     const nose = motion.pitch || 0;
     this.pivot.rotation.set(-nose, 0, p.roll);
     this.pivot.position.set(0, nose ? .2 - .125 * Math.cos(nose) : .075, .125 * Math.sin(nose));
 
     // Legs.
-    const hint = V(0, 0, 1), hintF = V(0, 0, -1);
     for (const s of ['l', 'r']) {
       const L = this.legs['b' + s], F = this.legs['f' + s];
       const hipJ = V(L.side * .036 + wig, H.y - .02, H.z - .005);
@@ -350,13 +231,11 @@ export class Cat {
       const hock = V(paw.x, paw.y + p.hock[0], paw.z + p.hock[1]);
       const kneeHint = V(0, .25, 1).normalize();
       const hk = solve2(hipJ, hock, .09, .088, kneeHint, L.knee);
-      aim(L.thigh, hipJ, L.knee); aim(L.shin, L.knee, hk); aim(L.meta, hk, paw);
-      L.paw.position.copy(paw).add(V(0, -.0, .008));
+      L.hip.copy(hipJ); L.hock.copy(hk); L.foot.copy(paw);
       const shJ = V(F.side * .03, S.y - .038, S.z - .005);
       const wrist = feet['f' + s];
       const wr = solve2(shJ, wrist, .08, .085, V(0, -.1, -1).normalize(), F.elbow);
-      aim(F.upper, shJ, F.elbow); aim(F.fore, F.elbow, wr);
-      F.paw.position.copy(wr).add(V(0, -.006, .008));
+      F.shoulder.copy(shJ); F.foot.copy(wr);
     }
 
     // Neck and head.
@@ -368,24 +247,12 @@ export class Cat {
     const nb = S.clone().add(V(0, .012, -.006));
     const hb = new THREE.Vector3(0, -.025, -.03).applyEuler(head.rotation).add(head.position);
     const nm = nb.clone().lerp(hb, .5); nm.y += .006;
-    this.neck.update([nb, nm, hb], (u) => [lerp(.044, .04, u), lerp(.052, .046, u)]);
-    // collar sits round the neck
-    const cpos = nb.clone().lerp(hb, .58);
-    this.collar.position.copy(cpos);
-    const nd = new THREE.Vector3().subVectors(hb, nb).normalize();
-    this.collar.quaternion.setFromUnitVectors(V(0, 0, 1), nd);
-    this.tag.position.set(0, -.046, .006);
-    this.locket.position.copy(nb.clone().lerp(chest, .5)).add(V(0, -.02, .02));
     // ears and eyes
     for (const e of this.ears) {
       const twitch = Math.max(0, Math.sin(t * .7 + e.s * 2)) > .995 ? .4 : 0;
-      e.g.rotation.set(-.15 - p.ears * .9, e.s * (.15 + p.ears * .5), e.s * (-.28 - p.ears * .6) + twitch * e.s * .3);
-    }
-    for (const e of this.eyes) {
-      e.lid.rotation.x = lerp(-1.3, 1.45, 1 - blink);
+      e.g.rotation.set(-.15 - p.ears * .9, e.s * (.28 + p.ears * .5), e.s * (-.42 - p.ears * .6) + twitch * e.s * .3);
     }
     this.jaw.rotation.x = p.jaw * .42 + (p.lick ? Math.max(0, Math.sin(t * 10)) * .18 : 0);
-    this.mouth.visible = p.jaw > .1 || p.lick > .5;
 
     // Tail: a free curve blended with one wrapped round the paws.
     const n = 10, len = .29, base = rump.clone().add(V(0, .01, .005));
@@ -405,8 +272,11 @@ export class Cat {
       else { const a = (u - .25) / .75 * Math.PI * .88; wrap.push(V(Math.sin(a) * .095, .013, cz - Math.cos(a) * .1)); }
     }
     const pts2 = free.map((f, i) => f.lerp(wrap[i], p.tailWrap));
-    this.tail.update(pts2, (u) => { const r = lerp(.019, .009, u) * (1 - smooth(clamp((u - .9) / .1, 0, 1)) * .5); return [r, r]; },
-      V(0, 1, 0));
+
+    this.model.update(dt, {
+      torso: pts, neck: [nb, nm, hb], head, jaw: this.jaw, ears: this.ears, tail: pts2, legs: this.legs,
+      open: blink, lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
+    });
   }
 
   _blink(dt) {

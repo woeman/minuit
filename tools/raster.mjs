@@ -28,7 +28,7 @@ export function render(scene, camera, W, H, file, opts = {}) {
   const pa = new THREE.Vector4(), pb = new THREE.Vector4(), pc = new THREE.Vector4();
   let tris = 0;
   scene.traverseVisible(o => {
-    if (!o.isMesh || !o.geometry) return;
+    if (!o.isMesh || !o.geometry || o.geometry.attributes.root) return; // (loose hairs are left out)
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!m || m.visible === false || (m.transparent && m.opacity < .3)) return;
     const col = (m.color || new THREE.Color('#888')).clone();
@@ -38,9 +38,10 @@ export function render(scene, camera, W, H, file, opts = {}) {
     const g = o.geometry, pos = g.attributes.position, idx = g.index;
     const count = idx ? idx.count : pos.count;
     const mw = o.matrixWorld;
+    const at = (k, v) => { v.fromBufferAttribute(pos, k); if (o.isSkinnedMesh) o.applyBoneTransform(k, v); v.applyMatrix4(mw); };
     for (let i = 0; i < count; i += 3) {
       const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
-      a.fromBufferAttribute(pos, i0).applyMatrix4(mw); b.fromBufferAttribute(pos, i1).applyMatrix4(mw); c.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+      at(i0, a); at(i1, b); at(i2, c);
       n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
       const camDir = new THREE.Vector3().subVectors(camera.position, a);
       if (n.dot(camDir) < 0) n.negate();
