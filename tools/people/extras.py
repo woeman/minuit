@@ -102,11 +102,16 @@ def glasses(P):
 def bag(P,cloth,side=1,size=(1.5,1.15,.42),drop=0):
     T=tris([dict(V=cloth['V'],F=torso(cloth))]); hip=joint(P,'hips'); ch=joint(P,'chest'); sh=joint(P,'arm'+('R' if side>0 else 'L')); c=(hip+ch)/2; c[0]=0; c[2]=cloth['V'][torso(cloth)][:,2].mean()
     A=np.array([-side*.85,sh[1]+.3,c[2]]); B=np.array([side*1.75,hip[1]-.35-drop,c[2]]); d=(B-A)/np.linalg.norm(B-A); fw=np.array([0,0,1.]); N=60; m=(A+B)/2; m[2]=c[2]
-    pts=[];nr=[];th=np.linspace(0,2*np.pi,N,endpoint=False)
-    pr=np.cross(d,fw)*.17; R=np.array([np.nanmax([cast(m+o,np.cos(t)*d+np.sin(t)*fw,T) for o in(-pr,0*pr,pr)]+[np.nan if t!=t else -9]) for t in th]); R[R<0]=np.nan; R=fill(R); R=np.max([np.roll(R,i) for i in(-2,-1,0,1,2)],0); R=smooth(R,2,2)+.10
-    pts=np.array([m+(np.cos(t)*d+np.sin(t)*fw)*r for t,r in zip(th,R)]); out=[]
-    up=np.array([np.cos(t)*d+np.sin(t)*fw for t in th]); y=pts[:,1]; W=np.zeros((N,NB)); k=np.clip((y-hip[1])/(ch[1]-hip[1]),0,1); W[:,I('chest')]=k; W[:,I('hips')]=1-k
-    s=tube(pts,.035,8,True,W,flat=5,up=up); out.append(s)
+    pr=np.cross(d,fw)*.17; out=[]; U=np.linspace(.02,.98,30); base=A[None]+(B-A)[None]*U[:,None]
+    def side_(sg):                    # lay the strap on the front or the back of the clothes
+        z=np.array([np.nanmax([cast(p+o,fw*sg,T) for o in(-pr,0*pr,pr)]+[-9]) for p in base]); z[z<0]=np.nan; ok=np.where(~np.isnan(z))[0]
+        z=smooth(grow(z[ok[0]:ok[-1]+1],1),2,2,False); q=base[ok[0]:ok[-1]+1].copy(); q[:,2]+=sg*(z+.07); return q
+    f,k=side_(1),side_(-1); e0=(f[0]+k[0])/2; up1=cast(np.array([e0[0],sh[1]-1.2,e0[2]]),np.array([0,1.,0]),T); top=np.array([e0[0],sh[1]-1.2+(up1 if up1==up1 else 1.5)+.07,e0[2]])
+    hipx=cast(np.array([0,hip[1]-.2,c[2]]),np.array([side*1.,0,0]),T); end=np.array([side*(hipx+.09),min(f[-1][1],k[-1][1])-.15,c[2]])
+    pts=np.concatenate([[top],f,[end],k[::-1]]); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(np.vstack([pts,pts[:1]]),axis=0),axis=1))]); t=np.linspace(0,L[-1],N,endpoint=False); pts=np.stack([np.interp(t,L,np.append(pts[:,j],pts[0,j])) for j in range(3)],1); pts=smooth(pts,1,1)
+    ce=pts.mean(0); y=pts[:,1]; W=np.zeros((N,NB)); w_=np.clip((y-hip[1])/(ch[1]-hip[1]),0,1); W[:,I('chest')]=w_; W[:,I('hips')]=1-w_
+    tn=np.roll(pts,-1,0)-np.roll(pts,1,0); tn/=np.linalg.norm(tn,axis=1,keepdims=True); pl=np.cross(d,fw); up=np.cross(tn,pl); up*=np.sign((up*(pts-ce)).sum(1))[:,None]
+    out.append(tube(pts,.035,8,True,W,flat=5,up=up))
     # soft satchel at the hip
     w,h,t=size; x0=side*(np.nanmax([cast(np.array([0,hip[1]+yy,c[2]]),np.array([side*1.,0,0]),T) for yy in(-1,-.5,0,.4)]))+side*(t*.5+.06); cc=np.array([x0,hip[1]-.75-drop,c[2]+.1]); V=[];uv=[];n1,n2=40,17
     for i in range(n1):
