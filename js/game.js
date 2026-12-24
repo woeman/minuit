@@ -10,6 +10,8 @@ import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
 import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
+import { Look } from './look.js';
+import { settle, wantModels, quality } from './assets.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office };
 export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
@@ -18,6 +20,8 @@ const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le fa
 export class Game {
   constructor({ renderer = null, ui, audio = null, input, low = false, aspect = 16 / 9 }) {
     this.renderer = renderer; this.ui = ui; this.audio = audio; this.input = input; this.low = low;
+    quality.low = low;
+    this.look = renderer ? new Look(renderer, low) : null;   // light, reflections and the camera's film
     this.camera = new THREE.PerspectiveCamera(55, aspect, .03, 600);
     this.rig = new CamRig(this.camera);
     this.cat = new Cat(this.loadLook());
@@ -34,6 +38,20 @@ export class Game {
   saveLook() { try { localStorage.setItem('minuit-look', JSON.stringify(this.cat.look)); } catch { } }
 
   // ---------- levels ----------
+  // Fetches a level's furniture and light, builds it, then runs then(). Without a renderer it all happens at once.
+  async open(id, opts = {}, then) {
+    if (!this.look) { this.load(id, opts); then?.(); return; }
+    this.loading = true;
+    wantModels(LEVELS[id].MODELS || []);
+    const [gi] = await Promise.all([this.look.light(id), settle()]);
+    this.load(id, opts);
+    await settle();
+    this.look.dress(this.level, gi);
+    this.loading = false;
+    then?.();
+    const after = LEVELS[ORDER[ORDER.indexOf(id) + 1]];           // fetch the next part while this one is played
+    if (after) { wantModels(after.MODELS || []); this.look.light(ORDER[ORDER.indexOf(id) + 1]); }
+  }
   load(id, opts = {}) {
     this.cat.root.removeFromParent();
     if (this.level) this.dispose(this.level.scene);
@@ -60,7 +78,7 @@ export class Game {
   dispose(scene) {
     scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
-      if (o.material) for (const m of [].concat(o.material)) { for (const k in m) if (m[k] && m[k].isTexture && !m[k].userData.keep) { } m.dispose(); }
+      if (o.material) for (const m of [].concat(o.material)) m.dispose();
       if (o.isReflector || o.getRenderTarget) o.getRenderTarget?.().dispose?.();
     });
   }
@@ -76,9 +94,7 @@ export class Game {
     if (this.switching) return;
     this.switching = true;
     this.ui.fade(1, instant ? 0 : .5, () => {
-      this.load(id);
-      this.switching = false;
-      this.ui.fade(0, .6);
+      this.open(id, {}, () => { this.switching = false; this.ui.fade(0, .6); });
     });
   }
 
@@ -223,24 +239,16 @@ export class Game {
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
       const id = this.levelId;
-      this.load(id);
-      if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
-      if (id === 'lobby') this.say('backHome');
+      this.open(id, {}, () => {
+        if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
+        if (id === 'lobby') this.say('backHome');
+      });
     });
   }
 
   snapshot(cam, w, h) {
     if (!this.renderer || typeof document === 'undefined') return null;
-    const rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace });
-    const r = this.renderer;
-    r.setRenderTarget(rt); r.render(this.level.scene, cam); r.setRenderTarget(null);
-    const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px);
-    rt.dispose();
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'), img = g.createImageData(w, h);
-    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
-    g.putImageData(img, 0, 0);
-    return c.toDataURL('image/jpeg', .9);
+    return this.look.photo(this.level.scene, cam, w, h);
   }
 
   // ---------- the ending ----------
@@ -265,7 +273,7 @@ export class Game {
   _update(dt) {
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
-    const L = this.level; if (!L) return;
+    const L = this.level; if (!L || this.loading) return;
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }
@@ -322,6 +330,8 @@ export class Game {
   }
 
   render() {
-    if (this.renderer && this.level) this.renderer.render(this.level.scene, this.camera);
+    if (!this.renderer || !this.level || this.loading) return;
+    this.look.frame(this.level, this.player, this.camera);
+    this.look.render(this.level.scene, this.camera);
   }
 }

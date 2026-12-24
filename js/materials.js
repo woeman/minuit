@@ -1,7 +1,6 @@
-// Minuit: materials and textures painted in code.
-// Every texture here is a stand-in that ChatGPT's art can replace later:
-// put a picture in art/ and list it in ART_OVERRIDES below (same name as the key).
+// Minuit: the everyday materials (M, at the end) and the few textures still painted in code.
 import * as THREE from 'three';
+import { surface, plain } from './assets.js';
 
 const HAS_DOM = typeof document !== 'undefined';
 
@@ -353,16 +352,22 @@ export function tex(t, rx, ry) {
   const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c;
 }
 
+// The everyday materials, made from the scanned and painted surfaces in art/tex (see js/assets.js).
 export const M = {
-  get plaster() { return std('#f1ebe1', { map: plasterTex(), roughness: 0.92 }); },
-  wood: () => std('#6b4428', { roughness: 0.55 }),
-  darkWood: () => std('#3b2416', { roughness: 0.5 }),
-  paint: (c) => std(c, { roughness: 0.6 }),
-  brass: () => std('#c49a47', { metalness: 0.9, roughness: 0.28 }),
-  iron: () => std('#1b1c1e', { metalness: 0.6, roughness: 0.45 }),
-  chrome: () => std('#d8dde2', { metalness: 1, roughness: 0.15 }),
-  fabric: (c) => std(c, { roughness: 0.95 }),
-  leather: (c) => std(c, { roughness: 0.45 }),
-  ceramic: (c = '#f7f6f2') => std(c, { roughness: 0.18 }),
-  glass: () => new THREE.MeshPhysicalMaterial({ color: '#cfe3ea', roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.18, metalness: 0 }),
+  wood: (c = '#d9b48c') => surface('oak', c),
+  darkWood: (c = '#ffffff') => surface('walnut', c),
+  paint: (c, o) => surface('lacquer', c, o),
+  brass: () => surface('lacquer', '#d8a955', { metal: 1, rough: .5, ns: .25 }),
+  gilt: () => surface('lacquer', '#d9a94e', { metal: 1, rough: .75, ns: .6, scale: 2 }),
+  iron: () => surface('lacquer', '#2b2c2e', { metal: .35, rough: 1, ns: .7, scale: 3 }),
+  chrome: () => plain('#e6e8ea', { metalness: 1, roughness: .09 }),
+  steel: () => surface('lacquer', '#c3c6c8', { metal: 1, rough: .62, ns: .2 }),
+  mirror: () => plain('#dfe3e2', { metalness: 1, roughness: .02 }),
+  fabric: (c, o) => surface('linen', c, o),
+  velvet: (c) => surface('velvet', c, { sheen: .6, sheenColor: c, sheenRoughness: .45 }),
+  wool: (c, o) => surface('wool', c, o),
+  leather: (c) => surface('leather', c, { rough: .9 }),
+  ceramic: (c = '#f4f2ec') => plain(c, { roughness: .12 }),
+  marble: (c = '#ffffff') => surface('marble', c),
+  glass: (o = .16) => plain('#e8f1f2', { roughness: .02, transparent: true, opacity: o, depthWrite: false, envMapIntensity: 2.4 }),
 };

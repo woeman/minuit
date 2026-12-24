@@ -12,8 +12,8 @@ const low = touch || Math.min(innerWidth, innerHeight) < 700;
 document.body.classList.toggle('touch', touch);
 
 // ---------- renderer ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.4 : 2));
+const renderer = new THREE.WebGLRenderer({ antialias: low, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.6 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -166,7 +166,7 @@ $('#bReplay').onclick = () => startGame(false);
 $('#bMenu').onclick = () => toTitle();
 $('#bQuit').onclick = () => toTitle();
 $('#bResume').onclick = () => pause(false);
-$('#bRestart').onclick = () => { pause(false); G.load(G.levelId); };
+$('#bRestart').onclick = () => { pause(false); G.next(G.levelId); };
 $('#bPause').onclick = () => pause(true);
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
@@ -178,7 +178,10 @@ function openMirror() {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
   G.watch = false; ui.watch(false); input.enabled = true;
-  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') G.load('home', { backdrop: true });
+  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') return G.open('home', { backdrop: true }, atMirror);
+  atMirror();
+}
+function atMirror() {
   G.level.owner.root.visible = false;
   G.fromTitle = true;
   G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
@@ -200,8 +203,8 @@ function pause(on) {
 }
 
 // The title screen shows the flat in the morning, Pépin asleep on the rug.
-function backdrop() {
-  G.load('home', { backdrop: true });
+function backdrop() { return G.open('home', { backdrop: true }, dozing); }
+function dozing() {
   G.mode = 'title';
   G.player.place(2.9, 0, 1.6, 60); G.player.posed = true; G.cat.setPose('curl', 50);
   G.level.owner.root.visible = false;
@@ -231,6 +234,7 @@ addEventListener('pointerdown', () => audio.start(), { once: true });
 // ---------- size ----------
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
+  G.look.resize();
   G.camera.aspect = innerWidth / innerHeight;
   G.camera.fov = innerWidth < innerHeight ? 68 : 55;
   G.camera.updateProjectionMatrix();
@@ -240,11 +244,10 @@ addEventListener('resize', resize);
 resize();
 
 // ---------- loop ----------
-backdrop();
+backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = (now - last) / 1000; last = now;
   if (!paused) G.update(dt); else input.endFrame();
   G.render();
 });
-setTimeout(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); }, 300);
