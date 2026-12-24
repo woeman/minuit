@@ -65,6 +65,8 @@ export class World {
       if (!b.on) continue;
       const top = b.max[1];
       if (top <= p.y + STEP || top > p.y + REACH) continue;
+      // he can't go up through something he is standing under
+      if (p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2]) continue;
       // the top must be wide enough to stand on
       if (b.max[0] - b.min[0] < .14 || b.max[2] - b.min[2] < .14) continue;
       // nearest point of the top, a little inside the edge

@@ -26,6 +26,7 @@ export class Game {
     this.rig = new CamRig(this.camera);
     this.cat = new Cat(this.loadLook());
     this.player = new Player(this.cat);
+    this.player.onSound = n => this.sound(n);
     this.time = 0; this.mode = 'title'; this.watch = false;
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = { caught: 0, start: 0, things: new Set() };

@@ -1,6 +1,7 @@
 // Pépin as the player: walking, sneaking, jumping onto things, falling, hiding.
 import * as THREE from 'three';
-import { RAD, STEP } from './world.js';
+import { STEP } from './world.js';
+import { Jump, Suspension, Dust } from './jump.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -12,12 +13,15 @@ export class Player {
     this.yaw = 0; this.vy = 0; this.speed = 0;
     this.arc = null; this.hang = 0; this.idle = 0;
     this.sneaking = false; this.hidden = false; this.locked = false;
-    this.grounded = true; this.landed = 0;
+    this.grounded = true; this.jumpAsk = 0;
+    this.suspension = new Suspension(); this.dust = new Dust();
+    this.onSound = null;                    // (name) => {}, set by the game
     this.walkSpeed = 1.35; this.sneakSpeed = .5;
   }
 
   place(x, y, z, rotDeg = 0) {
     this.pos.set(x, y, z); this.yaw = rotDeg * Math.PI / 180; this.vy = 0; this.arc = null; this.speed = 0;
+    this.suspension.reset(); this.jumpAsk = 0;
     this.sync(0);
   }
 
@@ -27,19 +31,22 @@ export class Player {
   update(dt, ctrl, camYaw, world) {
     const p = this.pos;
     let turn = 0;
+    this.world = world;
+    // a jump asked for just before he lands still counts
+    this.jumpAsk = ctrl.jump ? .2 : Math.max(0, this.jumpAsk - dt);
+    // where the stick or keys are asking him to go, in the world
+    const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+    const rx = -fz, rz = fx;
+    let mx = ctrl.x * rx + ctrl.y * fx, mz = ctrl.x * rz + ctrl.y * fz;
+    if (ctrl.world) { mx = ctrl.world.x; mz = ctrl.world.z; }
+    const mag = Math.min(1, Math.hypot(mx, mz));
     if (this.arc) {
-      const a = this.arc; a.t += dt / a.dur;
-      const t = clamp(a.t, 0, 1);
-      p.lerpVectors(a.from, a.to, t);
-      p.y = a.from.y + (a.to.y - a.from.y) * t + Math.sin(t * Math.PI) * a.peak;
-      if (a.t >= 1) { this.arc = null; this.landed = .25; this.vy = 0; if (a.done) a.done(); }
+      const a = this.arc;
+      if (!this.locked) this.sneaking = !!ctrl.sneak;
+      if (!a.update(dt, this, mag > .05 && !this.locked ? new THREE.Vector3(mx / mag, 0, mz / mag) : null, world)) {
+        this.arc = null; if (a.done) a.done();
+      }
     } else if (!this.locked) {
-      // desired movement in the world
-      const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
-      const rx = -fz, rz = fx;
-      let mx = ctrl.x * rx + ctrl.y * fx, mz = ctrl.x * rz + ctrl.y * fz;
-      if (ctrl.world) { mx = ctrl.world.x; mz = ctrl.world.z; }
-      const mag = Math.min(1, Math.hypot(mx, mz));
       this.sneaking = !!ctrl.sneak;
       const top = (this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
       const want = mag * top;
@@ -50,29 +57,25 @@ export class Player {
         const step = clamp(d, -dt * 9, dt * 9);
         this.yaw += step; turn = step / Math.max(dt, 1e-3);
       }
-      if (this.speed > .01 && this.landed <= 0) {
+      if (this.speed > .01) {
         const f = this.forward;
         // don't run forward while still turning hard
         const facing = mag > .05 ? Math.max(0, Math.cos(angDiff(this.yaw, Math.atan2(mx, mz)))) : 1;
         const v = this.speed * facing * dt;
-        const nx = p.x + f.x * v, nz = p.z + f.z * v;
-        if (!world.blocked(nx, p.z, p.y)) p.x = nx;
-        if (!world.blocked(p.x, nz, p.y)) p.z = nz;
+        this.slide(f.x * v, f.z * v, world);
       }
-      this.landed -= dt;
-      // floors, steps and falling
+      // floors, steps, and walking off an edge
       const g = world.groundAt(p.x, p.z, p.y, 0);
-      if (p.y > g + .005) {
-        this.vy -= 9.8 * dt; p.y += this.vy * dt;
-        if (p.y <= g) { p.y = g; if (this.vy < -2.5) this.landed = .2; this.vy = 0; }
-        this.grounded = false;
-      } else { p.y = g; this.vy = 0; this.grounded = true; }
-      // jumping: onto something if there is something to jump onto, otherwise a little hop
-      if (ctrl.jump && this.grounded) {
+      this.grounded = p.y <= g + STEP + .005;
+      if (this.grounded) p.y = g;
+      else this.arc = new Jump(this, { fall: true });
+      // jumping: onto something if there is something to jump onto, otherwise a leap or a hop
+      if (this.jumpAsk > 0 && this.grounded) {
+        this.jumpAsk = 0;
         const dir = mag > .05 ? new THREE.Vector3(mx, 0, mz) : this.forward;
         const tgt = world.jumpTarget(p, dir.x, dir.z);
         if (tgt) this.jumpTo(new THREE.Vector3(tgt.x, tgt.y, tgt.z));
-        else { this.vy = 2.4; p.y += .01; this.grounded = false; }
+        else this.arc = new Jump(this, { hop: true });
       }
     }
     const moving = this.speed > .05 && !this.arc;
@@ -81,10 +84,22 @@ export class Player {
     this.sync(dt, turn);
   }
 
+  // Move sideways, stopping at anything solid. vel, if given, loses its speed in a blocked direction.
+  slide(dx, dz, world, vel) {
+    const p = this.pos;
+    if (!world.blocked(p.x + dx, p.z, p.y)) p.x += dx; else if (vel) vel.x = 0;
+    if (!world.blocked(p.x, p.z + dz, p.y)) p.z += dz; else if (vel) vel.z = 0;
+  }
+
+  // Jump to an exact point. If nothing is there to stand on, he ends up hanging by his front paws.
   jumpTo(to, done) {
-    const from = this.pos.clone(), d = from.distanceTo(to);
-    this.yaw = Math.atan2(to.x - from.x, to.z - from.z);
-    this.arc = { from, to: to.clone(), t: 0, dur: .38 + d * .12, peak: .12 + Math.max(0, to.y - from.y) * .25 + d * .05, done };
+    const under = this.world ? this.world.groundAt(to.x, to.z, to.y, 0) : to.y;
+    this.arc = new Jump(this, { to: to.clone(), done, hang: under < to.y - .1, drop: this.wasHanging });
+  }
+
+  onJump(kind, strength) {
+    this.onSound?.(kind === 'leap' ? 'leap' : strength > .6 ? 'thump' : 'pad');
+    if (kind === 'land' && strength > .3) this.dust.puff(this.cat.root.parent, this.pos, strength);
   }
 
   sync(dt, turn = 0) {
@@ -97,7 +112,10 @@ export class Player {
       else if (this.idle > 7) c.setPose('sit', 3);
       else c.setPose('stand', 7);
     }
-    c.update(dt, { speed: this.arc ? 0 : this.speed, crouch: this.sneaking, air: !!this.arc || !this.grounded, hang: this.hang > 0, turn });
+    this.wasHanging = this.hang > 0;
+    this.suspension.update(dt); this.dust.update(dt);
+    const a = this.arc;
+    c.update(dt, { speed: a ? 0 : this.speed, crouch: this.sneaking, hang: this.hang > 0, turn, jump: a?.pose, pitch: a?.pitch, give: this.suspension });
   }
 }
 
@@ -107,7 +125,7 @@ export class CamRig {
     this.yaw = Math.PI; this.pitch = .32; this.dist = 1.25; this.minD = .45; this.maxD = 2.6;
     this.target = new THREE.Vector3(); this.manualT = 0; this.fixed = null;
     this.ray = new THREE.Raycaster();
-    this.height = .22;
+    this.height = .22; this.airK = 0;
   }
   snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, []); }
   update(dt, input, player, blockers, opts = {}) {
@@ -124,12 +142,18 @@ export class CamRig {
       this.yaw += angDiff(this.yaw, want) * clamp(dt * 1.1, 0, 1);
     }
     const t = player.pos.clone(); t.y += this.height + (player.sneaking ? -.06 : 0);
-    this.target.lerp(t, clamp(dt * 9, 0, 1));
+    // in the air the camera hangs back a touch, then settles with him
+    const air = player.arc && player.arc.phase === 'air';
+    this.airK += ((air ? 1 : 0) - this.airK) * clamp(dt * 5, 0, 1);
+    t.y += player.suspension.f * .5;
+    const k = clamp(dt * 9, 0, 1);
+    this.target.x += (t.x - this.target.x) * k; this.target.z += (t.z - this.target.z) * k;
+    this.target.y += (t.y - this.target.y) * clamp(dt * (9 - 3.5 * this.airK), 0, 1);
     this.apply(dt, blockers, opts);
   }
   apply(dt, blockers, opts = {}) {
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    let d = this.dist;
+    let d = this.dist * (1 + .12 * this.airK);
     if (blockers && blockers.length) {
       this.ray.set(this.target, dir); this.ray.far = d + .1;
       const hit = this.ray.intersectObjects(blockers, false)[0];

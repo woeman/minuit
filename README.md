@@ -27,6 +27,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `data/apartment.js` | **The apartment's layout**: rooms, walls, doors, windows and furniture, in metres. Change this file to match a real flat. |
 | `js/main.js` | Start-up, the game loop, modes and level switching. |
 | `js/cat.js` | Pépin: his model, animation and poses, and his look (`appearance`). |
+| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/human.js` | The people: models, walking, and what they can see. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |
@@ -38,7 +39,7 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
 | `js/audio.js` | Meows, purrs, doors, the bus and a quiet waltz, all made on the fly with Web Audio. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Swapping in art
 
