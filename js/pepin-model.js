@@ -120,7 +120,7 @@ function hook(mat, uniforms, vert, frag) {
 const SKY_HOOK = ['#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (furIs > .5) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * furShade * (uShine * (.07 + .22 * furEdge) + uGlow * (.22 + 1.1 * furEdge));
   // daylight in the levels is as strong as real daylight; black fur sends back very little of it
-  if (furIs > .5) { reflectedLight.directDiffuse *= .2; reflectedLight.directSpecular *= .22; reflectedLight.indirectDiffuse *= .6; reflectedLight.indirectSpecular *= .55; }`];
+  if (furIs > .5) { reflectedLight.directDiffuse *= .2; reflectedLight.directSpecular *= .22; reflectedLight.indirectDiffuse *= .48; reflectedLight.indirectSpecular *= .42; }`];
 const LIGHT_HOOK = ['#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FRAG_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Fur\n'];
 
 function coatMaterial(U) {

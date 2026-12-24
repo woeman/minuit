@@ -24,7 +24,7 @@ export function lights(scene, o = {}) {
 }
 
 // A beam of sunlight from a window, with dust turning in it. at: the middle of the glass; dir: towards the sun.
-export function shaft(scene, at, w, h, dir, len = 5, strength = .016) {
+export function shaft(scene, at, w, h, dir, len = 5, strength = .011) {
   const d = new THREE.Vector3(...dir).normalize().negate(), g = new THREE.Group(); g.userData.dynamic = true; scene.add(g);
   const P = (x, y, t) => [at[0] + x * w / 2 + d.x * t, at[1] + y * h / 2 + d.y * t, at[2] + d.z * t];
   // a slanted box the light fills; the shader adds up the dust it lights along each line of sight

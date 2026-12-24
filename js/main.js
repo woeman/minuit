@@ -206,13 +206,14 @@ function pause(on) {
 function backdrop() { return G.open('home', { backdrop: true }, dozing); }
 function dozing() {
   G.mode = 'title';
-  G.player.place(2.9, 0, 1.6, 60); G.player.posed = true; G.cat.setPose('curl', 50);
+  G.player.place(2.45, 0, 1.35, 150); G.player.posed = true; G.cat.setPose('curl', 50);
   G.level.owner.root.visible = false;
   let a = 0;
   G.rig.fixed = (dt) => {
     a += dt;
-    G.camera.position.set(1.6 + Math.sin(a * .06) * .22, .72 + Math.sin(a * .09) * .05, .5 + Math.cos(a * .05) * .04);
-    G.camera.lookAt(3.0, .22, 2.0);
+    G.camera.position.set(3.3 + Math.sin(a * .06) * .12, .56 + Math.sin(a * .09) * .03, .55 + Math.cos(a * .05) * .04);
+    // the menu covers the left of a wide screen, so he sleeps on the right; on a tall one he is in the middle
+    if (G.camera.aspect > 1) G.camera.lookAt(2.3, .27, 2.4); else G.camera.lookAt(2.4, .48, 1.55);
   };
 }
 
