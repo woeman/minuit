@@ -442,14 +442,14 @@ export class PepinModel {
     this.collar.position.copy(b).lerp(c, .1); d.subVectors(c, a).normalize();
     this.collar.quaternion.copy(this.bones.neck1.quaternion);
 
-    this._drift(dt);
+    this._drift(dt, J.motion);
   }
 
   // Long fur lags behind when he moves and settles with a little bounce.
-  _drift(dt) {
+  _drift(dt, motion = {}) {
     const root = this.cat.root, U = this.uniforms;
     if (root.parent && root.parent.type !== 'Scene') { U.uFloor.value = -9; this.first = true; return; }  // being carried
-    U.uFloor.value = this.cat.poseName === 'hang' || this.cat.pose.hipY < .035 ? -9 : .001;
+    U.uFloor.value = this.cat.poseName === 'hang' || this.cat.pose.hipY < .035 || motion.air || motion.pitch ? -9 : .001;   // off the ground: no floor to flatten the fur
     const v = this._v || (this._v = new THREE.Vector3());
     if (dt > 0) v.subVectors(root.position, this.last).divideScalar(dt); else v.set(0, 0, 0);
     this.last.copy(root.position);
