@@ -30,7 +30,6 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
-| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
@@ -41,7 +40,6 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
 | `js/levels/` | The building's hall, the street and bus, and the workplace. |
 | `js/lines.js` | Every line of French dialogue with its English subtitle. |
-| `js/photo.js` | The lost-and-found photo screen. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
