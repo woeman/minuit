@@ -2,30 +2,41 @@
 import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
-import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, scooter, bus, sky, sign } from './common.js';
-import { box, rbox, cyl, bistroTable, bistroChair } from '../props.js';
-import { std, pavementTex, asphaltTex, tex } from '../materials.js';
+import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, scooter, bus, sky, display, marking, manhole, bollard, bin, bicycle, rack } from './common.js';
+import { box, rbox, cyl, bistroTable, bistroChair, drawing } from '../props.js';
+import { put, frameGeo, turned } from '../shapes.js';
+import { surface, plain, metric, picture } from '../assets.js';
+import { M } from '../materials.js';
 import { UI } from '../lines.js';
 
+export const MODELS = ['planter.box-long'];
+const SUN = [-9, 8.6, -4.2];
 export function build(game) {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#dfe3e2', 25, 75);
+  scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 20, 420);
   const world = new World(); world.floorY = -.12;
   const g = new THREE.Group(); scene.add(g);
   const blockers = [];
-  sky(scene, '#7fb0db', '#f1e5cf');
+  sky(scene, { sun: SUN });
 
-  // pavement, kerb, road, and the far pavement
-  const pave = new THREE.Mesh(new THREE.BoxGeometry(60, .12, 4.4), std('#a39d94', { map: tex(pavementTex(), 30, 2.2) }));
-  pave.position.set(4, -.06, -1.9); pave.receiveShadow = true; g.add(pave);
-  world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(60, .14, .16), std('#cfc8bb')); kerb.position.set(4, -.07, -4.1); g.add(kerb);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(60, 9), std('#3d3c3b', { map: tex(asphaltTex(), 20, 3), roughness: .9 }));
-  road.rotation.x = -Math.PI / 2; road.position.set(4, -.12, -8.6); road.receiveShadow = true; g.add(road);
-  for (let x = -24; x < 34; x += 4) { const l = new THREE.Mesh(new THREE.PlaneGeometry(2, .12), std('#e9e6dc')); l.rotation.x = -Math.PI / 2; l.position.set(x, -.115, -8.6); g.add(l); }
-  const far = new THREE.Mesh(new THREE.BoxGeometry(60, .12, 4), std('#a39d94', { map: tex(pavementTex(), 30, 2) })); far.position.set(4, -.06, -15.1); g.add(far);
-  // bus lane marking
-  const bl = new THREE.Mesh(new THREE.PlaneGeometry(6, .9), std('#e9e6dc')); bl.rotation.x = -Math.PI / 2; bl.position.set(8.4, -.115, -6.2); g.add(bl);
+  // pavement, granite kerb, gutter, road, and the far pavement
+  const flat = (w, d, m, x, y, z) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); return put(metric(q, { ox: x, oz: z }), m, x, y, z, g); };
+  const paving = surface('paving'), tar = surface('asphalt'), granite = surface('stone', '#b9b7b2', { rough: .9 }), cast = plain('#3a3c3d', { roughness: .55, metalness: .5 });
+  flat(64, 4.2, paving, 4, 0, -1.85); world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
+  flat(64, 9, tar, 4, -.12, -8.6); flat(64, 4, paving, 4, 0, -15.2);
+  for (const z of [-4.03, -13.12]) for (let x = -28; x < 36; x += 1.5) rbox(1.492, .16, .2, .012, granite, x + .75, -.155, z, g);
+  for (const z of [-4.3, -12.88]) box(64, .01, .3, granite, 4, -.12, z, g);
+  marking(6, .8, 'busword', (c, W, H) => { c.font = `700 ${H * 1.05}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BUS', W * .2, H * .54); c.fillText('BUS', W * .8, H * .54); }, 8.4, -.118, -7.35, g);
+  for (let x = -24; x < 34; x += 4) marking(2, .12, 'dash', (c, W, H) => c.fillRect(0, 0, W, H), x, -.118, -8.6, g);
+  for (const z of [-4.75, -6.75]) marking(7, .12, 'dash', (c, W, H) => c.fillRect(0, 0, W, H), 8.4, -.118, z, g);
+  for (let i = 0; i < 9; i++) marking(.5, 3.2, 'zebra', (c, W, H) => c.fillRect(0, 0, W, H), -14.5 + i * 1.0, -.117, -8.6, g);
+  manhole(-2.4, -.117, -7.4, g); manhole(12.6, -.117, -9.6, g); manhole(-7, .004, -1.7, g).scale.setScalar(.7);
+  for (const x of [-9, 3, 21]) { box(.7, .012, .34, cast, x, -.118, -4.32, g); for (let i = 0; i < 8; i++) box(.03, .004, .28, plain('#0b0b0b'), x - .29 + i * .083, -.106, -4.32, g); } // drains
+  { // dry leaves blown against the kerb and the walls
+    const L = [[], []], q = new THREE.Object3D(), geo = new THREE.CircleGeometry(.035, 6); geo.rotateX(-Math.PI / 2); let n = 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) { const k = r(), gutter = k < .45; q.position.set(-24 + r() * 56, gutter ? -.108 : .006, gutter ? -4.18 - r() ** 2 * .5 : k < .7 ? .22 - r() ** 2 * .7 : -3.9 + r() * 4); q.rotation.set(r() * .5 - .25, r() * 6, r() * .5 - .25); q.scale.set(.6 + r() * .8, 1, .4 + r() * .5); q.updateMatrix(); L[i % 2].push(q.matrix.clone()); }
+    L.forEach((l, i) => { const m = new THREE.InstancedMesh(geo, plain(['#8a6a2c', '#6f4a22'][i], { roughness: .8, side: THREE.DoubleSide }), l.length); l.forEach((x, k) => m.setMatrixAt(k, x)); m.receiveShadow = true; g.add(m); });
+  }
 
   // Pépin's building behind him, and neighbours; the far side of the street.
   const fronts = [
@@ -36,14 +47,13 @@ export function build(game) {
     [25.5, 10, { seed: 7 }],
   ];
   for (const [x, w, o] of fronts) { const f = facade(w, o); f.position.set(x, 0, .6); f.rotation.y = Math.PI; g.add(f); }
-  // Pépin's own door, open behind him
-  const door = new THREE.Group(); door.position.set(-4.5, 0, .32); g.add(door);
-  box(2.4, 3.6, .1, std('#3d4a3c'), 0, 0, .05, door);
-  box(1.1, 3.38, .1, std('#3d4a3c'), -.3, 0, -.4, door).rotation.y = 1.2;
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
   }
+  for (const [x, o] of [[29.5, { seed: 12, shop: { name: 'Fromagerie', color: '#28503c', awning: '#d8c9a3' } }], [-19.6, { seed: 13 }]]) { const f = facade(10, o); f.position.set(x, 0, -17.2); g.add(f); }
+  for (const [x, r, s] of [[38, -Math.PI / 2, 15], [-32, Math.PI / 2, 16]]) { const f = facade(24, { seed: s }); f.position.set(x, 0, -8); f.rotation.y = r; g.add(f); } // the street ends at a crossing
+  flat(8, 40, tar, -30, -.125, -8); flat(8, 40, tar, 37, -.125, -8);
 
   // Street furniture: a café terrace, a kiosk, an advertising column, trees, lamps, a scooter.
   const terr = [];
@@ -64,20 +74,35 @@ export function build(game) {
   world.add([-7.1, 0, -3.65], [-5.9, .9, -2.95], 'scooter'); world.addHide([-7.1, 0, -3.65], [-5.9, .5, -2.95], 'scooter');
   const pl = planter(1.6, .5); pl.position.set(12.4, 0, -.4); g.add(pl); world.add([11.6, 0, -.65], [13.2, .45, -.15], 'planter');
 
-  // The bus shelter.
+  { const R = rack(4); R.position.set(-13.6, 0, -3.3); g.add(R); for (const [i, c, y] of [[0, '#7c2f2b', 1.62], [2, '#23384f', 1.5]]) { const b = bicycle(c); b.position.set(-13.45 + i * .9, 0, -3.3); b.rotation.set(-.06, y, 0, 'YXZ'); g.add(b); } }
+  { const R = rack(4); R.position.set(-3, 0, -13.9); g.add(R); for (const [i, c, y] of [[0, '#2f5d50', 1.55], [1, '#b8902f', 1.62], [3, '#1d1f21', 1.5]]) { const b = bicycle(c); b.position.set(-2.85 + i * .9, 0, -13.9); b.rotation.set(.06, y, 0, 'YXZ'); g.add(b); } }
+  for (const x of [-22, -20, -18, 18.6, 20.4, 24, 25.8, 27.6]) bollard(x, 0, -3.78, g); for (let x = -23; x < 33; x += 1.9) if (Math.abs(x + 1.6) > 2.6) bollard(x, 0, -13.4, g);
+  for (const [x, z, r] of [[-9.6, -3.5, 0], [16, -3.5, 0], [7, -13.7, Math.PI]]) { const b = bin(); b.position.set(x, 0, z); b.rotation.y = r; g.add(b); }
+  for (const x of [-16, -4.8, 6.4, 17.6]) { const t = tree(x + 60); t.position.set(x, 0, -14.2); g.add(t); } for (const x of [-10, 12]) { const l = streetLamp(); l.position.set(x, 0, -13.6); g.add(l); }
+  { const c2 = scooter('#7d2f2b'); c2.position.set(1.4, 0, -14.0); c2.rotation.y = 1.4; g.add(c2); }
+  for (const x of [-8, 14, 22]) { const m = new THREE.RingGeometry(.2, .75, 40, 1); m.rotateX(-Math.PI / 2); put(m, cast, x, .006, -3.3, g, false); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, b = box(.42, .004, .022, plain('#0c0c0b'), 0, 0, 0, g); b.position.set(x + Math.cos(a) * .49, .009, -3.3 + Math.sin(a) * .49); b.rotation.y = -a; } } // iron grilles round the trees
+
+  // The bus shelter: a slim steel frame, glass, a lit poster, the line map and the next bus.
   const sh = new THREE.Group(); sh.position.set(9.4, 0, -3.3); g.add(sh);
-  const frameM = std('#3a4240', { metalness: .5, roughness: .4 });
-  for (const x of [-1.5, 1.5]) for (const z of [-.5, .6]) cyl(.04, .04, 2.5, frameM, x, 0, z, sh, 8);
-  box(3.2, .08, 1.4, frameM, 0, 2.5, .05, sh);
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshPhysicalMaterial({ color: '#d8e6ea', transparent: true, opacity: .18, roughness: .05 })); gl.position.set(0, 1.2, .6); g.add(gl); sh.add(gl);
-  const ad = sign('Minuit, Paris', { w: 1.1, h: 1.6, bg: '#1d2340', fg: '#f1d38a', size: .14, glow: .4 }); ad.position.set(1.52, 1.2, .05); ad.rotation.y = -Math.PI / 2; sh.add(ad);
+  const frameM = plain('#33403d', { metalness: .55, roughness: .38 }), glassM = M.glass(.16);
+  for (const x of [-1.5, 1.5]) for (const z of [-.5, .6]) { rbox(.07, 2.46, .07, .012, frameM, x, 0, z, sh); rbox(.16, .015, .16, .005, frameM, x, 0, z, sh); }
+  rbox(3.4, .09, 1.5, .03, frameM, 0, 2.46, .05, sh); rbox(3.44, .05, 1.54, .02, plain('#c9cfcc', { roughness: .4, metalness: .3 }), 0, 2.54, .05, sh); rbox(2.7, .02, .09, .006, plain('#ffffff', { emissive: '#fff1dc', emissiveIntensity: 4 }), 0, 2.445, .1, sh);
+  for (const x of [-.75, .75]) { put(new THREE.PlaneGeometry(1.4, 1.95), glassM, x, 1.27, .6, sh, false); for (const y of [.28, 2.25]) box(1.46, .035, .04, frameM, x, y, .6, sh); for (let i = 0; i < 9; i++) box(1.4, .008, .001, plain('#e8efee', { roughness: .9 }), x, 1.32 + i * .022, .603, sh); } box(.04, 2.0, .04, frameM, 0, .28, .6, sh);
+  { const A = new THREE.Group(); A.position.set(1.5, 0, .05); A.rotation.y = -Math.PI / 2; sh.add(A); rbox(1.12, 1.86, .12, .02, frameM, 0, .32, 0, A); // the poster, lit from behind
+    const paintP = (T, S, y0, bg, fg, img) => drawing('affiche' + T, 700, 1160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 700, 1160); const q = c.createLinearGradient(0, y0, 0, 900); img(c, q); c.fillStyle = fg; c.textAlign = 'center'; let s = 104; do c.font = `600 ${s--}px "Cormorant Garamond", Georgia, serif`; while (c.measureText(T).width > 620); c.fillText(T, 350, 990); c.font = '500 34px "Cormorant Garamond", Georgia, serif'; S.forEach((t, i) => c.fillText(t, 350, 1050 + i * 42)); });
+    const night = paintP('Nuit des Musées', ['le samedi 17 mai', 'entrée libre jusqu’à minuit'], 0, '#131a33', '#f3dba0', (c, q) => { q.addColorStop(0, '#16204a'); q.addColorStop(1, '#4d4a78'); c.fillStyle = q; c.fillRect(0, 0, 700, 900); c.fillStyle = '#f6e6b4'; c.beginPath(); c.arc(480, 220, 92, 0, 7); c.fill(); c.fillStyle = '#0c1024'; for (let i = 0; i < 9; i++) { const h = 150 + ((i * 73) % 120); c.fillRect(i * 80 - 10, 900 - h, 84, h); c.fillRect(i * 80 + 20, 870 - h, 12, 40); } c.fillStyle = '#f2c877'; for (let i = 0; i < 26; i++) c.fillRect((i * 137) % 690, 770 + (i * 53) % 110, 10, 16); c.fillStyle = '#05070f'; c.beginPath(); c.ellipse(210, 742, 44, 56, 0, 0, 7); c.fill(); c.beginPath(); c.arc(210, 672, 32, 0, 7); c.fill(); c.beginPath(); c.moveTo(184, 660); c.lineTo(186, 618); c.lineTo(208, 646); c.moveTo(236, 660); c.lineTo(234, 618); c.lineTo(212, 646); c.fill(); c.lineWidth = 12; c.strokeStyle = '#05070f'; c.beginPath(); c.moveTo(246, 780); c.quadraticCurveTo(320, 770, 300, 700); c.stroke(); });
+    const jazz = paintP('Festival de Jazz', ['Jardins du Quai', 'du 3 au 12 juin'], 0, '#a63f28', '#f6e7cd', (c) => { for (const [x, y, r, k] of [[250, 330, 210, '#c9552f'], [470, 560, 260, '#e0a03c'], [180, 700, 150, '#23384f'], [520, 230, 110, '#f1dfba']]) { c.fillStyle = k; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.strokeStyle = '#1b1512'; c.lineWidth = 16; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(60, 380 + i * 46); c.bezierCurveTo(260, 250 + i * 46, 430, 620 + i * 30, 650, 400 + i * 46); c.stroke(); } });
+    for (const [s, m] of [[1, night], [-1, jazz]]) { const p = put(new THREE.PlaneGeometry(1.0, 1.66), plain('#ffffff', { map: m, roughness: .12, emissive: '#ffffff', emissiveMap: m, emissiveIntensity: .9 }), 0, 1.25, s * .0605, A, false); if (s < 0) p.rotation.y = Math.PI; } }
+  { const P = new THREE.Group(); P.position.set(-.75, 1.62, .57); P.rotation.y = Math.PI; sh.add(P); rbox(.62, .84, .03, .008, frameM, 0, -.42, 0, P); // timetable and line map
+    const T = drawing('horaires', 512, 720, (c) => { c.fillStyle = '#f3f3ee'; c.fillRect(0, 0, 512, 720); c.fillStyle = '#1b6f70'; c.fillRect(0, 0, 512, 92); c.fillStyle = '#fff'; c.font = '700 58px Arial'; c.fillText('38', 24, 66); c.font = '600 26px Arial'; c.fillText('Rue des Martyrs', 120, 40); c.fillText('Quai des Lumières', 120, 74); c.strokeStyle = '#1b6f70'; c.lineWidth = 8; c.beginPath(); c.moveTo(54, 140); c.lineTo(54, 420); c.stroke(); c.font = '20px Arial'; ['Rue des Martyrs', 'Opéra', 'Les Halles', 'Pont Neuf', 'Saint-Michel', 'Jardins', 'Quai des Lumières'].forEach((t, i) => { const y = 140 + i * 46.5; c.fillStyle = '#fff'; c.beginPath(); c.arc(54, y, 10, 0, 7); c.fill(); c.lineWidth = 5; c.stroke(); c.fillStyle = '#222'; c.fillText(t, 84, y + 7); }); c.font = '13px Arial'; for (let r = 0; r < 14; r++) for (let k = 0; k < 11; k++) c.fillText(String((r * 13 + k * 7) % 60).padStart(2, '0'), 40 + k * 40, 470 + r * 17); });
+    put(new THREE.PlaneGeometry(.55, .775), plain('#ffffff', { map: T, roughness: .15 }), 0, 0, .0165, P, false); }
+  rbox(.62, .2, .08, .012, frameM, -.9, 2.2, -.3, sh); display('38  3 min', .56, .14, -.9, 2.3, -.342, sh, Math.PI, 3); display('38  3 min', .56, .14, -.9, 2.3, -.258, sh, 0, 3);
   const bn = bench(); bn.scale.set(.8, 1, .8); bn.position.set(-.3, 0, .35); bn.rotation.y = Math.PI; sh.add(bn);
-  const stopSign = sign('38', { w: .5, h: .5, bg: '#1f7a7a', fg: '#ffffff', size: .6 }); stopSign.position.set(-1.5, 2.9, -.5); sh.add(stopSign);
+  { cyl(.035, .035, 3.0, frameM, -1.95, 0, -.42, sh, 16); const D = drawing('arret', 256, 256, (c) => { c.fillStyle = '#1b6f70'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#fff'; c.font = '700 150px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('38', 128, 140); c.font = '700 30px Arial'; c.fillText('BUS', 128, 40); }); for (const s of [-1, 1]) { const p = put(new THREE.PlaneGeometry(.46, .46), plain('#ffffff', { map: D, roughness: .3 }), -1.95, 2.72, -.42 + s * .042, sh, false); p.rotation.y = s < 0 ? Math.PI : 0; } rbox(.5, .5, .076, .01, frameM, -1.95, 2.47, -.42, sh); }
   world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'shelter-back');
   world.addHide([8.4, 0, -3.15], [10, .45, -2.8], 'shelter-bench');
 
-  const { sun } = lights(scene, { sunPos: [-6, 12, 4], sunAt: [4, 0, -3], sunI: 3.0, hemi: .8, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 14, mapSize: game.low ? 1024 : 2048 });
-  sun.shadow.camera.far = 60;
+  const sunlight = lights(scene, { sun: '#ffedd2', sunPos: [4 + SUN[0] * 3.6, SUN[1] * 3.6, -3 + SUN[2] * 3.6], sunAt: [4, 0, -3], sunI: 17, hemi: 2, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
 
   // People at the stop.
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
@@ -86,7 +111,7 @@ export function build(game) {
   for (const h of [commuter, student]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
-  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.root.position.set(4.2, .35, -.6); B.add(driver.root);
+  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = true;
   const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;
 
   const STOP = 8.6, MID = STOP - .4;
@@ -94,7 +119,8 @@ export function build(game) {
   const level = {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
-    objective: UI.objStreet, humans: [commuter, student], flags: {}, bus: state,
+    objective: UI.objStreet, humans: [commuter, student], people: [commuter, student, driver], flags: {}, bus: state,
+    light: { exposure: .8, sun: SUN, box: [[-27, -.12, -17.4], [36, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
 
   const resetPeople = () => {
@@ -104,7 +130,7 @@ export function build(game) {
   };
   let studentT = 0;
   level.update = (dt) => {
-    const P = game.player;
+    const P = game.player; sunlight.follow(P.pos.x + 2, -4);
     state.t += dt;
     // student mostly looks at the phone, glancing up now and then
     studentT += dt;

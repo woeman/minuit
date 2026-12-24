@@ -51,7 +51,7 @@ export function build(game) {
     camOpts: { ceiling: B.ceiling, floor: 0 },
     spawn: { x: 4.95, y: 0, z: 5.75, rot: 160 },
     objective: UI.objHome, humans: [], people: [owner], tags, reflector, mirrorSpot, owner,
-    light: { exposure: 1.1, sun: SUN, sky: 1.5, lamps: L.items.filter(i => i.type === 'pendant' && i.on).map(i => ({ pos: [i.x, B.ceiling - Math.max(i.drop || .9, .75) + .1, i.z], color: [1, .74, .46], power: i.x > 7.5 ? 5 : 9, r: .17 })), box: [[-.5, 0, -1.5], [11.5, 3.12, 10.9]], cell: .125, probes: L.rooms.map(r => ({ pos: [r.x + r.w / 2 + (r.id === 'salon' ? .9 : 0), 1.45, r.z + r.d / 2 + (r.id === 'salon' ? 1.1 : 0)], min: [r.x, 0, r.z], max: [r.x + r.w, B.ceiling, r.z + r.d] })).concat({ pos: [5, 3, -5] }) },
+    light: { exposure: 1.25, sun: SUN, sky: 1.5, lamps: L.items.filter(i => i.type === 'pendant' && i.on).map(i => ({ pos: [i.x, B.ceiling - Math.max(i.drop || .9, .75) + .1, i.z], color: [1, .8, .58], power: i.x > 7.5 ? 5 : 9, r: .17 })), box: [[-.5, 0, -1.5], [11.5, 3.12, 10.9]], cell: .125, probes: L.rooms.map(r => ({ pos: [r.x + r.w / 2 + (r.id === 'salon' ? .9 : 0), 1.45, r.z + r.d / 2 + (r.id === 'salon' ? 1.1 : 0)], min: [r.x, 0, r.z], max: [r.x + r.w, B.ceiling, r.z + r.d] })).concat({ pos: [5, 3, -5] }) },
     flags: {},
   };
 

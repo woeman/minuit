@@ -70,9 +70,9 @@ const STRING = [[0, 0], [.03, .01], [.05, .05], [.09, .06], [.09, .1], [.02, .13
 export function facade(w, o = {}) {
   const g = new THREE.Group(), floors = o.floors || 6, fh = 3.2, ground = 4.2, H = ground + (floors - 1) * fh, r = rng((o.seed || 5) * 131 + 7);
   const stone = surface('ashlar', STONE[(o.seed || 0) % 5]), trim = surface('stone', '#ece2cf', { scale: .7 }), zinc = surface('zinc', '#aeb8c0', { metal: .55, side: THREE.DoubleSide }), ir = plain('#1b1c1d', { roughness: .5, metalness: .3 });
-  const cols = Math.max(2, Math.floor(w / 1.7)), step = w / cols, X = c => -w / 2 + step * (c + .5), shopH = 3.75;
+  const gap = o.shop || o.open, cols = Math.max(2, Math.floor(w / 1.7)), step = w / cols, X = c => -w / 2 + step * (c + .5), shopH = 3.75;
   // the wall, with a hole for every window
-  const wall = new THREE.Shape([[-w / 2, o.shop ? shopH : 0], [w / 2, o.shop ? shopH : 0], [w / 2, H], [-w / 2, H]].map(p => new V2(...p)));
+  const wall = new THREE.Shape([[-w / 2, gap ? shopH : 0], [w / 2, gap ? shopH : 0], [w / 2, H], [-w / 2, H]].map(p => new V2(...p)));
   const hole = (x, y, ww, wh, arch = 0) => { const p = new THREE.Path(); p.moveTo(x - ww / 2, y); p.lineTo(x - ww / 2, y + wh); p.lineTo(x + ww / 2, y + wh); p.lineTo(x + ww / 2, y); p.closePath(); wall.holes.push(p); };
   for (let f = 1; f < floors; f++) {
     const top = f === floors - 1, y = ground + (f - 1) * fh + .22, wh = top ? 2.0 : f === 1 ? 2.2 : 2.45, ww = 1.02, grand = f === 2 || f === floors - 2 + (floors > 5 ? 0 : 1);
@@ -91,7 +91,7 @@ export function facade(w, o = {}) {
     } else run(w, STRING, trim, 0, y - .24, 0, g);
   }
   // ground floor
-  if (o.shop) at(shopfront(w, shopH, o.shop, o.seed || 1), 0, 0, 0, g); else {
+  if (o.shop) at(shopfront(w, shopH, o.shop, o.seed || 1), 0, 0, 0, g); else if (!o.open) {
     const door = o.door ?? (cols >> 1);
     for (let c = 0; c < cols; c++) if (c === door) { hole(X(c), 0, 1.5, 3.1); const d = at(new THREE.Group(), X(c), 0, -.3, g), m = M.paint(['#24382f', '#4a2a20', '#22303f'][(o.seed || 0) % 3]); for (const s of [0, 1]) panelled(.74, 3.05, .07, m, [[.2, 1.0], [1.15, 2.9]], { stile: .12, faces: [1], parent: d }).position.x = s ? .005 : -.745; for (const s of [-1, 1]) { const p = panel(.3, 3.1, stone, s * .75, 1.55, .15, d); p.rotation.y = -s * Math.PI / 2; metric(p.geometry); } put(new THREE.SphereGeometry(.05, 16, 12), M.brass(), .1, 1.2, .09, d); frameSurround(1.5, 3.1, trim, X(c), g); } else { hole(X(c), 1.0, .98, 2.2); casement(.98, 2.2, (r() * 8) | 0, stone, g, X(c), 1.0, 0); frameSurround(.98, 2.2, trim, X(c), g, 1.0); for (let i = 0; i < 7; i++) cyl(.009, .009, 2.2, ir, X(c) - .42 + i * .14, 1.0, -.04, g, 6); }
     box(w, .55, .06, trim, 0, 0, .03, g); for (let i = 1; i < 7; i++) box(w, .018, .004, plain('#8d8474', { roughness: 1 }), 0, .55 + i * .5, .0, g);
@@ -270,3 +270,31 @@ export function sky(scene, o = {}) {
   const map = picture('art/pictures/sky.webp', { wrap: true }), m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, depthWrite: false, fog: false }));
   m.material.color.setScalar(2.6); if (o.sun) m.rotation.y = Math.atan2(o.sun[0], o.sun[2]); // the painted sun sits at +z m.renderOrder = -1; m.frustumCulled = false; m.userData.sky = true; m.userData.dynamic = true; scene.add(m); return m;
 }
+
+// ---------- more of the street ----------
+// Worn road paint, lying just above the ground. paint(ctx, w, h) draws in white.
+export function marking(w, d, key, paint, x, y, z, parent, ry = 0) {
+  const map = drawing('mark' + key, 512, Math.max(64, Math.round(512 * d / w)), (c, W, H) => { const r = rng(key.length * 7 + 3); c.clearRect(0, 0, W, H); c.fillStyle = c.strokeStyle = '#e9e6dc'; paint(c, W, H); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < W * H / 260; i++) { c.fillStyle = `rgba(0,0,0,${r() * .8})`; const s = r() ** 3 * 9 + .6; c.fillRect(r() * W, r() * H, s, s * (.4 + r())); } });
+  const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); const m = put(g, plain('#ffffff', { map, alphaTest: .45, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x, y, z, parent, false); m.receiveShadow = true; m.rotation.y = ry; return m;
+}
+export function manhole(x, y, z, parent) {
+  const map = drawing('regard', 256, 256, (c) => { c.fillStyle = '#4c4b49'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#2b2a29'; c.lineWidth = 6; for (const r of [122, 104, 60]) { c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } c.fillStyle = '#6d6b67'; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) if ((i + j) % 2 && Math.hypot(i * 16 - 120, j * 16 - 120) < 98) c.fillRect(i * 16, j * 16, 10, 10); c.fillStyle = '#4c4b49'; c.fillRect(70, 108, 116, 40); c.fillStyle = '#8a8780'; c.font = '700 26px Arial'; c.textAlign = 'center'; c.fillText('PARIS', 128, 138); });
+  const m = put(new THREE.CircleGeometry(.36, 40), plain('#ffffff', { map, roughness: .5, metalness: .4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m;
+}
+export function bollard(x, y, z, parent) { return turned([[0, 0], [.055, 0], [.055, .05], [.036, .07], [.034, .78], [.05, .8], [.05, .83], [.03, .85], [.052, .89], [.054, .94], [.03, .985], [0, .99]], plain('#3b2f28', { roughness: .45, metalness: .3 }), x, y, z, parent, 18, 22); }
+export function bin() { // a green hoop with a clear green sack
+  const g = new THREE.Group(), gr = plain('#3e5a47', { roughness: .4, metalness: .3 }); cyl(.03, .036, 1.12, gr, 0, 0, -.2, g, 14); rbox(.4, .05, .05, .01, gr, 0, .98, -.2, g); const t = put(new THREE.TorusGeometry(.19, .014, 10, 36), gr, 0, .98, .02, g); t.rotation.x = Math.PI / 2;
+  sheet(40, 12, (u, v) => { const a = u * Math.PI * 2, k = 1 - .16 * Math.sin(v * 3) - Math.max(0, .18 - v) * 2.4, w = 1 + .05 * Math.sin(a * 7 + v * 9) + .03 * Math.sin(a * 13 - v * 14); return [Math.cos(a) * .185 * k * w, .22 + v * .76, .02 + Math.sin(a) * .185 * k * w]; }, plain('#8fb79b', { roughness: .22, transparent: true, opacity: .5, side: THREE.DoubleSide }), g); put(new THREE.SphereGeometry(.13, 16, 10), plain('#b9b2a2', { roughness: .9 }), 0, .4, .02, g).scale.y = .8; return g;
+}
+export function bicycle(color = '#2f5d50') { // a town bike leaning on its stand; it points along +x
+  const g = new THREE.Group(), p = plain(color, { roughness: .25, clearcoat: .8 }), ch = M.chrome(), rub = plain('#1a1a1b', { roughness: .8 }), hide = M.leather('#6b4226'); const F = [.52, .34], R = [-.52, .34], BB = [-.06, .28], ST = [-.18, .76], HD = [.36, .82];
+  for (const [x, y] of [F, R]) { const w = at(new THREE.Group(), x, y, 0, g); put(new THREE.TorusGeometry(.33, .015, 10, 56), rub, 0, 0, 0, w); put(new THREE.TorusGeometry(.313, .008, 8, 56), ch, 0, 0, 0, w); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, b = a + (i % 2 ? .5 : -.5); tube([[Math.cos(b) * .02, Math.sin(b) * .02, i % 2 ? .025 : -.025], [Math.cos(a) * .31, Math.sin(a) * .31, 0]], .001, ch, w, 1, 3); } const h = cyl(.018, .018, .08, ch, 0, 0, 0, w, 12); h.rotation.x = Math.PI / 2; h.position.y = 0;
+    const m = new THREE.TorusGeometry(.355, .024, 6, 28, x > 0 ? 1.9 : 2.5); m.rotateZ(x > 0 ? .9 : .7); m.scale(1, 1, 1.1); put(m, p, x, y, 0, g); }
+  const T = (a, b, r, m = p, z0 = 0, z1 = 0) => tube([[...a, z0], [...b, z1]], r, m, g, 1, 10); T(BB, ST, .016); T(BB, [.37, .7], .018); T([-.12, .5], [.365, .78], .015); T([.34, .9], [.39, .64], .018); for (const s of [-1, 1]) { T([.39, .64], F, .011, p, 0, s * .045); T(BB, R, .009, p, s * .03, s * .05); T(ST, R, .008, p, s * .015, s * .05); }
+  T(ST, [-.215, .92], .012, ch); tube([[-.36, .955, 0], [-.2, .94, 0], [-.05, .945, 0]], .03, hide, g, 10, 10); { const s = put(new THREE.SphereGeometry(.1, 20, 12), hide, -.28, .935, 0, g); s.scale.set(1.1, .35, .95); } T([.345, .88], [.325, 1.0], .012, ch); tube([[.16, 1.0, -.28], [.27, 1.03, -.26], [.35, 1.01, -.1], [.35, 1.01, .1], [.27, 1.03, .26], [.16, 1.0, .28]], .011, ch, g, 26, 8); for (const s of [-1, 1]) tube([[.13, .995, s * .285], [.23, 1.02, s * .272]], .016, hide, g, 2, 10);
+  const c = cyl(.085, .085, .006, ch, BB[0], 0, .05, g, 28); c.rotation.x = Math.PI / 2; c.position.y = BB[1]; T(BB, [.1, .24], .008, ch, .06, .07); T(BB, [-.22, .32], .008, ch, -.06, -.07); rbox(.09, .02, .08, .006, rub, .1, .23, .11, g); rbox(.09, .02, .08, .006, rub, -.22, .31, -.11, g); T([-.3, .3], [-.36, .02], .008, ch, .05, .14); const l = turned([[0, 0], [.04, 0], [.035, .05], [0, .07]], ch, .43, .84, 0, g, 18); l.rotation.z = Math.PI / 2;
+  for (let i = 0; i < 3; i++) T([-.75, .72], [-.3, .72], .005, ch, (i - 1) * .05, (i - 1) * .05); T([-.68, .72], R, .005, ch, .05, .05); T([-.68, .72], R, .005, ch, -.05, -.05); return g;
+}
+export function rack(n = 3) { const g = new THREE.Group(), m = plain('#8e9295', { roughness: .35, metalness: .7 }); for (let i = 0; i < n; i++) tube([[i * .9, 0, -.35], [i * .9, .68, -.35], [i * .9, .76, -.27], [i * .9, .76, .27], [i * .9, .68, .35], [i * .9, 0, .35]], .024, m, g, 30, 10); return g; }
+// Ripples for the river, as a normal map that tiles.
+export const ripples = () => drawing('ripples', 256, 256, (c) => { const r = rng(5), W = []; for (let i = 0; i < 26; i++) { const k = 2 + r() * 15, a = r() * 6.28; W.push([Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), r() * 6.28, 1 / (2 + k)]); } const d = c.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let u = 0, v = 0; for (const [a, b, p, s] of W) { const q = Math.cos((a * x + b * y) / 256 * 6.2832 + p) * s; u += q * a; v += q * b; } const o = (y * 256 + x) * 4; d.data[o] = 128 - u * 16; d.data[o + 1] = 128 + v * 16; d.data[o + 2] = 250; d.data[o + 3] = 255; } c.putImageData(d, 0, 0); }, false);

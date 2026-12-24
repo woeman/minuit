@@ -53,6 +53,7 @@ export class Game {
     const [gi] = await Promise.all([this.look.light(id), settle()]);
     this.load(id, opts);
     await settle();
+    this.cat.root.userData.fur = this.cat.root.userData.dynamic = true; this.level.hideFromProbes = [this.cat.root];
     this.look.dress(this.level, gi);
     this.loading = false;
     then?.();

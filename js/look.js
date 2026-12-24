@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Bucket } from './shapes.js';
 
 const V3 = THREE.Vector3;
+export const beamView = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) }, nf: { value: new THREE.Vector2(.1, 100) } }; // for the sunbeams in levels/common.js
 
 // ---------- shader pieces ----------
 const PARS = /* glsl */`
@@ -38,7 +39,7 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_Indir
 #if defined( RE_IndirectDiffuse ) && defined( MINUIT )
   vec3 mP = mWorldPos();
   vec3 mE = mIrradiance( mP, inverseTransformDirection( geometryNormal, viewMatrix ), inverseTransformDirection( nonPerturbedNormal, viewMatrix ) );
-  irradiance += mE;
+  irradiance = mE; // in place of the sky light, which is only there for Pépin's fur
 #endif
 #if defined( RE_IndirectSpecular )`);
 C.lights_fragment_maps = C.lights_fragment_maps
@@ -63,7 +64,7 @@ C.envmap_physical_pars_fragment = PARS + C.envmap_physical_pars_fragment.replace
 
 // Film: AgX, which lets bright windows roll off gently, with some colour and contrast put back.
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
-  vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.22 ), 0. ); return min( pow( color, vec3( 1.12 ) ) * 1.07, 1. ); }`);
+  vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color * vec3( .94, 1., 1.13 ) ); /* a camera balances its whites */ color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.22 ), 0. ); return min( pow( color, vec3( 1.12 ) ) * 1.07, 1. ); }`);
 
 const giU = {
   giA: { value: null }, giB: { value: null }, giMin: { value: new V3() }, giSize: { value: new V3(1, 1, 1) },
@@ -79,6 +80,7 @@ function join(mat, probe, mover) {
   const before = mat.onBeforeCompile;
   mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = '';
   mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u); };
+  mat.shadowSide = THREE.DoubleSide; // no slits of sun where walls meet
   mat.needsUpdate = true;
 }
 
@@ -111,6 +113,15 @@ export class Look {
     return Math.max(.02, (a[k] ** 2 + a[k + 1] ** 2 + a[k + 2] ** 2) / 3 / 65025 * gi.max);
   }
 
+  // bounced light at a point from above (up = 1) or below (up = -1), the same sum as in the shader
+  sample(gi, p, up, out) {
+    const [w, h, d] = gi.dim, a = gi.A.image.data, b = gi.B.image.data, m = [p.x, p.y, p.z].map((v, i) => Math.max(0, Math.min(gi.dim[i] - 1.001, (v - gi.min[i]) / gi.cell - .5)));
+    const i = m.map(Math.floor), f = m.map((v, k) => v - i[k]), c = [0, 0, 0]; let dy = 0, dl = 0, dx = 0, dz = 0;
+    for (let k = 0; k < 8; k++) { const t = [k & 1, k >> 1 & 1, k >> 2], q = t.reduce((s, v, j) => s * (v ? f[j] : 1 - f[j]), 1), o = (i[0] + t[0] + w * (i[1] + t[1] + h * (i[2] + t[2]))) * 4; for (let j = 0; j < 3; j++) c[j] += q * a[o + j] / 255; dx += q * (b[o] / 127.5 - 1); dy += q * (b[o + 1] / 127.5 - 1); dz += q * (b[o + 2] / 127.5 - 1); }
+    dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e);
+    return out.setRGB(c[0] ** 2 * gi.max * s, c[1] ** 2 * gi.max * s, c[2] ** 2 * gi.max * s, THREE.LinearSRGBColorSpace);
+  }
+
   // Called once when a level has been built and its art has arrived.
   dress(level, gi) {
     const { scene } = level, L = level.light || {};
@@ -123,6 +134,9 @@ export class Look {
     }, { d: 1e9, p: probes[0] }).p;
 
     // join still meshes that share a material, room by room
+    const people = level.humans?.concat((level.people || []).filter(h => !level.humans.includes(h))) || level.people || [];
+    for (const h of people) h.root.userData.dynamic = h.root.userData.mover = true;
+    this.people = people; this.probes = probes; this.nearest = nearest;
     const buckets = new Map(), gone = [], box = new THREE.Box3(), c = new V3();
     scene.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isReflector || !o.geometry.attributes.normal || !still(o) || o.userData.keep) return;
@@ -149,17 +163,17 @@ export class Look {
     }
     scene.traverse(o => {
       if (!o.isMesh || o.parent === world || !o.material) return;
-      let mover = false; for (let p = o; p; p = p.parent) if (p.userData.mover) mover = true;
+      let mover = false; for (let p = o; p; p = p.parent) { if (p.userData.mover) mover = true; if (p.userData.fur) return; }
       box.setFromObject(o).getCenter(c); const pi = probes.indexOf(nearest(c));
       const fix = m => { if (!m.isMeshStandardMaterial) return m; const v = mover ? m : forProbe(m, pi); users.push([v, pi, mover]); return v; };
       o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
     });
 
     if (gi) {
-      Object.assign(giU.giA, { value: gi.A }); giU.giB.value = gi.B; giU.giMax.value = gi.max; giU.giOff.value = gi.cell * .75;
+      let hemi = null; Object.assign(giU.giA, { value: gi.A }); giU.giB.value = gi.B; giU.giMax.value = gi.max; giU.giOff.value = gi.cell * .75;
       giU.giMin.value.set(...gi.min); giU.giSize.value.set(gi.dim[0] * gi.cell, gi.dim[1] * gi.cell, gi.dim[2] * gi.cell);
-      scene.traverse(o => { if (o.isHemisphereLight || o.isAmbientLight) o.visible = false; });
-      for (const p of probes) p.e = this.energy(gi, p.pos);
+      scene.traverse(o => { if (o.isHemisphereLight) hemi = o; });
+      this.hemi = hemi; for (const p of probes) p.e = this.energy(gi, p.pos);
     }
     const apply = () => { for (const [m, pi, mover] of users) { if (gi) join(m, probes[pi], mover); else { m.envMap = probes[pi].map; m.envMapIntensity = .4; } } };
     // take the pictures the reflections are made from, each from the middle of its room
@@ -173,7 +187,7 @@ export class Look {
     for (const o of cat) o.visible = true;
     for (const p of probes) p.map = p.next; apply();
     for (const [m] of users) m.needsUpdate = true;
-    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .5; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base;
+    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .36; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base;
   }
 
   // Every frame: where Pépin and the people are, for their contact shadows.
@@ -184,6 +198,10 @@ export class Look {
     const near = (level.people || level.humans || []).filter(h => h.root.visible).map(h => [h.root.position.distanceToSquared(cam.position), h]).sort((a, b) => a[0] - b[0]).slice(0, 4);
     for (const [, h] of near) { const q = h.root.position; put(q.x, q.y + .14, q.z, .13); put(q.x, q.y + .95 - (h.crouch || 0) * .4, q.z, .24); }
     while (k < 10) o[k++].w = 0;
+    // people arrive a moment after their level; they join its light when they do
+    for (const h of this.people || []) if (this.g && h.model && h.litBy !== level) { h.litBy = level; const p = this.nearest(h.root.position); h.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) join(m, p, true); }); }
+    // Pépin's fur takes the same bounced light through the sky light
+    if (this.g && this.hemi) { const q = this.at || (this.at = new V3()), u = this.cu || (this.cu = [new THREE.Color(), new THREE.Color()]); q.copy(P); q.y += .2; const first = this.hemi.userData.by !== level, k = first ? 1 : .12; this.hemi.userData.by = level; this.hemi.intensity = 1; this.hemi.color.lerp(this.sample(this.g, q, 1, u[0]), k); this.hemi.groundColor.lerp(this.sample(this.g, q, -1, u[1]), k); }
     // the eye gets used to dark and bright rooms, part of the way
     if (this.g) { const now = performance.now() / 1000, e = (this.energy(this.g, cam.position) + this.energy(this.g, P)) / 2, want = this.base * Math.min(2.6, Math.max(.45, Math.pow(1.6 / e, this.dark))), dt = Math.min(.1, now - (this.was || 0)); this.was = now; this.exp = this.exp == null ? want : this.exp + (want - this.exp) * (1 - Math.exp(-dt * 1.6)); this.r.toneMappingExposure = this.exp; }
   }
@@ -205,7 +223,7 @@ export class Look {
 class Post {
   constructor(r) {
     this.r = r; const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.main = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: 4 });
+    this.main = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.beams = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false });
     this.steps = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }));
     const vs = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0., 1. ); }';
     const mk = (fs, uniforms, x = {}) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, ...x });
@@ -215,22 +233,24 @@ class Post {
     this.up = mk(`varying vec2 u; uniform sampler2D t; uniform vec2 p; void main(){ vec3 c = vec3(0.);
       for ( int x = -1; x <= 1; x ++ ) for ( int y = -1; y <= 1; y ++ ) c += texture2D( t, u + vec2( x, y ) * p ).rgb * ( 2. - abs( float( x ) ) ) * ( 2. - abs( float( y ) ) ) / 16.; gl_FragColor = vec4( c * .9, 1. ); }`,
       { t: { value: null }, p: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
-    this.out = mk(`varying vec2 u; uniform sampler2D t, b; uniform float time, bloom; uniform vec2 res;
+    this.out = mk(`varying vec2 u; uniform sampler2D t, b, f; uniform float time, bloom; uniform vec2 res;
       float h( vec2 p ){ vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-      void main(){ vec3 c = mix( texture2D( t, u ).rgb, texture2D( b, u ).rgb * .3, bloom ); vec2 v = u - .5; v.x *= min( res.x / res.y, 1.6 ); c *= 1. - .42 * smoothstep( .3, 1.05, length( v ) );
+      void main(){ vec3 c = mix( texture2D( t, u ).rgb, texture2D( b, u ).rgb * .3, bloom ) + texture2D( f, u ).rgb; vec2 v = u - .5; v.x *= min( res.x / res.y, 1.6 ); c *= 1. - .42 * smoothstep( .3, 1.05, length( v ) );
       gl_FragColor = vec4( c, 1. );
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       gl_FragColor.rgb += ( h( gl_FragCoord.xy + fract( time ) * 91. ) - .5 ) * .022; }`,
-      { t: { value: null }, b: { value: null }, time: { value: 0 }, bloom: { value: .07 }, res: { value: new THREE.Vector2(1, 1) } });
+      { t: { value: null }, b: { value: null }, f: { value: this.beams.texture }, time: { value: 0 }, bloom: { value: .07 }, res: { value: new THREE.Vector2(1, 1) } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.w = 0;
   }
-  size(w, h) { this.w = w; this.main.setSize(w, h); this.out.uniforms.res.value.set(w, h); this.steps.forEach((s, i) => s.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); }
+  size(w, h) { this.w = w; this.h = h; this.main.setSize(w, h); this.beams.setSize(w >> 1, h >> 1); this.out.uniforms.res.value.set(w, h); this.steps.forEach((s, i) => s.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); }
   draw(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.quad, this.cam); }
   render(scene, cam) {
     const r = this.r; if (!this.w) { const s = r.getDrawingBufferSize(new THREE.Vector2()); this.size(s.x, s.y); }
     r.setRenderTarget(this.main); r.render(scene, cam);
     const calls = r.info.render.calls, tris = r.info.render.triangles, auto = r.autoClear;
+    beamView.depth.value = this.main.depthTexture; beamView.res.value.set(this.w >> 1, this.h >> 1); beamView.nf.value.set(cam.near, cam.far);
+    const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 1); r.setRenderTarget(this.beams); r.clear(); if (scene.userData.beams) r.render(scene.userData.beams, cam); r.setClearColor(cc, ca);
     let src = this.main;
     this.steps.forEach((s, i) => { this.down.uniforms.t.value = src.texture; this.down.uniforms.p.value.set(1 / src.width, 1 / src.height); this.down.uniforms.first.value = i ? 0 : 1; this.draw(this.down, s); src = s; });
     r.autoClear = false;
