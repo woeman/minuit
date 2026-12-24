@@ -47,7 +47,7 @@ export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = tru
   if (texs.has(key)) return texs.get(key);
   const t = new THREE.Texture();
   if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  if (repeat) t.repeat.set(repeat, repeat);
+  if (repeat) t.repeat.set(...[].concat(repeat, repeat).slice(0, 2));
   t.rotation = turn; t.anisotropy = quality.low ? 4 : 8;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.userData.keep = true;
@@ -62,16 +62,18 @@ export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = tru
   texs.set(key, t); return t;
 }
 
+const tag = ([kind, color, o]) => JSON.stringify([kind, color, Object.entries(o).map(([k, x]) => [k, x?.uuid ?? x])]);
 // A material made from one of the surfaces above, tinted. The same request gives the same material.
 // Geometry must carry UVs in metres (see metric below).
 export function surface(name, color = '#ffffff', o = {}) {
-  const { rough = 1, metal = 0, ns, scale = 1, physical, ...rest } = o;
-  const key = JSON.stringify([name, color, o]);
+  const { rough = 1, metal = 0, ns, scale = 1, physical, map, span, ...rest } = o;   // map: a picture of its own, laid once over span metres
+  const key = tag([name, color, o]);
   if (mats.has(key)) return mats.get(key);
   const S = SURFACES[name], p = { color, metalness: metal, roughness: S?.r ? rough : rough === 1 ? .7 : rough, ...rest };
   if (S && HAS_DOM) {
     const q = { repeat: scale / S.m, turn: S.turn || 0 };
-    p.map = picture(`art/tex/${name}_c.webp`, q);
+    p.map = map || picture(`art/tex/${name}_c.webp`, q);
+    if (span) q.repeat = span.map(v => v * scale / S.m);
     if (S.n) { p.normalMap = picture(`art/tex/${name}_n.webp`, { ...q, srgb: false }); const k = ns ?? S.ns; p.normalScale = new THREE.Vector2(k, k); }
     if (S.r) p.roughnessMap = picture(`art/tex/${name}_r.webp`, { ...q, srgb: false });
   }
@@ -81,7 +83,7 @@ export function surface(name, color = '#ffffff', o = {}) {
 }
 // A plain shared material.
 export function plain(color, o = {}) {
-  const key = JSON.stringify(['plain', color, o]);
+  const key = tag(['plain', color, o]);
   if (!mats.has(key)) { const M = o.clearcoat || o.sheen ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial; const m = new M({ color, roughness: .7, ...o }); m.userData.shared = true; mats.set(key, m); }
   return mats.get(key);
 }

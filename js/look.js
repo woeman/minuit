@@ -5,6 +5,7 @@
 //  - Contact shadows: Pépin and the people darken what they stand on or lean against.
 //  - The camera: soft bloom, film response, a little vignette and grain.
 import * as THREE from 'three';
+import { Bucket } from './shapes.js';
 
 const V3 = THREE.Vector3;
 
@@ -33,7 +34,6 @@ const PARS = /* glsl */`
 #endif
 `;
 const C = THREE.ShaderChunk;
-C.lights_pars_begin += PARS;
 C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectSpecular )', /* glsl */`
 #if defined( RE_IndirectDiffuse ) && defined( MINUIT )
   vec3 mP = mWorldPos();
@@ -51,7 +51,7 @@ C.lights_fragment_maps = C.lights_fragment_maps
     radiance *= mS;
   #endif
   #ifdef USE_CLEARCOAT`);
-C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );', /* glsl */`
+C.envmap_physical_pars_fragment = PARS + C.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );', /* glsl */`
       #ifdef MINUIT
         if ( pbMax.x > pbMin.x ) { // bend the reflection to the room's walls
           vec3 wp = mWorldPos(), inv = 1. / ( reflectVec + vec3( 1e-5 ) );
@@ -60,6 +60,10 @@ C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace('vec4 
         }
       #endif
       vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );`);
+
+// Film: AgX, which lets bright windows roll off gently, with some colour and contrast put back.
+C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
+  vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.22 ), 0. ); return min( pow( color, vec3( 1.12 ) ) * 1.07, 1. ); }`);
 
 const giU = {
   giA: { value: null }, giB: { value: null }, giMin: { value: new V3() }, giSize: { value: new V3(1, 1, 1) },
@@ -80,32 +84,6 @@ function join(mat, probe, mover) {
 
 // ---------- joining still shapes together, so a room costs a handful of draw calls ----------
 const still = o => { for (let p = o; p; p = p.parent) if (p.userData.dynamic || !p.visible) return false; return true; };
-class Bucket {
-  constructor() { this.p = []; this.n = []; this.u = []; this.i = []; this.c = 0; }
-  add(geo, m, start = 0, count = Infinity) {
-    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, I = geo.index;
-    const end = Math.min(start + count, I ? I.count : P.count), nm = new THREE.Matrix3().getNormalMatrix(m), flip = m.determinant() < 0;
-    const map = new Map(), v = new V3(), ids = [];
-    for (let k = start; k < end; k++) {
-      const s = I ? I.getX(k) : k; let d = map.get(s);
-      if (d === undefined) {
-        d = this.c++; map.set(s, d);
-        v.fromBufferAttribute(P, s).applyMatrix4(m); this.p.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(N, s).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
-        this.u.push(U ? U.getX(s) : 0, U ? U.getY(s) : 0);
-      }
-      ids.push(d);
-    }
-    for (let k = 0; k < ids.length; k += 3) if (flip) this.i.push(ids[k], ids[k + 2], ids[k + 1]); else this.i.push(ids[k], ids[k + 1], ids[k + 2]);
-  }
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setIndex(this.c > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
-    return g;
-  }
-}
-
 export class Look {
   constructor(renderer, low) {
     this.r = renderer; this.low = low; this.pmrem = new THREE.PMREMGenerator(renderer); this.gi = new Map(); this.made = [];
@@ -195,7 +173,7 @@ export class Look {
     for (const o of cat) o.visible = true;
     for (const p of probes) p.map = p.next; apply();
     for (const [m] of users) m.needsUpdate = true;
-    this.r.toneMappingExposure = L.exposure ?? 1; this.level = level;
+    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .5; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base;
   }
 
   // Every frame: where Pépin and the people are, for their contact shadows.
@@ -206,6 +184,8 @@ export class Look {
     const near = (level.people || level.humans || []).filter(h => h.root.visible).map(h => [h.root.position.distanceToSquared(cam.position), h]).sort((a, b) => a[0] - b[0]).slice(0, 4);
     for (const [, h] of near) { const q = h.root.position; put(q.x, q.y + .14, q.z, .13); put(q.x, q.y + .95 - (h.crouch || 0) * .4, q.z, .24); }
     while (k < 10) o[k++].w = 0;
+    // the eye gets used to dark and bright rooms, part of the way
+    if (this.g) { const now = performance.now() / 1000, e = (this.energy(this.g, cam.position) + this.energy(this.g, P)) / 2, want = this.base * Math.min(2.6, Math.max(.45, Math.pow(1.6 / e, this.dark))), dt = Math.min(.1, now - (this.was || 0)); this.was = now; this.exp = this.exp == null ? want : this.exp + (want - this.exp) * (1 - Math.exp(-dt * 1.6)); this.r.toneMappingExposure = this.exp; }
   }
 
   render(scene, cam) { if (this.post) this.post.render(scene, cam); else this.r.render(scene, cam); }
