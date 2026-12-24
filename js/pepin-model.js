@@ -433,7 +433,7 @@ export class PepinModel {
 
     const shut = 1 - clamp(J.open, 0, 1);
     for (const e of this.eyes) { e.up.rotation.x = lerp(-1.05, .62, shut); e.low.rotation.x = Math.PI + lerp(.95, .60, shut); }
-    const want = J.pose === 'hunt' ? .95 : J.pose === 'arch' ? .8 : J.motion.crouch ? .6 : J.motion.air ? .7 : .4;
+    const want = J.pose === 'hunt' ? .95 : J.pose === 'arch' ? .8 : J.motion.crouch ? .6 : J.motion.air || J.motion.jump ? .7 : .4;
     this.uniforms.uPupil.value += (want - this.uniforms.uPupil.value) * clamp(dt * 3, 0, 1);
     this.uniforms.uLength.value += ((J.pose === 'arch' ? 1.4 : 1) - this.uniforms.uLength.value) * clamp(dt * 5, 0, 1);  // he puffs up
 

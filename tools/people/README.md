@@ -1,0 +1,18 @@
+# The people of Minuit
+
+`build.py` makes the ten characters in `art/people/`. It takes MakeHuman's free base body, body shapes, clothes, hair and
+skins, shapes each person, tailors and dyes the clothes to fit, and adds what MakeHuman has no model for: scarves, bags,
+the apron, glasses, the postman's cap and beards (`extras.py`).
+
+To change someone, edit their entry in `PEOPLE` (age, build, face, hair, clothes, colours), then:
+
+    npm pack ara3d-data@1.4.0 && tar xf ara3d-data-1.4.0.tgz      # MakeHuman's data, CC0
+    MH_ASSETS=package/assets python3 tools/people/build.py /tmp/people owner
+    npx @gltf-transform/cli meshopt /tmp/people/owner.glb art/people/owner.glb \
+      --level medium --quantization-volume scene --quantize-position 16
+
+It needs Python with numpy and Pillow. How they move is in `js/human.js`, how skin, hair and cloth catch the light is in `js/people.js`.
+
+## Licence
+
+The bodies, clothes, hair and textures come from the MakeHuman project and its community and are CC0 (public domain).

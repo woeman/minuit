@@ -44,7 +44,7 @@ export function build(game) {
   box(10, 3.2, .1, std('#ece4d6', { map: plasterTex('#ece4d6', 'office') }), .5, 0, 6.2, room);
   box(.1, 3.2, 6, std('#ece4d6'), -4.5, 0, 3.2, room); box(.1, 3.2, 6, std('#ece4d6'), 5.5, 0, 3.2, room);
   box(10, .1, 6, std('#f3efe6'), .5, 3.1, 3.2, room);
-  for (const [x, z, r] of [[1.4, 1.9, 0], [-2.2, 2.4, 0], [3.8, 3.6, 0]]) { const d = desk({ w: 1.4 }); d.g.position.set(x, 0, z); d.g.rotation.y = r; room.add(d.g); }
+  for (const [x, z, r] of [[1.4, 1.87, Math.PI], [-2.2, 2.37, Math.PI], [3.8, 3.6, Math.PI]]) { const d = desk({ w: 1.4 }); d.g.position.set(x, 0, z); d.g.rotation.y = r; room.add(d.g); const c = bistroChair(); c.g.position.set(x, 0, z - .62); room.add(c.g); }
   const pl = plant({ h: 1.6, leaves: 12, potR: .22, potH: .4, seed: 77 }); pl.g.position.set(-3.8, 0, 1.0); room.add(pl.g);
   const pic = picture({ w: 1.4, h: .9, y: 1.4, seed: 2 }); pic.g.position.set(.5, 0, 6.1); pic.g.rotation.y = Math.PI; room.add(pic.g);
   const lamp = new THREE.PointLight('#ffe2b8', 4, 9, 1.2); lamp.position.set(.5, 2.8, 3); scene.add(lamp);
@@ -59,8 +59,8 @@ export function build(game) {
   lights(scene, { sunPos: [-8, 12, -10], sunAt: [0, 0, 0], sunI: 2.8, hemi: .85, shadowSize: 12, mapSize: game.low ? 1024 : 2048 });
 
   const owner = new Human(PEOPLE.owner);
-  owner.crouch = .45; owner.root.position.set(1.4, 0, 2.55); owner.yaw = 0; owner.faceTo = 0;
-  const ines = new Human(PEOPLE.colleague); ines.crouch = .45; ines.root.position.set(-2.2, 0, 3.05); ines.yaw = 0; ines.faceTo = 0;
+  owner.crouch = .45; owner.root.position.set(1.4, 0, 1.25); owner.yaw = 0; owner.faceTo = 0;
+  const ines = new Human(PEOPLE.colleague); ines.crouch = .45; ines.root.position.set(-2.2, 0, 1.75); ines.yaw = 0; ines.faceTo = 0;
   scene.add(owner.root, ines.root);
 
   const level = {
@@ -78,7 +78,7 @@ export function build(game) {
       { t: .2, fn: () => game.camShot([3.2, 1.2, -2.8], [1.4, 1.0, .5]) },
       { t: 1.2, fn: () => { owner.faceTo = Math.PI; owner.crouch = 0; } },
       { t: 2.2, fn: () => { game.cat.setPose('meow', 6); game.meow(); } },
-      { t: 3.0, fn: () => { owner.setPath([{ x: 3.6, z: 1.2 }, { x: 6.2, z: .6 }, { x: 6.2, z: -.6 }, { x: 2.0, z: -.75, face: 180 }]); owner.walk = 1.9; } },
+      { t: 3.0, fn: () => { owner.setPath([{ x: 3.6, z: 1.2 }, { x: 6.2, z: .6 }, { x: 6.2, z: -.6 }, { x: 2.42, z: -.62, face: 285 }]); owner.walk = 1.9; } },
       { t: 6.0, fn: () => { game.camShot([-.2, 1.15, -2.6], [1.6, .9, -.3]); } },
       { t: 7.2, fn: () => { owner.lookAt = P.pos.clone(); game.say('what'); game.sound('gasp'); } },
       { t: 10.4, fn: () => { ines.crouch = 0; ines.faceTo = Math.PI; ines.setPath([{ x: 3.8, z: 1.0 }, { x: 6.1, z: .3, face: 200 }]); } },

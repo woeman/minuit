@@ -63,10 +63,10 @@ export function build(game) {
   const inner = new THREE.PointLight('#fff4dc', 2, 9, 1.2); inner.position.set(0, 2.2, 0); scene.add(inner);
 
   // Passengers.
-  const mother = new Human(PEOPLE.mother); mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
-  const child = new Human(PEOPLE.child); child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
-  const stander = new Human(PEOPLE.student); stander.root.position.set(-.75, 0, .25); stander.yaw = Math.PI / 2 - .3;
-  stander.reach = .9;
+  const mother = new Human(PEOPLE.mother); mother.seat = .52; mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
+  const child = new Human(PEOPLE.child); child.seat = .52; child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
+  const stander = new Human(PEOPLE.student); stander.root.position.set(-1.08, 0, .24); stander.yaw = stander.faceTo = Math.PI / 2 + .25;
+  stander.grip = new THREE.Vector3(-.75, 1.42, .02);   // holds the pole
   for (const h of [mother, child, stander]) scene.add(h.root);
 
   // Paris going past: a row of buildings on the left, the river and the far bank on the right.

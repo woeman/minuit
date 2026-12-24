@@ -5,6 +5,7 @@ import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO } from './lines.js';
+import { speak } from './human.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
@@ -100,6 +101,7 @@ export class Game {
     const l = this.lineQ.shift();
     if (!l) { this.ui.say(null); return; }
     this.ui.say({ who: WHO[l.who] || l.who, fr: l.fr, en: l.en, cat: l.who === 'pepin' });
+    speak(l.who, .4 + l.fr.length * .055);
     this.lineT = Math.max(2.2, l.fr.length * .055 + 1);
     if (l.who === 'pepin' && Math.random() < .35) this.meow(true);
   }
@@ -252,10 +254,11 @@ export class Game {
   carry(owner) {
     const c = this.cat.root;
     c.removeFromParent(); owner.chest.add(c);
-    c.position.set(0, .18, .2); c.rotation.set(0, Math.PI / 2 - .2, 0);
     this.player.posed = true; this.player.locked = true; this.cat.setPose('carried', 3);
-    this.carrying = true;
+    this.carrying = true; this._inArms();
   }
+  // The player moves Pépin's root every frame; in Théo's arms it belongs to Théo's chest instead.
+  _inArms() { if (this.carrying) { const c = this.cat.root; c.position.set(-.03, .05, .23); c.rotation.set(0, -Math.PI / 2 + .45, 0); } }
   finish() {
     const cam = this.camera.clone();
     const photo = this.snapshot(cam, 800, 600);
@@ -280,7 +283,7 @@ export class Game {
       if (C.i >= C.steps.length && (C.ended || !C.intro)) this.cut = null;
     }
     if (this.mode === 'caught') { L.update?.(dt * .1); this.cat.update(dt * .2, {}); return; }
-    if (this.mode === 'end' || this.mode === 'title') { L.update?.(dt); this.player.update(dt, { x: 0, y: 0 }, this.rig.yaw, L.world); if (this.rig.fixed) this.rig.fixed(dt); return; }
+    if (this.mode === 'end' || this.mode === 'title') { L.update?.(dt); this.player.update(dt, { x: 0, y: 0 }, this.rig.yaw, L.world); this._inArms(); if (this.rig.fixed) this.rig.fixed(dt); return; }
 
     // controls: the player's, or the autopilot's in watch mode
     let ctrl = { x: 0, y: 0 };
@@ -302,6 +305,7 @@ export class Game {
     if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.meow();
 
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
+    this._inArms();
     L.update?.(dt);
     if (this.mode === 'play' && !L.cinematic) this.stealth(dt);
 
