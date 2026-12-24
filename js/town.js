@@ -268,7 +268,7 @@ export function scooter(color = '#93b3bd') {
 // ---------- the sky ----------
 export function sky(scene, o = {}) {
   const map = picture('art/pictures/sky.webp', { wrap: true }), m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, depthWrite: false, fog: false }));
-  m.material.color.setScalar(2.6); if (o.sun) m.rotation.y = Math.atan2(o.sun[0], o.sun[2]); // the painted sun sits at +z m.renderOrder = -1; m.frustumCulled = false; m.userData.sky = true; m.userData.dynamic = true; scene.add(m); return m;
+  m.material.color.setScalar(2.6); if (o.sun) m.rotation.y = Math.atan2(o.sun[0], o.sun[2]); /* the painted sun sits at +z */ m.renderOrder = -1; m.frustumCulled = false; m.userData.sky = true; m.userData.dynamic = true; scene.add(m); return m;
 }
 
 // ---------- more of the street ----------

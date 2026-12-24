@@ -21,8 +21,8 @@ export function build(game) {
 
   // pavement, granite kerb, gutter, road, and the far pavement
   const flat = (w, d, m, x, y, z) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); return put(metric(q, { ox: x, oz: z }), m, x, y, z, g); };
-  const paving = surface('paving'), tar = surface('asphalt'), granite = surface('stone', '#b9b7b2', { rough: .9 }), cast = plain('#3a3c3d', { roughness: .55, metalness: .5 });
-  flat(64, 4.2, paving, 4, 0, -1.85); world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
+  const paving = surface('paving'), tar = surface('asphalt'), granite = surface('stone', '#a3abb8', { rough: .9 }), cast = plain('#3a3c3d', { roughness: .55, metalness: .5 });
+  flat(64, 4.7, paving, 4, 0, -1.6); world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
   flat(64, 9, tar, 4, -.12, -8.6); flat(64, 4, paving, 4, 0, -15.2);
   for (const z of [-4.03, -13.12]) for (let x = -28; x < 36; x += 1.5) rbox(1.492, .16, .2, .012, granite, x + .75, -.155, z, g);
   for (const z of [-4.3, -12.88]) box(64, .01, .3, granite, 4, -.12, z, g);
@@ -102,7 +102,7 @@ export function build(game) {
   world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'shelter-back');
   world.addHide([8.4, 0, -3.15], [10, .45, -2.8], 'shelter-bench');
 
-  const sunlight = lights(scene, { sun: '#ffedd2', sunPos: [4 + SUN[0] * 3.6, SUN[1] * 3.6, -3 + SUN[2] * 3.6], sunAt: [4, 0, -3], sunI: 17, hemi: 2, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
+  const sunlight = lights(scene, { sun: '#ffedd2', sunPos: [4 + SUN[0] * 3.6, SUN[1] * 3.6, -3 + SUN[2] * 3.6], sunAt: [4, 0, -3], sunI: 15, hemi: 2, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
 
   // People at the stop.
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
@@ -120,7 +120,7 @@ export function build(game) {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
     objective: UI.objStreet, humans: [commuter, student], people: [commuter, student, driver], flags: {}, bus: state,
-    light: { exposure: .8, sun: SUN, box: [[-27, -.12, -17.4], [36, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
+    light: { exposure: .85, sun: SUN, sky: 2.1, box: [[-27, -.12, -17.4], [36, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
 
   const resetPeople = () => {
