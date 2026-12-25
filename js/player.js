@@ -6,6 +6,13 @@ import { Jump, Suspension, Dust } from './jump.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
+// What he does with himself when nobody is telling him what to do, secs after he first sits down.
+const PASTIMES = [['sit', 3, 6], ['groom', 4, 17.2], ['sit', 4, 4], ['sulk', 2, 24], ['stretch', 3, 2.4], ['loaf', 2, 30]];   // [pose, rate, seconds]
+function pastime(secs) {
+  secs %= PASTIMES.reduce((n, p) => n + p[2], 0);
+  for (const p of PASTIMES) if ((secs -= p[2]) < 0) return p;
+}
+
 export class Player {
   constructor(cat) {
     this.cat = cat;
@@ -109,8 +116,7 @@ export class Player {
     c.root.rotation.y = this.yaw;
     if (!this.posed) {
       if (this.sneaking) c.setPose(this.stalking && this.speed < .05 ? 'hunt' : 'sneak', 8);   // see life/pigeons.js
-      else if (this.idle > 22) c.setPose('loaf', 2);
-      else if (this.idle > 7) c.setPose('sit', 3);
+      else if (this.idle > 7) { const [name, rate] = pastime(this.idle - 7); c.setPose(name, rate); }
       else c.setPose('stand', 7);
     }
     this.wasHanging = this.hang > 0;

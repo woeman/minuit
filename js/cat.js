@@ -3,11 +3,13 @@
 // every pose keeps his paws where they should be) and hands those joints to pepin-model.js, which draws him.
 import * as THREE from 'three';
 import { PepinModel } from './pepin-model.js';
+import { Paws, Tail, Habits, wash } from './cat-moves.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = t => t * t * (3 - 2 * t);
+const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 // Pépin's look. Mirror mode changes these; later this is where unlockable looks plug in.
 export const DEFAULT_LOOK = {
@@ -33,20 +35,21 @@ export const LOOK_OPTIONS = {
 };
 
 // Pose parameters, in Pépin's own space (metres, radians; +z is forward, y is up).
+// elbow: how far his elbows stand up beside his back, as they do when he stalks, rather than folding behind him.
 // grump: how far his upper lids come down and in, from 0 (wide eyed) to 1 (furious).
 const BASE = {
   hipY: .2, hipZ: -.11, shY: .205, shZ: .11, arch: .012,
   headY: .292, headZ: .182, headP: -.08, headYaw: 0, headRoll: 0,
   fl: [.03, .02, .125], fr: [-.03, .02, .125], bl: [.036, .012, -.112], br: [-.036, .012, -.112],
   hock: [.066, -.024], tailUp: .35, tailCurl: .1, tailSide: 0, tailWrap: 0, sway: .18,
-  ears: .12, eyes: 1, grump: .5, jaw: 0, roll: 0, wiggle: 0, lick: 0, breathe: 1,
+  ears: .12, eyes: 1, grump: .5, jaw: 0, roll: 0, wiggle: 0, lick: 0, breathe: 1, elbow: 0,
 };
 
 const P = (o) => ({ ...BASE, ...o });
 
 export const POSES = {
   stand: P({}),
-  sneak: P({ hipY: .14, shY: .125, shZ: .12, headY: .17, headZ: .215, headP: .02, tailUp: -.05, tailCurl: .05, ears: .35, sway: .05,
+  sneak: P({ hipY: .14, shY: .125, shZ: .12, headY: .17, headZ: .215, headP: .02, tailUp: -.05, tailCurl: .05, ears: .35, sway: .05, elbow: .6,
     fl: [.034, .02, .14], fr: [-.034, .02, .14], bl: [.04, .012, -.1], br: [-.04, .012, -.1], hock: [.05, -.04] }),
   sit: P({ hipY: .078, hipZ: -.065, shY: .218, shZ: .062, arch: 0, headY: .33, headZ: .1, headP: -.04,
     fl: [.026, .02, .085], fr: [-.026, .02, .085], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
@@ -81,7 +84,7 @@ export const POSES = {
     tailWrap: 1, sway: 0 }),
   hunt: P({ hipY: .135, hipZ: -.1, shY: .09, shZ: .12, arch: -.01, headY: .135, headZ: .22, headP: -.05,
     fl: [.036, .02, .15], fr: [-.036, .02, .15], bl: [.045, .012, -.06], br: [-.045, .012, -.06], hock: [.035, -.06],
-    tailUp: -.12, tailCurl: .02, ears: -.15, wiggle: 1, sway: .25 }),
+    tailUp: -.12, tailCurl: .02, ears: -.15, wiggle: 1, sway: .25, elbow: .6 }),
   meerkat: P({ hipY: .08, hipZ: -.045, shY: .31, shZ: .0, arch: -.01, headY: .405, headZ: .045, headP: -.05,
     fl: [.026, .245, .055], fr: [-.026, .245, .055], bl: [.045, .012, .02], br: [-.045, .012, .02], hock: [.012, -.074],
     tailUp: -.3, tailCurl: .1, tailWrap: .4, ears: -.1, sway: .1 }),
@@ -123,6 +126,16 @@ function lerpPose(cur, tgt, k) {
     else cur[key] = lerp(cur[key], t, k);
   }
 }
+// The same, but he gathers speed and settles instead of setting off at full tilt, and his head goes before his haunches.
+const LEAD = { headY: 1.25, headZ: 1.25, headP: 1.4, headYaw: 1.4, headRoll: 1.2, ears: 1.9, eyes: 1.8, jaw: 1.8, grump: 1.5, lick: 1.8, hipY: .85, hipZ: .9, hock: .85, tailUp: .7, tailCurl: .7, tailWrap: .6 };
+function easePose(cur, tgt, vel, rate, dt) {
+  const go = (a, b, v, w) => { const e = Math.exp(-w * dt), d = a - b, k = (v + w * d) * dt; return [b + (d + k) * e, (v - w * k) * e]; };
+  for (const key in tgt) {
+    const t = tgt[key], w = rate * 1.75 * (LEAD[key] || 1);
+    if (Array.isArray(t)) { const c = cur[key], v = vel[key] || (vel[key] = t.map(() => 0)); for (let i = 0; i < t.length; i++) [c[i], v[i]] = go(c[i], t[i], v[i], w); }
+    else [cur[key], vel[key]] = go(cur[key], t, vel[key] || 0, w);
+  }
+}
 function clonePose(p) { const o = {}; for (const k in p) o[k] = Array.isArray(p[k]) ? p[k].slice() : p[k]; return o; }
 
 // Two-joint IK in 3D: returns the middle joint.
@@ -152,8 +165,11 @@ export class Cat {
     this.root.add(this.pivot); this.pivot.add(this.body);
     this.pose = clonePose(POSES.stand);
     this.target = POSES.stand;
-    this.time = 0; this.gait = 0; this.speed = 0; this.blinkT = 2; this.blink = 0;
-    this.poseRate = 6;
+    this.time = 0; this.speed = 0; this.turn = 0; this.push = 0; this.live = 0; this.blinkT = 2; this.blink = 0;
+    this.poseRate = 6; this.poseTime = 0; this.vel = {};
+    this.paws = new Paws(); this.tail = new Tail(10); this.habits = new Habits();
+    this.blade = {};
+    this.at = new THREE.Vector3(); this.placed = false;     // where he was last frame
     this._build();
     this.model = new Model(this);
     this.model.setLook(this.look);
@@ -173,126 +189,156 @@ export class Cat {
   }
 
   // Choose what Pépin is doing. name is a key of POSES.
-  setPose(name, rate = 6) { this.target = POSES[name] || POSES.stand; this.poseName = name; this.poseRate = rate; }
+  setPose(name, rate = 6) {
+    if (name !== this.poseName) this.poseTime = 0;
+    this.target = POSES[name] || POSES.stand; this.poseName = name; this.poseRate = rate;
+  }
+  // Something at this point in the world has caught his attention, for so many seconds.
+  notice(point, secs) { this.habits.notice(point, secs); }
+  get gait() { return this.paws.gait; }
 
   // motion: { speed (m/s), crouch, hang, turn, jump, pitch, give }
+  //   His paws follow how far his root has really moved; speed only says that he is walking, and is the most it can be.
   //   air: his paws are off the ground
   //   jump: a ready-made pose for this instant of a jump, pitch: nose up (radians), give: his Suspension
   update(dt, motion = {}) {
-    this.time += dt;
+    this.time += dt; this.poseTime += dt;
     const t = this.time;
     let p = this.pose;
-    const speed = motion.speed || 0;
-    this.speed = lerp(this.speed, speed, clamp(dt * 8, 0, 1));
+    const own = !motion.jump && !motion.hang, still = own ? 1 : 0;   // is he moving himself, or is the jump moving him?
+    const move = this._moved(dt, motion.speed || 0);
+    const before = this.speed;
+    this.speed = lerp(this.speed, move.speed, clamp(dt * 10, 0, 1));
     const sp = this.speed;
+    this.turn = lerp(this.turn, own ? motion.turn || 0 : 0, clamp(dt * 9, 0, 1));
+    this.push = lerp(this.push, dt && own ? clamp((sp - before) / dt, -5, 5) : 0, clamp(dt * 8, 0, 1));
+    this.live = dt ? lerp(this.live, still, clamp(dt * (own ? 5 : 14), 0, 1)) : this.live;
     // Target pose for locomotion.
     let tgt = this.target;
     if (motion.jump) tgt = motion.jump;
     else if (motion.hang) tgt = POSES.hang;
+    else if (this.poseName === 'groom') { tgt = clonePose(tgt); wash(tgt, this.poseTime); }
     if (motion.jump) {
       // the jump sets every joint itself; only his tail follows late, like the rope it is
       const { tailUp, tailCurl, tailWrap } = p, k = clamp(dt * 11, 0, 1);
       lerpPose(p, tgt, 1);
       p.tailUp = lerp(tailUp, tgt.tailUp, k); p.tailCurl = lerp(tailCurl, tgt.tailCurl, k); p.tailWrap = lerp(tailWrap, 0, k);
-    } else lerpPose(p, tgt, dt ? clamp(dt * this.poseRate, 0, 1) : 1);
-    if (motion.give) p = motion.give.apply(p, motion.pitch);
+      this.vel = {};
+    } else if (!dt || this.poseRate >= 20 || this.poseName === 'mischief') { lerpPose(p, tgt, dt ? clamp(dt * this.poseRate, 0, 1) : 1); this.vel = {}; }
+    else easePose(p, tgt, this.vel, this.poseRate, dt);
+    const settled = p; if (motion.give) p = motion.give.apply(p, motion.pitch);
 
-    // Gait: lateral walk at low speed, trot when fast. Feet plant and slide back in his own space.
-    const moving = sp > .03 && !motion.jump && !motion.hang && !this.target.roll;
-    const freq = clamp(.9 + sp * 2.1, .9, 4.4);
-    this.gait += dt * freq * (moving ? 1 : 0);
-    const trot = smooth(clamp((sp - .8) / .6, 0, 1));
-    const duty = lerp(.62, .45, trot);
-    const stance = sp * duty / freq;
-    const lift = (motion.crouch ? .022 : .034) + trot * .02;
-    const off = { bl: 0, fl: lerp(.25, .5, trot), br: .5, fr: lerp(.75, 0, trot) };
-    const feet = {};
-    for (const k of ['fl', 'fr', 'bl', 'br']) {
-      const base = V(p[k][0], p[k][1], p[k][2]);
-      if (moving) {
-        const c = ((this.gait + off[k]) % 1 + 1) % 1;
-        let dz, dy = 0;
-        if (c < duty) dz = stance * (.5 - c / duty);
-        else { const s = (c - duty) / (1 - duty); dz = stance * (-.5 + smooth(s)); dy = Math.sin(s * Math.PI) * lift; }
-        const w = clamp(sp / .15, 0, 1);
-        base.z += dz * w; base.y += dy * w;
-      }
-      feet[k] = base;
-    }
+    // Paws: planted on the floor, or picked up and moved.
+    const walk = sp > .035 && move.speed > .02 && own && !this.target.roll;
+    const loose = !own || Math.abs(p.roll) > .1 || p.hipY < .06 || this.poseName === 'mischief';
+    const at = this.paws.update(dt, settled, {
+      dx: move.dx, dz: move.dz, turn: move.turn, rate: motion.turn || 0, speed: sp, crouch: motion.crouch,
+      walk, free: loose && !walk, snap: !dt || !own || (this.poseRate >= 20 && this.poseTime < .1),
+    });
+    const feet = {}; for (const k of ['fl', 'fr', 'bl', 'br']) feet[k] = V(at[k].x, at[k].y, at[k].z);
     this.feet = feet;
-    const bob = moving ? Math.sin(this.gait * Math.PI * 4) * .006 * clamp(sp, 0, 1.5) : 0;
-    const breathe = Math.sin(t * 2.2) * .0025 * p.breathe;
-    const wig = p.wiggle ? Math.sin(t * 9) * .012 * p.wiggle : 0;
+    const { trot, duty, lag } = this.paws.g, ph = this.paws.gait * Math.PI * 2, mid = duty * Math.PI;
+    const going = this.going = lerp(this.going || 0, walk ? 1 : 0, clamp(dt * 9, 0, 1)), low = motion.crouch ? .35 : 1;
+    // his weight goes over whichever side is holding him up; walking he rises over each leg, trotting he bounces between them
+    const side = lerp(.0065, .003, trot) * going, rise = lerp(.0035, -.007, trot) * going * low, fore = ph - lag * Math.PI * 2 - mid;
+    const hipX = Math.cos(ph - mid) * side, shX = Math.cos(fore) * side * .8, hipBob = Math.cos((ph - mid) * 2) * rise, bob = Math.cos(fore * 2) * rise;
+    const H0 = this.habits, live = this.live, idle = live * (1 - going);
+    H0.update(dt, this.poseName || 'stand', this.root, live * lerp(1, .35, going));
+    const shift = Math.sin(t * .43) * Math.sin(t * .19 + 1) * .004 * idle * (p.tailWrap > .5 || p.roll > .1 ? .3 : 1);
+    const breathe = (Math.sin(t * 2.2) * .0025 * p.breathe * (1 - H0.sink) + H0.breathIn * .007 - H0.sink * .004 * live);
+    // before a pounce the back end shuffles, stops, and shuffles again
+    const itch = motion.jump ? 1 : smooth(clamp(Math.sin(this.poseTime * 1.9 - .6) * 2.2, 0, 1));
+    const wig = p.wiggle ? Math.sin(t * (motion.jump ? 9 : 13)) * .012 * p.wiggle * itch : 0;
+    const bend = clamp(this.turn * .008, -.03, .03) * live;           // he curves into a turn, nose first
+    const dig = this.push * .0022 * live * low;                         // back end down to set off, front end down to stop
 
     // Spine.
-    const H = V(wig, p.hipY + bob * .7 + breathe * .4, p.hipZ);
-    const S = V(0, p.shY + bob + breathe, p.shZ);
-    const M = H.clone().lerp(S, .5); M.y += p.arch;
-    const rump = H.clone().add(V(wig * .5, -.022, -.045));
-    const chest = S.clone().add(V(0, -.028, .046));
-    // a little side bend into turns
-    const bend = clamp((motion.turn || 0) * .02, -.03, .03);
-    M.x += bend;
+    const H = V(wig + hipX + shift + bend * .3, p.hipY + hipBob + breathe * .4 - Math.max(0, dig), p.hipZ);
+    const S = V(shX + shift * .6 + bend * .5, p.shY + bob + breathe + Math.min(0, dig), p.shZ);
+    const M = H.clone().lerp(S, .5); M.y += p.arch; M.x -= bend * .7;
+    const rump = H.clone().add(V(wig * .5 + hipX * .5 + bend * .5, -.022, -.045));
+    const chest = S.clone().add(V(bend * .6, -.028, .046));
     const pts = [rump, H.clone().lerp(M, .1), H.clone().lerp(M, .55), M, M.clone().lerp(S, .5), S, chest];
     // nose up or down round the middle of his body, .2 above the floor
     const nose = motion.pitch || 0;
     this.pivot.rotation.set(-nose, 0, p.roll);
     this.pivot.position.set(0, nose ? .2 - .125 * Math.cos(nose) : .075, .125 * Math.sin(nose));
 
-    // Legs.
+    // Legs. The hips and, much more, the shoulder blades swing with them: most of a cat's reach in front is shoulder blade.
     for (const s of ['l', 'r']) {
-      const L = this.legs['b' + s], F = this.legs['f' + s];
-      const hipJ = V(L.side * .036 + wig, H.y - .02, H.z - .005);
+      const L = this.legs['b' + s], F = this.legs['f' + s], b = at['b' + s], f = at['f' + s];
+      const back = (b.z - p['b' + s][2]) * going, ahead = (f.z - p['f' + s][2]) * going;
+      const hipJ = V(H.x + L.side * .036, H.y - .02 - (b.up ? .004 : -.002) * going, H.z - .005 + clamp(back * .12, -.014, .014));
       const paw = feet['b' + s];
-      const hock = V(paw.x, paw.y + p.hock[0], paw.z + p.hock[1]);
+      // the heel lifts as the leg pushes off behind him, and folds up as it swings through
+      const roll = b.gait ? (clamp(-back * 5.5, -.15, .6) + (b.up ? Math.sin(Math.PI * clamp((b.y - .012) / .04, 0, .5)) * .35 : 0)) * going : 0;
+      const cr = Math.cos(roll), sr = Math.sin(roll), hock = V(paw.x, paw.y + p.hock[0] * cr - p.hock[1] * sr, paw.z + p.hock[1] * cr + p.hock[0] * sr);
       const kneeHint = V(0, .25, 1).normalize();
       const hk = solve2(hipJ, hock, .09, .088, kneeHint, L.knee);
       L.hip.copy(hipJ); L.hock.copy(hk); L.foot.copy(paw);
-      const shJ = V(F.side * .03, S.y - .038, S.z - .005);
+      const blade = this.blade[s] = lerp(this.blade[s] || 0, f.up ? -.005 : .007, clamp(dt * 14, 0, 1));
+      const shJ = V(S.x + F.side * .03, S.y - .038 + blade * going * (motion.crouch ? 1.6 : 1), S.z - .005 + clamp(ahead * .42, -.048, .048));
       const wrist = feet['f' + s];
-      const wr = solve2(shJ, wrist, .08, .085, V(0, -.1, -1).normalize(), F.elbow);
+      const wr = solve2(shJ, wrist, .08, .085, V(F.side * p.elbow * .1, -.1 + p.elbow, -1).normalize(), F.elbow);
       F.shoulder.copy(shJ); F.foot.copy(wr);
     }
 
     // Neck and head.
-    const blink = this._blink(dt) * p.eyes;
+    const blink = this._blink(dt) * p.eyes * (1 - H0.sleepy * .85 * live) * (1 - H0.narrow * live);
     const head = this.head;
-    const lickBob = p.lick ? Math.sin(t * 10) * .006 * p.lick : 0;
-    head.position.set(wig * .3, p.headY + bob * .6 + breathe + lickBob, p.headZ);
-    head.rotation.set(p.headP + lickBob * 6, p.headYaw + (motion.look || 0), p.headRoll, 'YXZ');
+    const lickBob = p.lick && this.poseName !== 'groom' ? Math.sin(t * 10) * .006 * p.lick : 0;
+    // on the move his neck goes forward and his head stays level, whatever the rest of him is doing
+    const go = going * low, nod = (H0.sink * .012 + H0.sleepy * .01) * live;
+    const look = clamp(p.headYaw + (H0.yaw + clamp(this.turn * .11, -.55, .55)) * live, -1.25, 1.25);
+    head.position.set(wig * .3 + bend * 1.5 + shift * .3 + Math.sin(look) * .012 * live, p.headY + bob * .2 + breathe * .6 + lickBob - go * lerp(.02, .012, trot) - nod, p.headZ + go * lerp(.012, .022, trot));
+    head.rotation.set(p.headP + lickBob * 6 + H0.pitch * live + go * .05 + nod * 6, look + (motion.look || 0), p.headRoll - bend * 2.5, 'YXZ');
     const nb = S.clone().add(V(0, .012, -.006));
     const hb = new THREE.Vector3(0, -.025, -.03).applyEuler(head.rotation).add(head.position);
     const nm = nb.clone().lerp(hb, .5); nm.y += .006;
     // ears and eyes
-    for (const e of this.ears) {
-      const twitch = Math.max(0, Math.sin(t * .7 + e.s * 2)) > .995 ? .4 : 0;
-      e.g.rotation.set(-.15 - p.ears * .9, e.s * (.28 + p.ears * .5), e.s * (-.42 - p.ears * .6) + twitch * e.s * .3);
-    }
+    this.ears.forEach((e, i) => {
+      const w = H0.ear[i], back = p.ears + (H0.sink * .25 - w.turn * .55) * live, snap = w.snap * live;
+      e.g.rotation.set(-.15 - back * .9 + snap * .12, e.s * (.28 + back * .5 - w.turn * .35 * live), e.s * (-.42 - p.ears * .6 - snap * .3));
+    });
     this.jaw.rotation.x = p.jaw * .42 + (p.lick ? Math.max(0, Math.sin(t * 10)) * .18 : 0);
 
     // Tail: a free curve blended with one wrapped round the paws.
     const n = 10, len = .29, base = rump.clone().add(V(0, .01, .005));
+    const cross = clamp((p.grump - .55) / .4, 0, 1) * (p.eyes < .1 ? 0 : 1);
+    const T = this.tail; T.update(dt, { side: p.tailSide, sway: p.sway, cross: cross * live, walk: going, swing: Math.sin(ph), turn: this.turn });
     const free = [base.clone()], wrap = [base.clone()];
-    let pitch = p.tailUp, yaw = p.tailSide;
+    let pitch = p.tailUp + clamp(-this.push * .03, -.12, .12) * live;
     const dir = new THREE.Vector3(), cur = base.clone();
     for (let i = 1; i < n; i++) {
-      const u = i / (n - 1);
-      const sw = Math.sin(t * 1.6 - i * .55) * p.sway * (.2 + u) + (moving ? Math.sin(this.gait * Math.PI * 2 - i * .5) * .08 * u : 0);
+      const u = i / (n - 1), yaw = T.yaw(i, p.tailSide);
       pitch += p.tailCurl * (i > 1 ? 1 : 0) * (i / n) * 1.6;
-      dir.set(Math.sin(yaw + sw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw + sw) * Math.cos(pitch));
+      dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       cur.addScaledVector(dir, len / (n - 1));
       free.push(cur.clone());
-      // wrapped: down to the floor behind the hips, then round his side towards the front paws
-      const cz = p.hipZ + .045;
+      // wrapped: down to the floor behind the hips, then round his side towards the front paws, where the end of it drums
+      const cz = p.hipZ + .045, end = clamp((u - .62) / .38, 0, 1), drum = Math.abs(T.a[i] - p.tailSide) * .055 + Math.abs(T.tip) * .03;
       if (u < .25) wrap.push(base.clone().lerp(V(0, .014, cz - .1), u / .25));
-      else { const a = (u - .25) / .75 * Math.PI * .88; wrap.push(V(Math.sin(a) * .095, .013, cz - Math.cos(a) * .1)); }
+      else { const a = (u - .25) / .75 * Math.PI * .88; wrap.push(V(Math.sin(a) * (.095 + end * drum * .5), .013 + end * end * drum, cz - Math.cos(a) * .1)); }
     }
     const pts2 = free.map((f, i) => f.lerp(wrap[i], p.tailWrap));
 
     this.model.update(dt, {
       torso: pts, neck: [nb, nm, hb], head, jaw: this.jaw, ears: this.ears, tail: pts2, legs: this.legs,
-      open: blink, grump: p.grump * (this.look.grump ?? 1), lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
+      open: blink, grump: p.grump * (this.look.grump ?? 1), lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe * (1 - H0.sink) + H0.breathIn * .045, speed: sp, pose: this.poseName, motion,
     });
+  }
+
+  // How far he has really travelled over the floor since last frame, in his own space. A wall in the way means no distance,
+  // so he doesn't march on the spot; being picked up, or put somewhere else, doesn't count as walking.
+  _moved(dt, speed) {
+    const r = this.root, k = r.scale, a = r.rotation.y, c = Math.cos(a), s = Math.sin(a);
+    const x = r.position.x - this.at.x, z = r.position.z - this.at.z, turn = this.placed ? angDiff(this.yaw, a) : 0;
+    this.at.copy(r.position); this.yaw = a;
+    const known = this.placed; this.placed = true;
+    if (!known || !dt || speed < .005) return { dx: 0, dz: 0, turn: Math.abs(turn) < 12 * dt ? turn : 0, speed: 0 };
+    const most = speed * 1.3 * dt + .001, far = Math.hypot(x, z);
+    if (far > most * 2) return { dx: 0, dz: speed * dt / k.z, turn: 0, speed: speed / k.z };
+    return { dx: (x * c - z * s) / k.x, dz: (x * s + z * c) / k.z, turn, speed: Math.min(far / dt, speed * 1.3) / k.z };
   }
 
   _blink(dt) {
