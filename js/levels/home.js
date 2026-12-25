@@ -17,6 +17,7 @@ import { Mischief } from '../mischief.js';
 import * as Props from '../mischief-props.js';
 import { postcard } from '../coach.js';
 import { NAME } from '../lines-cilla.js';
+import { AIRS } from '../theo.js';
 
 export const MODELS = [...HOME_MODELS];
 
@@ -175,11 +176,13 @@ export function build(game) {
       const s = it.sofa, P = game.player;
       owner.carry = null; owner.look = { ...owner.look, hands: null }; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
-      owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
+      owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .76, s.z + .02], { slide: [.1, -.02, .05] });
     } },
     { t: 1.4, fn: () => { if (game.stats.mischief.size > 1) game.say('damage'); game.say(game.plan?.home || 'coda1'); owner.reach = .55; if (game.plan?.id === 'quai') readCard();  } },
-    { t: 3.4, hush: true, fn: () => { owner.reach = .1; } },   // out of the way of the photo
-    { t: 4.3, hush: true, fn: () => game.finish() },
+    // and then a selfie, for his followers: the photo at the end is the one he takes
+    { t: 3.4, hush: true, fn: () => { owner.held?.removeFromParent(); owner.held = owner.lookAt = null; owner.reach = 0; owner.selfie = true; game.say(game.retort(AIRS.sofa)[0]); } },
+    { t: 4.4, hush: true, fn: () => { const s = it.sofa, at = [s.x - 1.15, 1.2, s.z - .22]; owner.selfie = 'snap'; owner.mood = 'delighted'; owner.lookAt = new THREE.Vector3(...at); game.sound('shutter'); game.camShot(at, [s.x, .88, s.z + .08], { slide: [0, 0, 0] }); } },
+    { t: 5.3, fn: () => game.finish() },
   ];
 
   // Cilla got home: there is a postcard, and he reads it.

@@ -4,6 +4,7 @@ import { nerve } from './nerve.js';
 import * as THREE from 'three';
 import { loadPerson, loadBaguette, preloadPeople } from './people.js';
 import { MOODS, MOVES, HANDS, MANNERS, MUMBLE, acting, lips, at as curveAt } from './acting.js';
+import { Going, Steps, settle } from './steps.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -39,19 +40,12 @@ export const PEOPLE = {
   mimette: { name: 'une mime', height: .98, catches: true },
 };
 
-// One step of a normal adult walk, from heel strike to heel strike, every 5% of the way.
-// Joint angles in degrees, close to the averages measured in gait studies: + bends the hip and knee, + lifts the toes.
-const GAIT = {
-  hip: [25, 24, 21, 16, 11, 6, 1, -3, -7, -10, -11, -9, -3, 6, 15, 22, 27, 30, 30, 28],
-  knee: [4, 11, 16, 17, 15, 11, 8, 5, 4, 6, 12, 24, 40, 54, 61, 58, 46, 29, 12, 3],
-  ankle: [0, -5, -4, 0, 3, 5, 7, 8, 10, 10, 5, -8, -17, -15, -8, -2, 1, 2, 2, 1],
+// How they hold a telephone: it lies across straight fingers with the thumb over its edge, so nothing goes through it.
+// at: from the shoulder's height, for the hand; the rest as for a gesture. selfie: at arm's length, looking back at them.
+const PHONE = {
+  read: { at: [-.14, -.17, .30], elbow: [-1, -.6, -.1], turn: -1.75, bend: 0 }, selfie: { at: [-.24, .10, .48], elbow: [-1, -.5, 0], turn: -.9, bend: -.8 }, snap: { at: [-.45, -.34, .40], elbow: [-1, -.6, 0], turn: -.5, bend: 0, curl: .9 },
+  curl: -.2, lies: V(.0445, -.036, .014), turned: Q().setFromEuler(new THREE.Euler(1.3, 1.67, 0, 'ZXY')), thumb: Q().setFromUnitVectors(V(.76, -.36, .54).normalize(), V(.58, -.8, .25).normalize()),
 };
-const curve = (k, t) => { // smooth, endless curve through the points
-  const a = GAIT[k], n = a.length, x = ((t % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i;
-  const p0 = a[(i + n - 1) % n], p1 = a[i], p2 = a[(i + 1) % n], p3 = a[(i + 2) % n];
-  return (p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)))) * DEG;
-};
-
 // Whoever says a line moves their lips and acts it out (called with the ids used in lines.js).
 // Called again without the line, once it is known how long it really takes, it starts the same line over at that length.
 const talking = new Map();
@@ -78,7 +72,7 @@ export class Human {
     this.fov = 70 * Math.PI / 180; this.range = 6;
     this.meter = 0; this.alert = 0; this.state = 'idle';
     this.say = null; this.carry = null; this.held = null;   // held: a small flat thing he looks at in his right hand
-    this.crouch = 0; this.reach = 0;
+    this.crouch = 0; this.reach = 0; this.selfie = false; this.glass = V();   // selfie: holds the phone out and looks into it ('snap': we are the phone)
     this.stoop = 0;       // sitting: how far they lean down to look at the floor, 0 to 1
     this.seat = .47;      // height of what they sit on
     this.grip = null;     // a point in the world the nearest hand holds on to, such as a pole
@@ -87,9 +81,10 @@ export class Human {
     this.chest = new THREE.Group(); this.chest.position.y = 1.05; this.body.add(this.chest);
     this.head = new THREE.Group();
     // slow-moving amounts, so nothing ever snaps
-    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, held: 0, grip: 0, amp: 1, loaf: 0, talk: 0, stoop: 0 };
+    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, selfie: 0, held: 0, grip: 0, amp: 1, loaf: 0, talk: 0, stoop: 0 };
     this.mood = null;     // a face from acting.js to keep on, whatever happens (null: up to them)
     this.moves = []; this.mien = {}; this.act = {}; this.lip = [0, 0, 0, 0]; this.beat = 0; this.habit = 3 + Math.random() * 6; this.smack = 2.5;
+    this.kk = {}; this.drag = { L: { a: 0, b: 0, va: 0, vb: 0 }, R: { a: 0, b: 0, va: 0, vb: 0 } }; this.headSpin = 0; this.speed = 0; this.stride = 1.32; this.steps = new Steps(this); this.going = new Going(this);
     this.phase = Math.random(); this.age = Math.random() * 60; this.blinkT = 1 + Math.random() * 3; this.blink = 0;
     this.gaze = { x: 0, y: 0, t: 0, tx: 0, ty: 0 }; this.headPitch = 0; this.first = true;
     loadPerson(this.id).then(m => { if (m) this._wear(m); }).catch(err => console.warn('person', this.id, err));
@@ -116,23 +111,26 @@ export class Human {
     }
     const len = (a, b) => R[a].distanceTo(R[b]);
     this.len = { arm: len('armL', 'foreL'), fore: len('foreL', 'handL'), thigh: len('thighL', 'shinL'), shin: len('shinL', 'footL') };
-    // how far one full stride carries this body, so feet don't slide
-    const z = t => Math.sin(curve('hip', t)) * this.len.thigh + Math.sin(curve('hip', t) - curve('knee', t)) * this.len.shin;
-    this.stride = (z(.08) - z(.5)) / .42;
-    if (this.look.phone) {
-      const g = new THREE.Mesh(new THREE.BoxGeometry(.072, .148, .008), new THREE.MeshStandardMaterial({ color: '#15161a', roughness: .25, metalness: .3 }));
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(.066, .14), new THREE.MeshStandardMaterial({ color: '#0b0d12', emissive: '#b9cbe6', emissiveIntensity: .7, roughness: .1 })); s.position.z = .0045; g.add(s);
-      g.castShadow = true; g.visible = false; this.phone = g; this.body.add(g);
-    }
+    // one full stride (left heel to left heel) at an ordinary walk, for legs this long
+    this.stride = (this.len.thigh + this.len.shin) * 1.62;
+    this.sole = { high: (R.footL.y + R.footR.y) / 2, ball: Math.hypot(R.toesL.x - R.footL.x, R.toesL.z - R.footL.z) };
+    if (this.look.phone) this._phone();
     if (this.loaf) this.loaf.visible = true;
     this.first = true; this._pose(0, false);
+  }
+  _phone() {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(.072, .148, .008), new THREE.MeshStandardMaterial({ color: '#15161a', roughness: .25, metalness: .3 }));
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(.066, .14), new THREE.MeshStandardMaterial({ color: '#0b0d12', emissive: '#b9cbe6', emissiveIntensity: .7, roughness: .1 })); s.position.z = .0045; g.add(s);
+    g.castShadow = true; g.visible = false; this.phone = g; this.body.add(g);
   }
 
   get catcher() { return !!this.look.catches; }
   get eye() { const s = this.look.height || 1; return this.root.position.clone().add(new THREE.Vector3(0, 1.62 * s - this.crouch * .5 + (this.eyeUp || 0), 0)); }
   get facing() { const a = this.yaw + this.headYaw; return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); }
 
-  setPath(pts, loop = false) { this.path = pts; this.pi = 0; this.loop = loop; this.wait = 0; }
+  setPath(pts, loop = false) { this.path = pts; this.pi = 0; this.loop = loop; this.wait = 0; this.going.set(); }
+  // Moved along by something he is standing in, such as a train.
+  shift(x, z) { const p = this.root.position, g = this.going; for (const o of [p, g.at, g.was]) { o.x += x; o.z += z; } this.steps.shift(x, z); }
 
   // How well does this person see Pépin right now? 0 = not at all, up to about 1.
   sees(player, world) {
@@ -155,39 +153,17 @@ export class Human {
   }
 
   update(dt) {
-    // follow the path
-    let moving = false;
-    if (this.path.length && this.state !== 'catch' && this.state !== 'frozen') {
-      const p = this.path[this.pi];
-      if (this.wait > 0) { this.wait -= dt; }
-      else {
-        const pos = this.root.position, dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
-        if (d < .06) {
-          if (p.wait) this.wait = p.wait;
-          if (p.face != null) this.faceTo = p.face * Math.PI / 180;
-          if (p.fn) p.fn(this);
-          this.pi++;
-          if (this.pi >= this.path.length) { if (this.loop) this.pi = 0; else { this.path = []; this.pi = 0; } }
-        } else {
-          const sp = (p.speed || this.walk || 1.25) * (this.state === 'look' ? 0 : 1);
-          const step = Math.min(d, sp * dt);
-          pos.x += dx / d * step; pos.z += dz / d * step;
-          const want = Math.atan2(dx, dz);
-          this.yaw += angDiff(this.yaw, want) * clamp(dt * 7, 0, 1);
-          moving = sp > 0; this.speed = sp;
-        }
-      }
-    }
-    if (!moving) this.speed = 0;
-    if (!moving && this.faceTo != null) this.yaw += angDiff(this.yaw, this.faceTo) * clamp(dt * 4, 0, 1);
+    const moving = this.going.update(dt), ahead = this.going.want == null ? 0 : angDiff(this.yaw, this.going.want);
     // head: glance around when idle, or look at a target
     this.scan += dt;
+    if (this.selfie === true && this.k.selfie > .3) this.lookAt = this.glass; else if (this.lookAt === this.glass) this.lookAt = null;
     if (this.lookAt) {
       const d = this.lookAt.clone().sub(this.root.position);
       this.headTarget = clamp(angDiff(this.yaw, Math.atan2(d.x, d.z)), -1.2, 1.2);
     } else if (this.scanAmp) this.headTarget = Math.sin(this.scan * (this.scanRate || .6)) * this.scanAmp;
     else this.headTarget = 0;
-    this.headYaw += (this.headTarget - this.headYaw) * clamp(dt * 3, 0, 1);
+    if (!this.lookAt && Math.abs(ahead) > .15) this.headTarget = clamp(this.headTarget * .3 + ahead, -.95, .95);   // he looks where he is about to go, and the rest of him follows
+    const [off, spin] = settle(this.headYaw - this.headTarget, this.headSpin, 5.6, dt); this.headYaw = this.headTarget + off; this.headSpin = spin;
     this.root.rotation.y = this.yaw;
     this._pose(dt, moving);
   }
@@ -282,7 +258,8 @@ export class Human {
     const at = p['arm' + side], place = (x, y, z) => V(sd * x, y, z).applyQuaternion(q0).add(at), u = smooth(0, 1, k.loaf);
     const under = Q().setFromUnitVectors(Y, V(sd * .12, .55, 1).normalize()), up = Q().setFromUnitVectors(Y, V(sd * .20, 1, -.10).normalize());
     const turn = q0.clone().multiply(under.slerp(up, u));
-    const mid = place(.065, -.13, .09 + .05 * k.sit).lerp(place(.03, .03, .125), u);
+    const jog = this.drag.L.b * .06;   // it gives a little with every step
+    const mid = place(.065, -.13 + Math.abs(jog) * .5, .09 + .05 * k.sit + jog).lerp(place(.03, .03, .125), u);
     this.loaf.position.copy(mid); this.loaf.quaternion.copy(turn);
     // the hand holds the paper from below, a little in front of the elbow
     return { side, hand: V(sd * .01, .09 - .27 * u, 0).applyQuaternion(turn).add(mid).add(V(0, -.055 * (1 - u), .02 * u)) };
@@ -290,36 +267,48 @@ export class Human {
 
   _pose(dt, moving) {
     const k = this.k, t = this.age += dt, now = this.first;
-    const go = (n, to, rate) => { k[n] = now ? to : ease(k[n], to, rate, dt); };
+    const kk = this.kk, go = (n, to, rate) => { if (now) k[n] = kk[n] = to; else { kk[n] = ease(kk[n] ?? k[n], to, rate * 1.8, dt); k[n] = ease(k[n], kk[n], rate * 1.8, dt); } };   // gathers speed, then slows
     const sitting = !moving && this.crouch >= .3;
-    go('walk', moving ? 1 : 0, 7); go('sit', sitting ? 1 : 0, 3.2); go('bend', sitting ? 0 : this.crouch / .25, 3.5);
+    go('walk', moving ? 1 : 0, 7); go('sit', sitting ? 1 : 0, 2.7); go('bend', sitting ? 0 : this.crouch / .25, 3.5);
     go('reach', this.reach, 4); go('stoop', this.stoop, 3); go('carry', this.carry ? 1 : 0, 5); go('grip', this.grip ? 1 : 0, 4);
     go('amp', clamp(Math.sqrt((this.speed || 1.1) / 1.35), .55, 1.2), 4);
     const down = this.head.rotation.x; this.headPitch = now ? down : ease(this.headPitch, down, 4, dt);
     go('loaf', this.carry || (sitting && this.look.hands !== 'desk') ? 1 : 0, 5);
     go('held', this.held ? 1 : 0, 4);
-    go('phone', this.look.phone && down > .3 && !moving && !this.grip ? 1 : 0, 3.5);
+    go('phone', (this.selfie || this.look.phone && down > .3) && !moving && !this.grip ? 1 : 0, 3.5); go('selfie', this.selfie ? 1 : 0, 4);
     if (!this.B) return;
-    if (!this.root.visible && !now) return;
+    if (this.selfie && !this.phone) this._phone();
+    if (!this.root.visible && !now) { this.steps.fresh = true; return; }
     const { R, q, p, fix, len } = this, E = new THREE.Euler();
     const turn = (x, y = 0, z = 0) => Q().setFromEuler(E.set(x, y, z, 'YXZ'));
-    this.phase = (this.phase + dt * this.speed / (this.stride * k.amp * (this.look.scale || 1))) % 1;
-    const w = k.walk, A = k.amp * w, ph = this.phase, c = Math.cos(ph * Math.PI * 2), s1 = Math.sin(ph * Math.PI * 2);
+    const S = this.look.scale || 1, St = this.steps, Go = this.going; if (now) St.fresh = true;
+    const w = St.update(dt, { sit: sitting, reach: len.thigh * .97 - .03, amp: k.amp, S });
+    const g = St.apart, A = clamp(k.amp, 0, 1.1), bear = St.bear * w;      // g: 1 when the left foot is a full step in front, -1 when the right one is
     this._feel(dt, now, moving, down); const C = this.act, hug = this.id === 'owner' ? k.carry : 0;
     const breath = Math.sin(t * 1.55) + C.swell * 3, idle = (1 - w) * (1 - k.sit);
-    const sway = Math.sin(t * .37) * .6 + Math.sin(t * .23 + 1) * .4 + hug * Math.sin(t * 1.7) * 1.3;            // shifting weight from foot to foot, or rocking the cat
-
-    // hips and back. The left heel lands at phase 0, the right one at .5.
-    const drop = k.bend * .17;
-    const hip = V(s1 * .018 * A + sway * .016 * idle, R.hips.y, -.045 * k.bend + -.03 * k.sit);
-    const seatY = (this.seat + .095) / (this.look.scale || 1) + (R.hips.y - R.thighL.y);
-    hip.y += (seatY - hip.y) * k.sit - drop;
+    const sway = St.leanK * (1 - hug * .6) * idle, rock = hug * Math.sin(t * 1.7) * 1.3 * idle;            // weight on one leg or the other; rocking the cat
+    const surge = clamp(Go.push * .028, -.06, .07), bank = -clamp(this.speed * Go.spin * .035, -.06, .06), stir = clamp(-Go.spin * .05, -.12, .12);   // leaning into it, and round the corner
+    // hips and back: the pelvis goes forward with the leg, drops a little on the side that is off the floor, and the shoulders answer
+    const drop = k.bend * .17, mid = k.sit * (1 - k.sit) * 4;                  // mid: half way down on to a seat, or up off it
+    const roll = bear * .05 + sway * .055 + rock * .02;
+    const hip = V(bear * .022 + sway * .038 + rock * .016, R.hips.y, -.045 * k.bend + -.03 * k.sit - mid * .04);
+    this._set('hips', turn(.03 * w + k.bend * .35 - k.sit * .12 + mid * .22, -g * .085 * A - sway * .05, roll));
+    const lean = k.bend * .55 + k.sit * (this.look.hands ? .16 : .05) + k.carry * -.05 + k.stoop * .95 + C.lean - C.swell * .035 + mid * .34 + surge, yaw = this.headYaw;
+    const feet = {}; { // the feet are where they are; the hips go as high as the legs that carry them allow
+      let top = 9, soft = 0;
+      for (const s of 'LR') {
+        const f = St[s], a = feet[s] = St.ankle(f, V(), { S, high: this.sole.high, ball: this.sole.ball }), j = R['thigh' + s].clone().sub(R.hips).applyQuaternion(q.hips);
+        const hang = (this.seat + .095) / S - len.shin * .96; if (k.sit > .01 && hang > R['foot' + s].y + .1) { a.y += (hang - a.y) * k.sit; soft = .35 * k.sit; }
+        const on = f.t < 1 ? smooth(.7, 1, f.t) : 1; if (on <= 0) continue;
+        const flat = Math.hypot(a.x - j.x - hip.x, a.z - j.z - hip.z), l = (len.thigh + len.shin) * .994; top = Math.min(top, a.y + Math.sqrt(Math.max(.05, l * l - flat * flat)) - j.y + (1 - on) * .12);
+      }
+      this.dangle = soft; if (top > 8) top = this.hipY ?? R.hips.y; top = Math.max(top, R.hips.y - .06);
+      if (now || this.hipY == null) { this.hipY = top; this.hipV = 0; } else { const [o, v] = settle(this.hipY - top, this.hipV, 30, dt); this.hipY = top + o; this.hipV = v; }
+      const seatY = (this.seat + .095) / S + (R.hips.y - R.thighL.y); hip.y = this.hipY - .004 * idle; hip.y += (seatY - hip.y) * k.sit - drop;
+    }
     this.p.hips.copy(hip);
-    this._set('hips', turn(.03 * A + k.bend * .35 - k.sit * .12, -c * .075 * A, -s1 * .045 * A - sway * .02 * idle));
-    this.p.hips.copy(hip);
-    const lean = k.bend * .55 + k.sit * (this.look.hands ? .16 : .05) + k.carry * -.05 + k.stoop * .95 + C.lean - C.swell * .035, yaw = this.headYaw;
-    this._set('spine', turn(.02 * A + lean * .5, c * .03 * A + yaw * .06 + C.twist * .5, s1 * .02 * A + sway * .012 * idle));
-    this._set('chest', turn(.03 * A + lean + breath * .006, c * .07 * A + yaw * .14 + C.twist, s1 * .012 * A - sway * .008 * idle));
+    this._set('spine', turn(.015 * w + lean * .5, g * .03 * A + yaw * .06 + C.twist * .5 - stir * .4, -roll * .75 + bank * .5));
+    this._set('chest', turn(.02 * w + lean + breath * .006 + Math.abs(g) * .018 * w, g * .085 * A + yaw * .14 + C.twist - stir, -roll * .35 + bank));
     const q0 = q.chest;
 
     // head and eyes
@@ -327,7 +316,7 @@ export class Human {
     if (this.lookAt) { const e = this.lookAt.clone().sub(this.root.position); e.y -= p.chest.y + .35; k.look = now ? 0 : ease(k.look, clamp(Math.atan2(-e.y, Math.hypot(e.x, e.z)), -.5, .75), 4, dt); }
     else k.look = ease(k.look, 0, 4, dt);
     pitch += k.look * .7 + Math.sin(t * .61) * .015 + (sitting && this.look.hands === 'desk' && !this.lookAt && !this.scanAmp ? .16 : 0) + C.nod + hug * .12;
-    const hy = yaw + Math.sin(t * .43 + 2) * .02 + C.turn, hq = turn(pitch, hy, Math.sin(t * .31) * .015 - hy * .06 - C.tilt * 1.3 - hug * .06);
+    const hy = yaw + Math.sin(t * .43 + 2) * .02 + C.turn, hq = turn(pitch, hy, Math.sin(t * .31) * .015 + bank * .5 + sway * .012 - hy * .06 - C.tilt * 1.3 - hug * .06);
     this._set('neck', turn(lean * .5 + pitch * .35, hy * .5, -C.tilt * .4));
     this._set('head', hq); this._set('jaw', hq);
     const G = this.gaze; G.t -= dt;
@@ -336,50 +325,28 @@ export class Human {
     const eq = hq.clone().multiply(turn(G.y + C.gy + k.look * .3, G.x + C.gx));
     this._set('eyeL', eq); this._set('eyeR', eq);
 
-    // legs
+    // legs: from the hips to wherever the feet are, with the knee over the toes
     for (const s of 'LR') {
-      const f = fix[s], sd = s === 'L' ? 1 : -1, at = ph + (s === 'L' ? 0 : .5), T = 'thigh' + s, S = 'shin' + s, F = 'foot' + s;
-      const h = curve('hip', at) * A, kn = curve('knee', at) * (.3 + .7 * k.amp) * w + .05 * (1 - w), an = curve('ankle', at) * A;
-      const out = turn(0, 0, sd * .035 * (1 - w) + sd * .012 * w);
-      let a = turn(-h - .025 * (1 - w)).multiply(out), b = turn(kn - h - .025 * (1 - w)).multiply(out); let foot = turn(kn - h - an, 0, 0);
-      if (w < 1) foot.slerp(Q(), 1 - w);
-      this._set(T, a);
-      const low = Math.max(k.sit, Math.min(1, k.bend * 3));
-      if (low > .001) { // sitting or bending: the feet choose where they are and the knees follow
-        const ankle = R[F].y, goal = V(sd * (.105 + .02 * k.bend), ankle, -.02);
-        const hang = p[T].y - len.shin * .96, sitY = hang > ankle + .1 ? hang : ankle;
-        goal.lerp(V(sd * .11, sitY, p[T].z + len.thigh * .97 + (s === 'L' ? .03 : -.05)), k.sit);
-        const [u, l] = this._reach(p[T], goal, V(sd * .12, .25 * k.sit, 1), len.thigh, len.shin, -1);
-        a.slerp(u, low); b.slerp(l, low); foot.slerp(turn(sitY > ankle + .02 ? .35 * k.sit : 0), low);
-      }
-      this._set(T, a.multiply(f.thigh)); this._set(S, b.multiply(f.shin)); this._set(F, foot.clone().multiply(f.foot));
-      // the toes stay flat while the heel lifts, and swing with the foot in the air
-      const tip = Math.max(0, kn - h - an) * w, u = ((at % 1) + 1) % 1;
-      this._set('toes' + s, turn(-tip * (u > .35 && u < .66 ? .85 : .1)).multiply(q[F]));
-    }
-    // stand on whichever foot is lowest
-    if (k.sit < .99) {
-      let low = 9;
-      for (const s of 'LR') {
-        const F = 'foot' + s, h = R[F].y, inv = fix[s].foot.clone().invert();
-        for (const [z, base] of [[-.055, F], [.0, 'toes' + s], [.07, 'toes' + s]]) {
-          const o = V(0, -R[base].y, z).applyQuaternion(inv).applyQuaternion(q[base]); low = Math.min(low, p[base].y + o.y);
-        }
-      }
-      const up = -low * (1 - k.sit); for (const n in p) p[n].y += up;
+      const f = St[s], sd = s === 'L' ? 1 : -1, F = 'foot' + s, fy = angDiff(this.yaw, f.yaw), T = 'thigh' + s, S1 = 'shin' + s; this._set(T, Q());
+      const out = clamp(fy + sd * (.06 + .10 * k.sit) * (1 - w), -.8, .8), [a, b] = this._reach(p[T], feet[s], V(Math.sin(out), .25 * k.sit, Math.cos(out)), len.thigh, len.shin, -1);
+      this._set(T, a.multiply(fix[s].thigh)); this._set(S1, b.multiply(fix[s].shin)); this._set(F, turn(f.pitch + this.dangle, fy).multiply(fix[s].foot));
+      this._set('toes' + s, turn(f.pitch - f.toe * .92 + this.dangle, fy).multiply(fix[s].foot));   // the toes stay flat while the heel lifts
     }
 
     // arms
-    const shoulder = p.armL.y, ahead = turn(0, yaw * .14), S = this.look.scale || 1;
+    const shoulder = p.armL.y;
     const loaf = this.loaf && this._holdLoaf(k, p, q0), free = s => !loaf || loaf.side !== s;
     const spare = this.moves.length ? this._spare() : null, size = (len.arm + len.fore) / .53, eyes = p.eyeL.clone().lerp(p.eyeR, .5);
     for (const o of this.moves) if (o.m.hands === 'one' && !o.side) o.side = spare('R') ? 'R' : 'L';
     for (const s of 'LR') {
-      const f = fix[s], sd = s === 'L' ? 1 : -1, at = ph + (s === 'L' ? .5 : 0);
+      const f = fix[s], sd = s === 'L' ? 1 : -1;
       const c0 = q0.clone().slerp(Q(), .1);
       this._set('clav' + s, turn(0, 0, sd * (.02 + breath * .006 + k.reach * .05 + C.clav * .38)).premultiply(q0));
-      const swing = Math.cos(at * Math.PI * 2 - .25) * .36 * A + .02 * w, bent = .16 + .06 * Math.sin(t * .5 + sd) + (.14 + .22 * Math.max(0, Math.cos(at * Math.PI * 2 - .25))) * w;
-      let a = c0.clone().multiply(turn(-swing + .04 * (1 - w), 0, sd * (.09 + .015 * breath))), b = a.clone().multiply(turn(-bent, -sd * .15)), twist = -sd * .35 * (1 - w * .3), curl = .62, index = .5, bendHand = 0;
+      // the arm swings against the leg on its side, a moment late, and the elbow later still
+      const D = this.drag[s], to = -sd * g * (sd * g > 0 ? .30 : .40) * A * Math.max(w, .35); if (now) { D.a = D.b = to; D.va = D.vb = 0; }
+      { const [o, v] = settle(D.a - to, D.va, 17, dt); D.a = to + o; D.va = v; const [n, u] = settle(D.b - D.a, D.vb, 13, dt); D.b = D.a + n; D.vb = u; }
+      const swing = D.a + .02 * w - surge * .8, bent = .16 + .06 * Math.sin(t * .5 + sd) + .13 * w + .55 * Math.max(0, D.b) + idle * .05 * sd * St.leanK;
+      let a = c0.clone().multiply(turn(-swing + .04 * (1 - w), 0, sd * (.09 + .015 * breath) - bank * .4 - sway * .03)), b = a.clone().multiply(turn(-bent, -sd * .15)), twist = -sd * .35 * (1 - w * .3), curl = .62, index = .5, bendHand = 0;
       const use = (amount, goal, pole, tw, cu, bh = 0, ix = cu) => {
         if (amount < .002) return;
         const [u, l] = this._reach(p['arm' + s], goal, pole, len.arm, len.fore, 1);
@@ -393,7 +360,10 @@ export class Human {
         else if (H === 'wheel') use(k.sit, V(sd * .19, y + .34, p.hips.z + .47), V(sd * .7, -.8, 0), -sd * .7, 1.1);
         else if (free(s)) use(k.sit, V(sd * .10, y + .125, p.hips.z + .30), V(sd * .8, -.3, -.5), -sd * 1.2, .35);
       }
-      if (k.phone > .002) use(s === 'R' ? k.phone : k.phone * .0, V(-.08, shoulder - .20, z0 + .25), V(-.6, -1, -.1), -1.35, .7);
+      if (k.phone > .002 && s === 'R') {
+        const a = PHONE.read, b = this.selfie === 'snap' ? PHONE.snap : PHONE.selfie, u = k.selfie, mix = i => a.at[i] + (b.at[i] - a.at[i]) * u;
+        use(k.phone, V(mix(0), shoulder + mix(1), z0 + mix(2)), V(...a.elbow).lerp(V(...b.elbow), u), a.turn + (b.turn - a.turn) * u, b.curl ?? PHONE.curl, a.bend + (b.bend - a.bend) * u);
+      }
       if (k.reach > .002) {
         const both = k.sit < .5; // sitting people point with one hand
         const goal = this.lookAt ? this.body.worldToLocal(this.lookAt.clone().setY(this.lookAt.y + (both ? .12 : .45))) : V(0, shoulder - .28 - k.bend * .3, z0 + .5);
@@ -418,24 +388,22 @@ export class Human {
       const Tw = x => Q().setFromAxisAngle(Y, x);
       this._set('arm' + s, a.clone().multiply(f.arm)); this._set('fore' + s, b.clone().multiply(Tw(twist * .55)).multiply(f.fore));
       const hb = b.clone().multiply(Tw(twist)).multiply(turn(0, 0, sd * (.06 + bendHand))); this._set('hand' + s, hb.clone().multiply(f.hand));
-      if (s === 'R' && this.phone) { this.phone.position.copy(p.fingR); this.phone.quaternion.copy(hb); }
+      if (s === 'R' && this.phone) { this.phone.position.copy(PHONE.lies).applyQuaternion(hb).add(p.fingR); this.phone.quaternion.copy(hb).multiply(PHONE.turned); }
       if (s === 'R' && this.held) { this.held.position.copy(p.fingR); this.held.quaternion.copy(hb).multiply(turn(0, 0, -.9)); }
       const fb = hb.clone().multiply(turn(0, 0, -sd * curl * .8)); this._set('fing' + s, fb.multiply(f.hand));
       this._set('tips' + s, hb.clone().multiply(turn(0, 0, -sd * curl * 2.0)).multiply(f.hand));
       const fist = this.B['point' + s] ? clamp((curl - 1) * 3, 0, 1) : 0;
       if (this.B['point' + s]) { const ib = hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * .8 - .25 * fist))); this._set('point' + s, ib.multiply(f.hand)); this._set('ptip' + s, hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * 2 - .25 * fist))).multiply(f.hand)); }
-      this._set('thumb' + s, hb.clone().multiply(turn((-.1 - curl * .2) * (1 - fist) + .9 * fist, sd * .4 * fist, sd * (.5 * fist - curl * .35 * (1 - fist)))).multiply(f.hand));
+      const tq = turn((-.1 - curl * .2) * (1 - fist) + .9 * fist, sd * .4 * fist, sd * (.5 * fist - curl * .35 * (1 - fist)));
+      if (s === 'R' && k.phone > .002) tq.slerp(PHONE.thumb, k.phone);
+      this._set('thumb' + s, hb.clone().multiply(tq).multiply(f.hand));
     }
 
     // hand it all to the bones (each one turns relative to its parent)
     const inv = Q();
     for (const n in this.B) { const o = this.B[n], pa = this.par[n]; if (pa) o.quaternion.copy(inv.copy(q[pa]).invert().multiply(q[n])); else { o.position.copy(p[n]); o.quaternion.copy(q[n]); } }
     this.chest.position.copy(p.chest).y -= .12; this.chest.quaternion.copy(q0);
-    if (this.phone) {
-      this.phone.visible = k.phone > .3;
-      this.phone.position.add(V(.028, -.012, 0).applyQuaternion(this.phone.quaternion)); // flat on the palm, screen up
-      this.phone.quaternion.multiply(turn(0, Math.PI / 2, 0));
-    }
+    if (this.phone) { this.phone.visible = k.phone > .3 && this.selfie !== 'snap'; if (this.selfie === true) this.body.localToWorld(this.glass.copy(this.phone.position)); }
 
     // the face
     this.blinkT -= dt; if (this.blinkT < 0) { this.blinkT = 1.8 + Math.random() * 4.5; this.blink = 1; }

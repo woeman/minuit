@@ -77,7 +77,6 @@ export class Game {
   // ---------- levels ----------
   // Fetches a level's furniture and light, builds it, then runs then(). Without a renderer it all happens at once.
   async open(id, opts = {}, then) {
-    wardrobe.dress(id, opts.returned || opts.scene || opts.backdrop);   // Théo is somewhere in every level, in something new
     if (!this.look) { this.load(id, opts); then?.(); return; }
     const my = this.opening = (this.opening || 0) + 1;   // if another level is asked for meanwhile, that one wins
     this.loading = true;
@@ -97,7 +96,7 @@ export class Game {
     this.loading = false;
     then?.();
     const parts = this.plan.levels, next = parts[parts.indexOf(id) + 1];   // fetch the next part while this one is played
-    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
+    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); }
   }
   load(id, opts = {}) {
     record.note(this);
@@ -143,7 +142,7 @@ export class Game {
   }
 
   start(watch = false, plan = this.plan.id) {
-    this.plan = attempt(plan);
+    this.plan = attempt(plan); wardrobe.dress(this.plan.id);   // Théo puts something new on, and keeps it on until the sofa
     if (watch) { this.player.stance = null; this.ui.stance?.('Stance'); }
     record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch;   // watching doesn't go in the record
     this.ui.watch(watch);
@@ -182,7 +181,9 @@ export class Game {
   chat(lines) { if (this.hush) return; this.lineQ.push(...lines.map(l => ({ ...(typeof l === 'string' ? LINES[l] : l) }))); if (this.lineT <= 0) this._nextLine(); }
   // Straight after whatever Pépin has just said.
   reply(line) { if (!this.hush) this.lineQ.splice(this.lineQ[0]?.moan ? 1 : 0, 0, { ...line, moan: true }); }
-  get talking() { return this.lineT > 0 || this.lineQ.length > 0; }
+  get speaking() { return this.lineT > 0 || this.lineQ.length > 0; }
+  // Is anybody saying anything worth waiting for? Théo's hot air doesn't count (see theo.js).
+  get talking() { return this.speaking && !this.level?.airs?.on; }
   // The next ad lib from a list. They take turns, starting somewhere different each time the game is opened.
   retort(list, inOrder) {
     const i = this.turns.get(list) ?? (inOrder ? 0 : Math.floor(Math.random() * list.length));
