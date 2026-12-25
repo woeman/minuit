@@ -90,7 +90,7 @@ Théo turns up in every one of them.
 
 1. **The flat** (`js/levels/home.js`): Théo leaves for work. Climb the shoe bench, then the side table, and jump for the door handle. Théo is behind the door. The last scene, on the sofa, is here too.
 2. **The hall** (`js/levels/lobby.js`): Madame Lefèvre watches from her lodge, except while she reads her post. Hide behind the palms, under the bench, by the pram or in the shadow under the stairs, and slip out when somebody opens the big door. One of them is Théo.
-3. **The street** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door. Théo is at the stop. There are pigeons to stalk, a shower on the way, and Marcel, the café's cat, who will tell everybody about you unless you stare him out.
+3. **The street** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door. It comes in round one corner and leaves round the other (`js/levels/street-ends.js`). Théo is at the stop. There are pigeons to stalk, a shower on the way, and Marcel, the café's cat, who will tell everybody about you unless you stare him out.
 4. **The bus** (`js/levels/bus.js`): a short ride under a seat, with Théo on it.
 5. **The office** (`js/levels/office.js`): up onto the planter, onto the window ledge, and knock for the English.
 

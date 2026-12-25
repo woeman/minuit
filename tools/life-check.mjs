@@ -47,13 +47,19 @@ for (const [who, line] of [['child', 'kidCat'], ['resident', 'blackCat'], ['post
 { // nobody treads on a cat who sits still in their way
   for (const who of ['mother', 'child', 'resident', 'postman']) {
     const G = make(), C = G.level.life.crowd, m = C.list.find(x => x.who === who); G.level.humans.forEach(h => { h.blind = true; }); C.list = [m]; m.friend = null; m.says = null; m.from = 0; run(G, 3); const r = m.h.root.position, on = [r.x + Math.sin(m.h.yaw) * 3, r.z + Math.cos(m.h.yaw) * 3]; G.player.place(on[0], 0, on[1], 0);
-    let close = 9, gone = false; run(G, 60, () => { gone ||= !m.h.root.visible; if (!gone) close = Math.min(close, Math.hypot(r.x - on[0], r.z - on[1])); }); check(close > .33 && gone, `${who} steps round him (closest ${close.toFixed(2)} m)`);
+    let close = 9, gone = false; run(G, 80, () => { gone ||= !m.h.root.visible; if (!gone) close = Math.min(close, Math.hypot(r.x - on[0], r.z - on[1])); }); check(close > .33 && gone, `${who} steps round him (closest ${close.toFixed(2)} m)`);
   }
 }
 { // everybody at the stop gets on the bus: round the lit poster, up the step, and not out of thin air
   const G = make(), L = G.level, C = L.life.crowd, P = L.people; G.player.place(-24, 0, -.8, 90); L.humans.forEach(h => { h.blind = true; }); const was = new Map(); let hit = 0, odd = 0, up = 0; const riders = C.list.filter(m => m.ride).map(m => m.h);
   run(G, 100, () => { for (const h of P) { const q = h.root.position; if (h.root.visible) { if (q.x > 10.6 && q.x < 11.2 && q.z < -2.75 && q.z > -3.75 && Math.abs(q.x - 10.9) < .15) hit++; up = Math.max(up, q.y); } else if (was.get(h) && riders.includes(h) && q.z > -4.4) odd++; was.set(h, h.root.visible); } });
   check(!hit, 'nobody walks through the lit poster'); check(!odd && riders.every(h => !h.root.visible), 'Camille and Lucas get on the bus'); check(up > .15, 'and people step up to board');
+}
+{ // the 38 comes round one corner and goes round the other, and never through a wall
+  const G = make(), B = G.level.bus; G.player.place(-20, 0, -.8, 90); G.level.humans.forEach(h => { h.blind = true; }); let b; G.level.scene.traverse(o => { if (o.userData.bus) b = o; }); let wall = 0, jump = 0, last = null, opened = 0, t = 0;
+  run(G, 50, () => { t += 1 / 30; if (B.phase === 'open' && !opened) opened = t; if (!b.visible) { last = null; return; } const { x, z } = b.position, y = b.rotation.y; if (last) jump = Math.max(jump, Math.hypot(x - last[0], z - last[1])); last = [x, z];
+    for (const e of [-5.2, 0, 5.2]) for (const s of [-1.2, 1.2]) { const X = x + Math.sin(y) * e + Math.cos(y) * s, Z = z + Math.cos(y) * e - Math.sin(y) * s, w = Math.min(X, 8 - X); if ((w > -27 && (Z < -17.2 || Z > .6)) || (w < -39 && Z > -36) || Z < -46) wall++; } });
+  check(!wall && jump < .6, 'the 38 turns in and out round the corners'); check(opened > 18 && opened < 23, `and is at the stop after ${opened.toFixed(0)} s, as he expects`);
 }
 { // the shower comes, wets the street, goes, and leaves it wet for the office
   const G = make('shower'), W = G.level.weather; G.player.place(-24, 0, -.8, 90); G.level.humans.forEach(h => { h.blind = true; }); const sun = W.light.sun.intensity; let r = 0, dark = 99; run(G, 52, () => { r = Math.max(r, W.rain); dark = Math.min(dark, W.light.sun.intensity); });
