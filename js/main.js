@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
-import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
+import { ATTEMPTS, attempt, after } from './attempts.js';
+import { Speed, PICKS, speed } from './speed.js';
+import { setupMirror } from './mirror.js';
+import { describe } from './album.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -37,7 +40,7 @@ audio.musicOn = prefs.music;
 $('#bVoice').classList.toggle('off', !prefs.voices);
 audio.voicesOn = prefs.voices;
 
-let caughtDone = null, caughtTimer = null;
+let caughtDone = null, caughtTimer = null, caughtAt = 0;
 const ui = {
   say(l) {
     const s = $('#subs');
@@ -71,18 +74,15 @@ const ui = {
   },
   cut(on) { document.body.classList.toggle('cut', on); },
   watch(on) { document.body.classList.toggle('watching', on); },
-  level() { },
-  mirror(on, game) {
-    $('#mirror').classList.toggle('hidden', !on);
-    document.body.classList.toggle('mirroring', on);
-    if (on) { setTab('poses'); $('#mirror').classList.remove('folded'); ui.mirrorView('reflet'); }
-    requestAnimationFrame(frame);
-    $('#touch').classList.toggle('hidden', on || !touch || game?.watch);
-    if (on) buildMirror(game);
-    else $('#touch').classList.toggle('hidden', !touch || G.watch);
+  level(id) { document.body.dataset.level = id; },
+  leaveMirror() { toTitle(); },
+  mirror(on) {
+    M.mirror(on);
+    $('#touch').classList.toggle('hidden', on || !touch || G.watch);
   },
-  mirrorView(v) { $('#bView').textContent = v === 'face' ? 'Reflection' : 'Face on'; },
-  mirrorPose(i) { document.querySelectorAll('#poses button').forEach((b, k) => b.classList.toggle('sel', k === i)); },
+  mirrorView(v) { M.mirrorView(v); },
+  mirrorPose(i) { M.mirrorPose(i); },
+  mirrorShoot() { M.shoot(); },
   caught(info, done) {
     const c = $('#caught');
     c.querySelector('img').src = info.photo || '';
@@ -96,9 +96,9 @@ const ui = {
     c.querySelector('.mutter').textContent = info.mutter;
     c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
-    const col = G.cat.look.collar;
-    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (COLLAR_FR(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
-    c.classList.remove('hidden');
+    c.querySelector('.desc').innerHTML = `${describe(G.cat.look)} Répond au nom de <b>Pépin</b>.`;
+    M.found(info);
+    c.classList.remove('hidden'); caughtAt = performance.now();
     // restart the animations
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     $('#touch').classList.add('hidden');
@@ -107,76 +107,53 @@ const ui = {
   },
   end(info) {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
-    $('#end img').src = info.photo || '';
+    $('#end img').src = info.photo || ''; M.home(info);
+    choosePlan(after(info.plan).id); $('#bNext').textContent = `Next: ${after(info.plan).name}`;
     const m = Math.floor(info.secs / 60), s = info.secs % 60;
     $('#end h2').textContent = `Attempt no. ${info.attempt}: carried home`;
     $('#stats').innerHTML = [
       [`${m}:${String(s).padStart(2, '0')}`, 'at large, and still in France'],
       [info.caught, info.caught === 1 ? 'other time carried home' : 'other times carried home'],
       [`${info.judged}/${info.toJudge}`, 'French things judged'],
-      info.called.length && [info.called.length, 'names he\u2019s been called: ' + info.called.join(', ')],
+      info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
+      info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
+      info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
+      info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   },
 };
-// Keep Pépin in the open part of the screen: shift the picture away from the mirror panel.
-function frame() {
-  const m = $('#mirror'), cam = G.camera, W = innerWidth, H = innerHeight;
-  if (G.mode !== 'mirror' || m.classList.contains('hidden')) { cam.clearViewOffset(); document.body.style.setProperty('--sheet', '0px'); return; }
-  const r = m.getBoundingClientRect();
-  const side = r.top < H * .4 && r.width < W * .6;   // a side panel, not a bottom sheet
-  if (side) cam.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
-  else cam.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
-  document.body.style.setProperty('--sheet', side ? '0px' : `${Math.round(H - r.top)}px`);
-}
-function setTab(t) {
-  document.querySelectorAll('#mirror .tabs button').forEach(b => b.classList.toggle('sel', b.dataset.tab === t));
-  $('#poses').classList.toggle('hidden', t !== 'poses'); $('#looks').classList.toggle('hidden', t !== 'looks');
-  $('#mirror').classList.remove('folded');
-  requestAnimationFrame(frame);
-}
-$('#mirror .tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
-$('#bFold').onclick = () => { $('#mirror').classList.toggle('folded'); requestAnimationFrame(frame); };
-$('#bView').onclick = () => G.setMirrorView();
-if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => frame()).observe($('#mirror'));
-const COLLAR_FR = (hex) => LOOK_OPTIONS.collar.find(c => c[1] === hex)?.[2];
-
-function buildMirror(game) {
-  $('#poses').innerHTML = MIRROR_POSES.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
-  $('#poses').onclick = e => { const b = e.target.closest('button'); if (b) game.setMirrorPose(+b.dataset.i); };
-  const L = game.cat.look;
-  const rows = [['eyes', 'Eyes', true], ['collar', 'Collar', true], ['tag', 'Tag', true], ['socks', 'Socks', false], ['locket', 'Bib', false]];
-  $('#looks').innerHTML = rows.map(([k, label, sw]) => `<div class="row" data-k="${k}"><b>${label}</b>${LOOK_OPTIONS[k].map(([n, v], i) =>
-    sw ? `<button class="sw${v === null ? ' none' : ''}${L[k] === v ? ' sel' : ''}" data-i="${i}" title="${n}" aria-label="${n}" style="background:${v || ''}"></button>`
-      : `<button class="txtsw${L[k] === v ? ' sel' : ''}" data-i="${i}">${n}</button>`).join('')}</div>`).join('');
-  $('#looks').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const k = b.closest('.row').dataset.k, v = LOOK_OPTIONS[k][+b.dataset.i][1];
-    game.setLook(k, v);
-    b.closest('.row').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
-  };
-  ui.mirrorPose(game.mirror.pose);
-}
-
+speed.low = low;   // before anyone loads their pictures
 const G = new Game({ renderer, ui, audio, input, low, aspect: innerWidth / innerHeight });
+const M = setupMirror(G), frame = M.frame;
 window.minuit = G; // handy for testing in the console
 
 // ---------- menus ----------
 function show(id) { for (const s of ['#title', '#end', '#pause']) $(s).classList.toggle('hidden', s !== id); }
-function startGame(watch) {
+// Which way out he tries next. It moves on by itself each time he is carried home.
+let plan = 'bus';
+try { plan = attempt(localStorage.getItem('minuit-plan')).id; } catch { }
+function choosePlan(id) {
+  plan = id; try { localStorage.setItem('minuit-plan', id); } catch { }
+  $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.textContent = a.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
+}
+choosePlan(plan);
+function startGame(watch, id = plan) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
   $('#touch').classList.toggle('hidden', !touch || watch);
-  G.start(watch);
+  G.start(watch, id);
 }
 $('#bPlay').onclick = () => startGame(false);
 $('#bWatch').onclick = () => startGame(true);
 $('#bMirror').onclick = () => openMirror();
 $('#bEndMirror').onclick = () => openMirror();
-$('#bReplay').onclick = () => startGame(false);
+$('#bReplay').onclick = () => startGame(false, G.plan.id);
+$('#bNext').onclick = () => startGame(false);
 $('#bMenu').onclick = () => toTitle();
 $('#bQuit').onclick = () => toTitle();
 $('#bResume').onclick = () => pause(false);
 $('#bRestart').onclick = () => { pause(false); G.next(G.levelId); };
+$('#hud').addEventListener('click', e => e.target.closest('button')?.blur());   // or Space and Enter would press it again
 $('#bPause').onclick = () => pause(true);
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
@@ -194,7 +171,7 @@ function openMirror() {
 }
 function atMirror() {
   G.level.owner.root.visible = false;
-  G.fromTitle = true;
+  G.fromTitle = true; input.enabled = true;
   G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
   G.enterMirror();
   G.setMirrorPose(0);
@@ -202,7 +179,7 @@ function atMirror() {
 let paused = false;
 const showAttempt = () => { $('#title .no').textContent = G.attempt; };
 function toTitle() {
-  paused = false; audio.pause(false);
+  pause(false); G.cancelNext();
   showAttempt();
   G.fromTitle = false;
   if (G.mode === 'mirror') G.exitMirror();
@@ -214,6 +191,7 @@ function toTitle() {
 function pause(on) {
   if (on && (G.mode === 'title' || G.mode === 'end')) return;
   paused = on; audio.pause(on); $('#pause').classList.toggle('hidden', !on);
+  if (on) $('#pace').textContent = quick.pace.fps ? `${Math.round(quick.pace.fps)} frames a second` : '';
 }
 
 // The title screen shows the flat in the morning, Pépin on the rug, dreaming of elsewhere.
@@ -235,13 +213,15 @@ function dozing() {
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
+    if (paused) return pause(false);
     if (!$('#caught').classList.contains('hidden')) return caughtDone?.();
     if (G.mode === 'mirror') { if (G.fromTitle) toTitle(); return; }
     if (G.mode === 'title' || G.mode === 'end') return;
     pause(!paused);
   }
+  if (paused || e.repeat || e.target?.tagName === 'BUTTON') return;
   if ((k === ' ' || k === 'enter') && G.mode === 'cut' && G.cut) { e.preventDefault(); G.skipCut(); }
-  if ((k === ' ' || k === 'enter') && !$('#caught').classList.contains('hidden')) caughtDone?.();
+  if ((k === ' ' || k === 'enter') && performance.now() - caughtAt > 1000) caughtDone?.();
 });
 $('#skip').onclick = () => G.skipCut();
 addEventListener('pointerdown', () => audio.start(), { once: true });
@@ -261,18 +241,23 @@ resize();
 // ---------- loop ----------
 showAttempt();
 backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
-// If the picture cannot keep up, draw it with fewer pixels, a step at a time. It never drops below what still looks sharp enough.
-const full = renderer.getPixelRatio(), steps = [1, .84, .7, .58]; let step = 0, frames = 0, since = performance.now(), slow = 0;
-function pace(now) {
-  if (G.loading || paused || document.hidden || now - since > 4000) { frames = 0; since = now; slow = 0; return; }
-  frames++; if (now - since < 1500) return;
-  const fps = frames * 1000 / (now - since); frames = 0; since = now; slow = fps < (low ? 28 : 42) ? slow + 1 : 0;
-  if (slow >= 2 && step < steps.length - 1) { slow = 0; step++; renderer.setPixelRatio(full * steps[step]); G.look.resize(); }
-}
-let last = performance.now(), odd = false;
+// Draws at a steady pace, and lets speed.js trade detail for smoothness when the device can't keep up.
+const drawn = new URLSearchParams(location.search), full = Math.min(devicePixelRatio, 1.75);
+const quick = window.minuitSpeed = new Speed({ low, force: drawn.get('quality'), apply(rung) {
+  G.ease = rung.ease;                                       // levels thin out their extras by this
+  const px = full * rung.scale; if (Math.abs(renderer.getPixelRatio() - px) > .01) { renderer.setPixelRatio(px); G.look.resize(); }
+} });
+$('#picks').innerHTML = PICKS.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
+const showPick = () => document.querySelectorAll('#picks button').forEach(b => b.classList.toggle('sel', b.dataset.k === quick.pick));
+$('#picks').onclick = e => { const b = e.target.closest('button'); if (b) { quick.choose(b.dataset.k); showPick(); } };
+showPick();
+if (drawn.has('speed')) { const t = document.createElement('div'); t.id = 'speed'; app.append(t); setInterval(() => { t.textContent = `${Math.round(quick.pace.fps)} fps · step ${quick.step}`; }, 500); }
+let last = performance.now(), turn = 0;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = (now - last) / 1000; last = now; pace(now);
+  const now = performance.now(); if (!quick.due(now)) return;
+  const dt = (now - last) / 1000; last = now;
+  if (G.loading || paused || document.hidden) quick.rest(); else quick.drew(now);
   if (!paused) G.update(dt); else input.endFrame();
-  if (low) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every other frame on phones
+  const every = speed.now.shadow; renderer.shadowMap.autoUpdate = every === 1; if (every > 1 && turn++ % every === 0) renderer.shadowMap.needsUpdate = true;
   G.render();
 });

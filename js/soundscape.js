@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import APARTMENT from '../data/apartment.js';
 
-const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0 };
+const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0, smash: 2, china: 2, clang: 2, card: 2, rip: 0 };
 // How long each place rings, how dull it sounds, how loud the city is, and what else is there: [sound, x, y, z, loudness, seconds between, or 0 for a loop]
 const PLACES = {
   home: { ring: .45, wet: .16, city: .035, muffle: 420, things: [['clock', .8, 1.3, 2.2, .16, 0], ['bird', 3, 2, -6, .10, 9], ['dog', -9, -8, -14, .06, 47], ['bell', 8, -12, -8, .05, 38]] },
@@ -12,6 +12,9 @@ const PLACES = {
   street: { ring: .5, wet: .08, city: .13, muffle: 900, things: [['bird', 8, 5, -4, .16, 6], ['bird', -8, 5, -6, .14, 8], ['crowd', 6, 1.2, 1.5, .10, 0], ['cup', 1, .8, -1, .10, 11], ['bell', -9, 1, -9, .10, 26], ['leaves', 14, 4, -3, .10, 12], ['dog', 20, 1, -15, .10, 41]] },
   bus: { ring: .16, wet: .10, city: .05, muffle: 500, things: [['page', 0, 1, -.7, .10, 9]] },
   office: { ring: .5, wet: .08, city: .10, muffle: 800, things: [['bird', 8, 5, -6, .16, 7], ['bird', -9, 5, -5, .13, 9], ['typing', 1.4, .8, 2, .10, 8], ['bell', 6, 1, -10, .10, 31], ['crowd', -7, 1, -17, .07, 0], ['leaves', -9, 4, -5, .10, 14]] },
+  metro: { ring: 1.7, wet: .36, city: .035, muffle: 170, things: [['crowd', 5, 1.2, 1.5, .07, 0], ['paper', -3, 1, 1, .07, 19], ['thud', -9, 0, -3, .05, 23]] },
+  boulangerie: { ring: .5, wet: .12, city: .07, muffle: 700, things: [['bird', 5, 5, 8, .10, 9], ['crowd', 1, 1.2, -2, .06, 0], ['paper', .6, 1, -3.6, .11, 8], ['ding', -1, 1, -4, .05, 21], ['bell', 9, 1, 9, .06, 33]] },
+  gare: { ring: 2.8, wet: .44, city: .05, muffle: 420, things: [['crowd', -9, 1.2, 2, .15, 0], ['crowd', 10, 1.2, 4, .10, 0], ['cup', -9.6, 1, -2.6, .10, 12], ['bird', 3, 9, -4, .08, 11], ['paper', 14, 1, 1, .07, 15]] },
 };
 
 export class Soundscape {
@@ -50,7 +53,7 @@ export class Soundscape {
 
   // What is underfoot: wood, carpet or concrete.
   floor(p) {
-    const id = this.level.id; if (id === 'bus') return 'carpet'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
+    const id = this.level.id; if (id === 'bus') return 'carpet'; if (id === 'metro' || id === 'boulangerie' || id === 'gare') return 'concrete'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
     if (id === 'lobby') return Math.abs(p.x + .2) < .55 && p.z > .3 && p.z < 8.9 ? 'carpet' : 'concrete';
     if (p.y > .12) return 'carpet'; const r = APARTMENT.rooms.find(r => p.x >= r.x && p.x <= r.x + r.w && p.z >= r.z && p.z <= r.z + r.d);
     if (r && /tomette|marble/.test(r.floor)) return 'concrete'; const rug = APARTMENT.items.some(i => i.type === 'rug' && Math.abs(p.x - i.x) < (i.w || 2) / 2 && Math.abs(p.z - i.z) < (i.d || 1.4) / 2); return rug ? 'carpet' : 'wood';

@@ -9,6 +9,8 @@ import { run, railing } from '../town.js';
 import { M } from '../materials.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
+import { Mischief } from '../mischief.js';
+import * as Props from '../mischief-props.js';
 
 export const MODELS = ['chair.dining', 'plant.table', 'decor.vase-brass'];
 const X0 = -3, X1 = 3, Z0 = 0, Z1 = 12, C = 4.2;
@@ -175,7 +177,7 @@ export function build(game) {
   // People.
   const concierge = new Human(PEOPLE.concierge);
   concierge.root.position.set(2.75, 0, 4.35); concierge.yaw = -Math.PI / 2; concierge.faceTo = -Math.PI / 2;
-  concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55;
+  concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55; concierge.eyeUp = .12;   // she cranes over the sill
   const resident = new Human(PEOPLE.resident); resident.root.visible = false; resident.range = 5.5;
   const postman = new Human(PEOPLE.postman); postman.root.visible = false; postman.range = 5.5;
   const owner = new Human(PEOPLE.owner); owner.root.visible = false; owner.range = 6;   // of all the halls in Paris
@@ -190,11 +192,11 @@ export function build(game) {
 
   // Door: 0 shut, 1 open.
   const door = { v: 0, target: 0, holdUntil: 0 };
-  const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; game.sound('bigdoor'); };
+  const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; door.warned = false; game.sound('bigdoor'); };
   level.door = door;
 
   // The concierge reads her post, then looks up and watches the hall.
-  let cyc = 0;
+  let cyc = 0, letters = 0;
   const conciergeTick = (dt) => {
     cyc += dt;
     const period = 13, reading = cyc % period < 5.5;
@@ -202,13 +204,13 @@ export function build(game) {
     level.readingLeft = reading ? 5.5 - cyc % period : 0; level.watchingLeft = reading ? 0 : period - cyc % period;
     concierge.scanAmp = reading ? 0 : .75;
     concierge.head.rotation.x = reading ? .55 : 0;
-    if (Math.abs(cyc % period - .1) < dt && Math.random() < .5) game.say('read', { quiet: true });
+    if (Math.abs(cyc % period - .1) < dt && Math.random() < .5) game.say(letters++ % 2 ? 'read2' : 'read', { quiet: true });
   };
 
   // Comings and goings, on a loop.
   const S = [
     { t: 10, fn: () => { resident.root.visible = true; resident.active = true; resident.root.position.set(1.4, 0, 9.6); resident.yaw = Math.PI;
-      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); game.say('byeBack'); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
+      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye', { plain: true }); game.say('byeBack'); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
     { t: 31, fn: () => { postman.root.visible = true; postman.active = true; postman.root.position.set(-.55, 0, -3.2); postman.yaw = 0; openDoor(4.2);
       postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => game.say('post') }, { x: -.6, z: 1.5 }, { x: -2.2, z: 4.3, face: -90, wait: 6 }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
     { t: 58, fn: () => { owner.root.visible = true; owner.active = true; owner.carry = null; owner.reach = 0; owner.walk = 1.25; owner.root.position.set(-.55, 0, -3.2); owner.yaw = 0; openDoor(4.2);
@@ -218,6 +220,13 @@ export function build(game) {
   // carried in off the street and set down at the foot of the stairs
   level.returned = { from: [-.3, 4.6], line: 'backHome', cam: [-.35, 1.0, 10.35] };
   level.spots = [['boxes', -2.35, 4.4], ['lift', 1.2, 9.3], ['loge', 1.45, 4.4], ['pram', 1.75, 8.0]].map(([k, x, z]) => game.judgeSpot(k, x, z));
+  // A game of boules left on the bench (they roll, and Madame Lefèvre can't help looking), somebody's shopping, and a delivery.
+  const crimes = new Mischief(game, level);
+  crimes.knock({ id: 'boule', obj: Props.boule(0), at: [-2.52, .51 + .0375, 5.78], out: [1, 0], edge: .13, stand: [0, 1], roll: .0375, shove: [.95, 1.35], kind: 'boule', heads: 5.5, labels: ['Nudge t\u2019boule', 'Bowl it'] });
+  crimes.knock({ id: 'boule2', obj: Props.boule(1), at: [-2.52, .51 + .0375, 6.68], out: [1, 0], edge: .13, stand: [0, -1], roll: .0375, shove: [.95, 1.0], kind: 'boule', heads: 5.5, labels: ['Nudge t\u2019boule', 'Bowl it'] });
+  crimes.scratch({ id: 'bench', on: bench, from: [-2.1, 5.62], to: [-2.45, 5.62], y: .475, label: 'Scratch t\u2019bench' });
+  { const b = Props.shopping(); b.position.set(2.62, 0, 9.12); b.rotation.y = 1.45; g.add(b); world.add([2.45, 0, 8.93], [2.8, .2, 9.31], 'shopping'); crimes.steal({ id: 'comte', cheese: 'comte', line: 'nick2', at: [2.56, .172, 9.05], rot: -70, floor: 0, r: .55, label: 'Nick t\u2019cheese' }); }
+  crimes.wearBox({ at: [2.3, 6.86], rot: 74 });
   level.t = 0;
   let si = 0;
 
@@ -229,9 +238,11 @@ export function build(game) {
     if (si < S.length && lt >= S[si].t) { S[si].fn(); si++; }
     if (lt < live) si = 0;
     conciergeTick(live);
+    crimes.update(dt);
     for (const h of level.humans) h.update(dt);
     // the door swings open, waits, then closes on its spring
-    if (door.target === 1 && level.t > door.holdUntil) { door.target = 0; game.say('closing', { only: () => game.player.pos.z < 4 }); }
+    if (door.target === 1 && !door.warned && level.t > door.holdUntil - 1.3) { door.warned = true; game.say('closing', { now: true, only: () => game.player.pos.z < 4 }); }
+    if (door.target === 1 && level.t > door.holdUntil) door.target = 0;
     const speed = door.target ? 1.6 : .55;
     door.v += Math.sign(door.target - door.v) * Math.min(Math.abs(door.target - door.v), dt * speed);
     leftPivot.rotation.y = -door.v * 1.45;

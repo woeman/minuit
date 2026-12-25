@@ -98,7 +98,7 @@ export function facade(w, o = {}) {
   }
   const wg = new THREE.ShapeGeometry(wall); put(metric(wg, { ox: (o.seed || 0) * .7 }), stone, 0, 0, 0, g);
   for (const s of [-1, 1]) { const p = panel(1.6, H, stone, s * w / 2, H / 2, -.8, g, null, true); p.rotation.y = s * Math.PI / 2; metric(p.geometry); }
-  const back = panel(w, H, stone, 0, H / 2, -.6, g, null, true); back.rotation.y = Math.PI; back.material = plain('#55504a');
+  const b0 = o.hollow ? shopH : 0, back = panel(w, H - b0, stone, 0, (H + b0) / 2, -.6, g, null, true); back.rotation.y = Math.PI; back.material = plain('#55504a');
   // cornice, gutter, mansard with standing seams, dormers, chimneys
   run(w, CORNICE, trim, 0, H - .02, 0, g); for (let x = -w / 2 + .15; x < w / 2; x += .42) box(.15, .12, .2, trim, x, H + .06, .14, g); box(w, .07, .12, zinc, 0, H + .36, .3, g);
   const mh = 2.5, lean = .85, y0 = H + .36, slope = [[-w / 2, y0, .12], [w / 2, y0, .12], [w / 2, y0 + mh, -lean], [-w / 2, y0 + mh, -lean]];
@@ -274,8 +274,9 @@ export function sky(scene, o = {}) {
 // ---------- more of the street ----------
 // Worn road paint, lying just above the ground. paint(ctx, w, h) draws in white.
 export function marking(w, d, key, paint, x, y, z, parent, ry = 0) {
-  const map = drawing('mark' + key, 512, Math.max(64, Math.round(512 * d / w)), (c, W, H) => { const r = rng(key.length * 7 + 3); c.clearRect(0, 0, W, H); c.fillStyle = c.strokeStyle = '#e9e6dc'; paint(c, W, H); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < W * H / 260; i++) { c.fillStyle = `rgba(0,0,0,${r() * .8})`; const s = r() ** 3 * 9 + .6; c.fillRect(r() * W, r() * H, s, s * (.4 + r())); } });
-  const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); const m = put(g, plain('#ffffff', { map, alphaTest: .45, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x, y, z, parent, false); m.receiveShadow = true; m.rotation.y = ry; return m;
+  const long = d > w * 8;   // a line down a platform: one stretch of it, repeated
+  const map = drawing('mark' + key, long ? 128 : 512, long ? 1024 : Math.max(64, Math.round(512 * d / w)), (c, W, H) => { const r = rng(key.length * 7 + 3); c.clearRect(0, 0, W, H); c.fillStyle = c.strokeStyle = '#e9e6dc'; paint(c, W, H); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < W * H / 260; i++) { c.fillStyle = `rgba(0,0,0,${r() * .8})`; const s = r() ** 3 * 9 + .6; c.fillRect(r() * W, r() * H, s, s * (.4 + r())); } });
+  const g = new THREE.PlaneGeometry(w, d); if (long) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * d / w / 8); } g.rotateX(-Math.PI / 2); const m = put(g, plain('#ffffff', { map, alphaTest: .45, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x, y, z, parent, false); m.receiveShadow = true; m.rotation.y = ry; return m;
 }
 export function manhole(x, y, z, parent) {
   const map = drawing('regard', 256, 256, (c) => { c.fillStyle = '#4c4b49'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#2b2a29'; c.lineWidth = 6; for (const r of [122, 104, 60]) { c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } c.fillStyle = '#6d6b67'; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) if ((i + j) % 2 && Math.hypot(i * 16 - 120, j * 16 - 120) < 98) c.fillRect(i * 16, j * 16, 10, 10); c.fillStyle = '#4c4b49'; c.fillRect(70, 108, 116, 40); c.fillStyle = '#8a8780'; c.font = '700 26px Arial'; c.textAlign = 'center'; c.fillText('PARIS', 128, 138); });

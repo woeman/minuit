@@ -27,32 +27,34 @@ def smooth(a,k,n=1,wrap=True):
         p=np.pad(a,[(k,k)]+[(0,0)]*(a.ndim-1),mode='wrap' if wrap else 'edge'); a=sum(p[i:i+len(a)] for i in range(2*k+1))/(2*k+1)
     return a
 def torso(g): return g['F'][(g['W'][:,[I(x) for x in('hips','spine','chest','neck','clavL','clavR','thighL','thighR')]].sum(1)[g['F']]>.5).all(1)]
-def scarf(P,cloth,seed=1):
+LOOPS=[(-.30,.03,.20,.62,0),(.0,-.03,.18,.58,1.7),(.24,-.10,.15,.42,3.9)]      # height, slack, thickness, width and turn of each time round the neck
+def scarf(P,cloth,seed=1,loops=LOOPS,ends=((.35,.12,3.1,.38,.10),),drop=.42,puff=.16,crease=1,slack=.55):   # ends: place, sway, length, half width and how much it widens; drop: how low it hangs in front; crease: how rumpled
     T=tris([dict(V=cloth['V'],F=torso(cloth)),dict(V=P,F=NECK)]); n=joint(P,'neck'); hd=joint(P,'head'); r=np.random.RandomState(seed); out=[]
     N=72;K=20;th=np.linspace(0,2*np.pi,N,endpoint=False)
-    for loop,(up,pad,w,h,ph) in enumerate([(-.30,.03,.20,.62,0),(.0,-.03,.18,.58,1.7),(.24,-.10,.15,.42,3.9)]):
+    for loop,(up,pad,w,h,ph) in enumerate(loops):
         c=n+[0,.15+up,.0]; tilt=np.array([0,-.55,0])
-        dirs=np.stack([np.sin(th),0*th,np.cos(th)],1); y=-.42*np.cos(th)+.14*np.sin(th+ph)
-        rad=np.array([np.nanmax([cast(c+[0,yy+dy,0],d,T) for dy in(-.25,0,.25)]+[.55]) for d,yy in zip(dirs,y)]); rad=smooth(np.clip(fill(rad),.55,.98),4,3)+pad+w*.55
+        dirs=np.stack([np.sin(th),0*th,np.cos(th)],1); y=-drop*np.cos(th)+.14*np.sin(th+ph)
+        rad=np.array([np.nanmax([cast(c+[0,yy+dy,0],d,T) for dy in(-.25,0,.25)]+[.55]) for d,yy in zip(dirs,y)]); rad=smooth(np.clip(fill(rad),slack,.98 if drop<.5 else 1.7),4,3)+pad+w*.55
         V=[];uv=[]
         fold=[(r.uniform(0,6.3),k,r.uniform(.05,.12)) for k in(3,5,8,11)]
         for i in range(N):
             for j in range(K+1):
                 b=2*np.pi*j/K; s=1+sum(a*np.sin(k*b+p0+th[i]*(1+k%3)) for p0,k,a in fold)+.10*np.sin(th[i]*3+ph)+.07*np.sin(th[i]*7+ph*2+b)
-                lean=.45*np.cos(th[i]); rr=np.cos(b)*w*.55*s; yy=np.sin(b)*h*.55*s
+                lean=.45*np.cos(th[i]); s=1+(s-1)*crease; rr=np.cos(b)*w*.55*s+(crease-1)*.012*np.sin(9*b+3*np.sin(th[i]*2+ph)+th[i]*2); yy=np.sin(b)*h*.55*s
                 V.append(c+dirs[i]*(rad[i]+rr-yy*.25)+[0,y[i]+yy,0]); uv.append([i/N*16+j/K*2,j/K*4])
         F=quads(N,K+1); V=np.array(V); uv=np.array(uv)
         # close the ring with its own uv column
         out.append(geo(V,F,uv,wt(len(V),{'neck':.3,'chest':.7})))
-    # the hanging end
-    L=34;Wn=9;V=[];uv=[]
-    for i in range(L):
-        s=i/(L-1); y=n[1]-.35-s*3.1; x0=.35+.12*np.sin(s*5)
-        z=[cast(np.array([x0+dx,y,0]),np.array([0,0,1.]),T) for dx in(-.3,0,.3)]; z=np.nanmax(z+[.6]); 
-        for j in range(Wn):
-            t=j/(Wn-1)*2-1; hw=.38+.10*s; V.append([x0+t*hw,y,z+.10+.16*(1-s)*(1-t*t)+.035*np.sin(t*7+s*4)]); uv.append([t*1.2,s*9])
-    V=np.array(V); V[:,2]=smooth(V[:,2].reshape(L,Wn),2,2,False).reshape(-1); f=quads(L,Wn,False)
-    back=V-[0,0,.07]; out.append(geo(np.concatenate([V,back]),np.concatenate([f,f[:,::-1]+len(V)]),uv+uv,wt(2*len(V),{'chest':.8,'spine':.2})))
+    # the hanging ends
+    for x_,sway,long,half,widen in ends:
+        L=34;Wn=9;V=[];uv=[]; sg=np.sign(x_)
+        for i in range(L):
+            s=i/(L-1); y=n[1]-.35-max(0,drop-.42)*1.0-s*long; x0=x_+sg*sway*np.sin(s*5)
+            z=[cast(np.array([x0+dx,y,0]),np.array([0,0,1.]),T) for dx in(-.3,0,.3)]; z=np.nanmax(z+[.6]); 
+            for j in range(Wn):
+                t=j/(Wn-1)*2-1; hw=half+widen*s; V.append([x0+t*hw,y,z+.10+puff*(1-s)*(1-t*t)+.035*np.sin(t*7+s*4)]); uv.append([t*1.2*half/.38,s*9*long/3.1])
+        V=np.array(V); V[:,2]=smooth(V[:,2].reshape(L,Wn),2,2,False).reshape(-1); f=quads(L,Wn,False)
+        back=V-[0,0,.07]; out.append(geo(np.concatenate([V,back]),np.concatenate([f,f[:,::-1]+len(V)]),uv+uv,wt(2*len(V),{'chest':.8,'spine':.2})))
     return join(*out)
 def near(cloth,V):                 # borrow the bone weights of the closest point of the clothes
     C=cloth['V']; return np.array([cloth['W'][np.argmin(((C-v)**2).sum(1))] for v in V])

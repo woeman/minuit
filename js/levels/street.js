@@ -8,6 +8,7 @@ import { put, frameGeo, turned } from '../shapes.js';
 import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
 import { UI } from '../lines.js';
+import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long'];
 const SUN = [-9, 8.6, -4.2];
@@ -48,6 +49,9 @@ export function build(game) {
   ];
   for (const [x, w, o] of fronts) { const f = facade(w, o); f.position.set(x, 0, .6); f.rotation.y = Math.PI; g.add(f); }
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
+  // the ends of the street, and the far side
+  world.add([-26.5, -.12, -18], [-25.9, 6, .9], 'facade'); world.add([33.9, -.12, -18], [34.5, 6, .9], 'facade'); world.add([-26, -.12, -18], [34, 6, -17.1], 'facade');
+  world.add([-26, -.12, -17.2], [34, 0, -13.2], 'pavement');
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
   }
@@ -114,8 +118,9 @@ export function build(game) {
   for (const h of [commuter, student, owner]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
-  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = true;
-  const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;
+  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = B.userData.bus = true;
+  const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;   // solid, until he gets on
+  busFloor.max[1] = 2.6;
 
   const STOP = 8.6, MID = STOP - .4;
   const state = { phase: 'wait', t: 0, x: -40, v: 0, doors: 0, buses: 0 };
@@ -128,9 +133,11 @@ export function build(game) {
 
   const resetPeople = () => {
     commuter.root.visible = student.root.visible = true; commuter.active = student.active = true;
-    commuter.root.position.set(9.8, 0, -3.0); student.root.position.set(11.1, 0, -2.4);
-    commuter.setPath([]); student.setPath([]);
     atTheStop();
+    // three more, walking up from the far end of the street
+    commuter.root.position.set(21, 0, -2.3); commuter.setPath([{ x: 11.6, z: -2.3 }, { x: 9.8, z: -3.0 }]);
+    student.root.position.set(23, 0, -2.0); student.setPath([{ x: 11.1, z: -2.4 }]);
+    owner.root.position.set(25, 0, -1.7); owner.setPath([{ x: 12.8, z: -1.9 }, { ...STAND, face: 180 }]);
   };
   const atTheStop = () => { owner.root.visible = owner.active = true; owner.blind = false; owner.carry = null; owner.reach = 0; owner.head.rotation.x = 0; owner.walk = 1.3; owner.setPath([]); owner.root.position.set(STAND.x, 0, STAND.z); owner.yaw = owner.faceTo = Math.PI; };
   let studentT = 0;
@@ -146,12 +153,12 @@ export function build(game) {
       const d = STOP - state.x;
       state.v = Math.min(13, Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
       state.x += state.v * dt;
-      if (d < .02) { state.x = STOP; state.phase = 'open'; state.t = 0; game.sound('doors'); if (P.pos.x > 2) game.say('busHere'); }
+      if (d < .02) { state.x = STOP; state.phase = 'open'; state.t = 0; game.sound('doors'); if (P.pos.x > 2 && !state.buses) game.say('busHere'); }
     }
     if (state.phase === 'open') {
       state.doors = Math.min(1, state.doors + dt * 1.5);
       if (state.t > .8 && !commuter.path.length && commuter.root.visible) {
-        commuter.setPath([{ x: 12.6, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
+        commuter.setPath([{ x: 10.2, z: -4.02 }, { x: 11.6, z: -4.02 }, { x: 12.6, z: -3.8 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
         student.setPath([{ x: 12.6, z: -3.3 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
       }
       if (state.t > 1.4 && owner.root.visible && !owner.path.length) owner.setPath([{ x: 13.0, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
@@ -167,14 +174,20 @@ export function build(game) {
     }
     B.position.x = state.x; B.setDoors(state.doors); B.visible = state.phase !== 'wait';
     // boarding through the middle door
-    busFloor.on = state.phase === 'open' || state.phase === 'close';
+    busFloor.on = state.phase !== 'wait' && !level.flags.boarding;
     busFloor.min[0] = state.x - 5.5; busFloor.max[0] = state.x + 5.5;
-    if (state.doors > .7 && Math.abs(P.pos.x - MID) < .55 && P.pos.z < -3.75 && !level.flags.boarding) {
-      level.flags.boarding = true;
+    if (state.doors > .7 && Math.abs(P.pos.x - MID) < .55 && P.pos.z < -3.75 && P.pos.z > -4.5 && !P.locked && !level.flags.boarding) {
+      level.flags.boarding = level.cinematic = true; busFloor.max[1] = .23; busFloor.on = true;   // nobody can stop him now
       P.jumpTo(new THREE.Vector3(MID, .23, -5.0), () => game.next('bus'));
     }
+    // he gets out of the way of a bus, whichever side is nearer
+    else if (state.v > .5 && (state.phase === 'arrive' || state.phase === 'leave') && !P.arc && !P.locked && P.pos.z < -4.1 && P.pos.z > -7.1 && P.pos.x > state.x - 6.2 && P.pos.x < state.x + 6.2 + state.v * .5)
+      P.jumpTo(P.pos.z > -5.55 ? new THREE.Vector3(P.pos.x, 0, -3.8) : new THREE.Vector3(P.pos.x, -.12, -7.5));
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
+    life.update(dt);
+    // up the step at the front door
+    for (const h of level.people) if (h !== driver && Math.abs(h.root.position.x - 13.1) < 1) { const z = h.root.position.z; h.root.position.y = h.root.visible && z < -4 ? Math.min(.23, (-4 - z) * .5) : 0; }
   };
 
   level.intro = [
@@ -187,16 +200,34 @@ export function build(game) {
     } },
     { t: 4.2, fn: () => game.say('call') },
     { t: 5.6, hush: true, fn: () => { game.camShot([-3.7, .42, -1.9], [-4.5, .28, -.5]); game.player.posed = true; game.cat.setPose('scorn', 5); game.say('street2'); } },
-    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 4; game.endIntro(); } },
+    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 9; game.endIntro(); } },
   ];
   // carried back up the street to his own front door
   level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };
-  level.afterReturn = () => { atTheStop(); state.t = 4; };
+  level.afterReturn = () => { atTheStop(); state.t = 11; life.reset(); };
   level.spots = [['menu', -.6, -.95], ['papers', 3.4, -1.15], ['shop', 15.5, -.4], ['chemist', -13.8, -.4]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8));
+
+  // Everything else that lives here: see js/life/
+  const awn = [[-18.5, -9.5], [.6, 10.4], [10.6, 20.4]].map(([a, b]) => [a, 2.79, -.98, b]);
+  const life = new Life(game, level, {
+    weather: { light: sunlight, area: [-26, -17.6, 34, .7], drips: [...awn, [7.68, 2.5, -4.02, 11.12], [7.68, 2.5, -2.48, 11.12]], roofs: [...awn.map(([a, , , b]) => [a, -1.0, b, .4]), [7.7, -4.0, 11.1, -2.5]] },
+    flock: { n: 16, homes: [[-3.2, -2.9, .9], [-.6, -2.7, 1.1], [4.9, -.9, .7], [15.2, -2.3, 1.2], [-9.6, -1.8, 1.1]],
+      perches: [...[-7.2, -6.7, -3.4, -1.7, -1.2, 1.4, 1.8, 3.1, 6.4, 8.9, 9.3, 12.2].map(x => [x, 8.545, -.13, Math.PI]), ...[8.2, 8.55, 9.4, 10.5].map(x => [x, 2.59, -3.95, Math.PI]), [3.0, 2.47, -3.45, 2.6], [3.5, 2.47, -3.52, 3.1], [-7.4, 8.545, -.13, Math.PI], [-9.0, 8.545, -.13, Math.PI]] },
+    marcel: { seat: [2.5, -.08, 215], off: [[1.0, -.04], [-3.4, -.04], [-7.0, -.04]] },
+    crowd: (c) => {
+      // Camille and Lucas are off to catch the bus as well
+      const bus = () => state.phase === 'open' && state.t > 1.8 && state.t < 5, ride = [[11.9, -1.7], [12.6, -3.5], [13.1, -4.6]], mum = c.add({ who: 'mother', bus, ride, route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
+      const kid = c.add({ who: 'child', bus, ride, route: [[-16.4, -1.05], [-3.0, -.8], [4.8, -.82], [7.4, -1.6], [10.2, -1.75]], from: 1, walk: 1.0, says: 'kidCat', reply: 'mumCat', does: 'reach', onPat: () => game.say('patted') }); kid.friend = mum;
+      c.add({ who: 'resident', route: [[24, -.75], [14.2, -1.15], [11, -.62], [7.6, -.5], [5.2, -1.2], [2.0, -1.28], [1.3, -2.05], [-3, -2.1], [-20, -1.7]], from: 7, walk: 1.15, umbrella: '#20242c', says: 'blackCat', does: 'round' });
+      if (!game.low) c.add({ who: 'postman', route: [[26, -1.2], [15.4, -1.4], [9, -1.2], [4.9, -1.2], [2.0, -1.28], [1.3, -2.05], [-4, -2.0], [-18, -1.2]], from: 34, walk: 1.3, says: 'postCat', does: 'nod' });
+    },
+  });
 
   // Watch-me-play: under the café tables, along to the kiosk, behind the column, then the middle door.
   level.autopilot = [
-    { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [2.2, -1.2] },
+    { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [1.95, -1.3] },
+    { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
+    { go: [2.2, -1.2] },
     { go: [4.8, -1.2], sneak: true }, { go: [5.7, -1.7], sneak: true },
     { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2, sneak: true },
     { go: [7.3, -3.5] }, { go: [MID, -3.95] }, { wait: 3 },

@@ -5,6 +5,7 @@ export class Input {
     this.pressed = new Set();   // keys pressed this frame
     this.stick = { x: 0, y: 0 }; // touch stick
     this.look = { x: 0, y: 0 };  // touch camera drag
+    this.pinch = 1;              // two fingers: how much further apart they got this frame
     this.btn = new Set();        // touch buttons held
     this.tapped = new Set();     // touch buttons tapped this frame
     this.enabled = true;
@@ -12,6 +13,7 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const k = e.key.toLowerCase();
+      if ((k === ' ' || k === 'enter') && e.target?.tagName === 'BUTTON') return;   // that is for the button
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
       if (!this.keys.has(k)) this.pressed.add(k);
       this.keys.add(k);
@@ -38,7 +40,7 @@ export class Input {
     };
     stick.addEventListener('pointermove', move);
     const end = e => { if (e.pointerId !== sid) return; sid = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; };
-    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); stick.addEventListener('lostpointercapture', end);
     // drag anywhere else on the game to turn the camera
     const view = root.querySelector('#look');
     let lid = null, lx = 0, ly = 0;
@@ -46,6 +48,17 @@ export class Input {
     view.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; this.look.x += (e.clientX - lx); this.look.y += (e.clientY - ly); lx = e.clientX; ly = e.clientY; });
     const lend = e => { if (e.pointerId === lid) lid = null; };
     view.addEventListener('pointerup', lend); view.addEventListener('pointercancel', lend);
+    // two fingers on the picture: pinch to zoom, and the camera stays put meanwhile
+    const fingers = new Map(); let gap = 0;
+    const apart = () => { const [a, b] = [...fingers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
+    view.addEventListener('pointerdown', e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) gap = apart(); });
+    view.addEventListener('pointermove', e => {
+      const f = fingers.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY;
+      if (fingers.size === 2) { const g = apart(); this.pinch *= g / gap; gap = g; }
+      if (fingers.size > 1) this.look.x = this.look.y = 0;
+    });
+    const lift = e => { fingers.delete(e.pointerId); if (fingers.size === 2) gap = apart(); };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(t, lift);
     for (const b of root.querySelectorAll('[data-btn]')) {
       const id = b.dataset.btn;
       b.addEventListener('pointerdown', e => { e.preventDefault(); this.btn.add(id); this.tapped.add(id); b.classList.add('on'); });
@@ -84,5 +97,5 @@ export class Input {
   get sneak() { return this.enabled && (this.down('c', 'shift', 'control') || this.btn.has('sneak')); }
   get meow() { return this.enabled && (this.hit('m') || this.tapped.has('meow')); }
 
-  endFrame() { this.pressed.clear(); this.tapped.clear(); this.look.x = this.look.y = 0; }
+  endFrame() { this.pressed.clear(); this.tapped.clear(); this.look.x = this.look.y = 0; this.pinch = 1; }
 }

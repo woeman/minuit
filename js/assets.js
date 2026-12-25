@@ -2,6 +2,7 @@
 // Without a browser (the checks in tools/) everything here quietly gives plain materials and no models.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { shrink } from './speed.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const HAS_DOM = typeof document !== 'undefined';
@@ -40,7 +41,7 @@ const track = p => { const q = p.catch(e => console.warn('Minuit: missing art', 
 export async function settle() { while (pending.length) { const p = pending; pending = []; await Promise.all(p); } }
 
 const imgLoader = HAS_DOM ? new THREE.ImageLoader() : null;
-// A shared, repeating picture from art/. On phones, big ones are halved.
+// A shared, repeating picture from art/. Phones get smaller ones: 1024 across, 512 for shine. Bumps stay sharp, because a cat sees walls from close by.
 export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = true } = {}) {
   if (!HAS_DOM) return null;
   const key = [path, srgb, repeat, turn].join('|');
@@ -53,10 +54,7 @@ export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = tru
   t.userData.keep = true;
   track(imgLoader.loadAsync(path).then(async img => {
     await img.decode?.();
-    if (quality.low && img.width > 1024) {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * img.height / img.width);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); img = c;
-    }
+    if (quality.low) img = shrink(img, /_r\./.test(path) ? 512 : 1024);
     t.image = img; t.needsUpdate = true;
   }));
   texs.set(key, t); return t;
@@ -127,6 +125,7 @@ export function wantModels(names) {
         o.castShadow = o.receiveShadow = true;
         for (const m of [o.material]) {
           m.userData.shared = true;
+          if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = .3; m.depthWrite = false; }   // real see-through glass makes three.js draw the whole room twice
           for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) { m[k].userData.keep = true; m[k].anisotropy = 4; }
         }
       });

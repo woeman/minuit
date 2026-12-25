@@ -21,7 +21,7 @@ export class Player {
 
   place(x, y, z, rotDeg = 0) {
     this.pos.set(x, y, z); this.yaw = rotDeg * Math.PI / 180; this.vy = 0; this.arc = null; this.speed = 0;
-    this.suspension.reset(); this.jumpAsk = 0;
+    this.suspension.reset(); this.jumpAsk = 0; this.cover = null;
     this.sync(0);
   }
 
@@ -48,7 +48,7 @@ export class Player {
       }
     } else if (!this.locked) {
       this.sneaking = !!ctrl.sneak;
-      const top = (this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
+      const top = (this.cover ? .42 : this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
       const want = mag * top;
       this.speed += (want - this.speed) * clamp(dt * 7, 0, 1);
       if (mag > .05) {
@@ -80,15 +80,16 @@ export class Player {
     }
     const moving = this.speed > .05 && !this.arc;
     this.idle = moving || this.arc || !this.grounded ? 0 : this.idle + dt;
-    this.hidden = !!world.hiddenAt(p.x, p.y, p.z) && (this.sneaking || this.speed < .15);
+    // cover: something he is wearing (mischief.js), which only fools anyone while it keeps still
+    this.hidden = this.cover ? this.speed < .06 : !!world.hiddenAt(p.x, p.y, p.z) && (this.sneaking || this.speed < .15);
     this.sync(dt, turn);
   }
 
   // Move sideways, stopping at anything solid. vel, if given, loses its speed in a blocked direction.
   slide(dx, dz, world, vel) {
     const p = this.pos;
-    if (!world.blocked(p.x + dx, p.z, p.y)) p.x += dx; else if (vel) vel.x = 0;
-    if (!world.blocked(p.x, p.z + dz, p.y)) p.z += dz; else if (vel) vel.z = 0;
+    if (!world.blocked(p.x + dx, p.z, p.y, undefined, undefined, p.x, p.z)) p.x += dx; else if (vel) vel.x = 0;
+    if (!world.blocked(p.x, p.z + dz, p.y, undefined, undefined, p.x, p.z)) p.z += dz; else if (vel) vel.z = 0;
   }
 
   // Jump to an exact point. If nothing is there to stand on, he ends up hanging by his front paws.
@@ -107,7 +108,7 @@ export class Player {
     c.root.position.copy(this.pos);
     c.root.rotation.y = this.yaw;
     if (!this.posed) {
-      if (this.sneaking) c.setPose('sneak', 8);
+      if (this.sneaking) c.setPose(this.stalking && this.speed < .05 ? 'hunt' : 'sneak', 8);   // see life/pigeons.js
       else if (this.idle > 22) c.setPose('loaf', 2);
       else if (this.idle > 7) c.setPose('sit', 3);
       else c.setPose('stand', 7);
@@ -127,7 +128,7 @@ export class CamRig {
     this.ray = new THREE.Raycaster();
     this.height = .22; this.airK = 0;
   }
-  snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, []); }
+  snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, [], {}, player.world); }
   update(dt, input, player, blockers, opts = {}) {
     if (this.fixed) { this.fixed(dt); return; }
     const c = input.camera();
@@ -149,9 +150,9 @@ export class CamRig {
     const k = clamp(dt * 9, 0, 1);
     this.target.x += (t.x - this.target.x) * k; this.target.z += (t.z - this.target.z) * k;
     this.target.y += (t.y - this.target.y) * clamp(dt * (9 - 3.5 * this.airK), 0, 1);
-    this.apply(dt, blockers, opts);
+    this.apply(dt, blockers, opts, player.world);
   }
-  apply(dt, blockers, opts = {}) {
+  apply(dt, blockers, opts = {}, world) {
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     let d = this.dist * (1 + .12 * this.airK);
     if (blockers && blockers.length) {
@@ -159,7 +160,14 @@ export class CamRig {
       const hit = this.ray.intersectObjects(blockers, false)[0];
       if (hit) d = Math.max(.12, hit.distance - .12);
     }
+    if (world) {
+      // stay this side of tall things (a fridge, a bookcase, the front of a building), and out of everything else
+      const at = k => new THREE.Vector3().copy(this.target).addScaledVector(dir, k), here = world.inside(this.target);
+      for (let k = .15; k < d; k += .06) { const b = world.inside(at(k), this.target.y + .5); if (b && b !== here) { d = Math.max(.12, k - .12); break; } }
+      for (let b; d > .15 && (b = world.inside(at(d))) && b !== here;) d = Math.max(.12, d - .06);
+    }
     const pos = this.target.clone().addScaledVector(dir, d);
+    if (d < .4) pos.y += (.4 - d) * 1.5;   // no room behind him: look down from above, not out of his fur
     if (opts.ceiling) pos.y = Math.min(pos.y, opts.ceiling - .15);
     pos.y = Math.max(pos.y, (opts.floor ?? 0) + .06);
     this.cam.position.copy(pos);

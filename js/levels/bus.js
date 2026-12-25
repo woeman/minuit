@@ -4,7 +4,7 @@ import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples } from './common.js';
 import { box, rbox, drawing } from '../props.js';
-import { put, sheet, turned } from '../shapes.js';
+import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 
@@ -67,7 +67,9 @@ export function build(game) {
   // the far bank: a quay wall, trees and more fronts; it slides more slowly the further it is
   const far = new THREE.Group(); far.userData.dynamic = true; g.add(far);
   put(metric(new THREE.BoxGeometry(1100, 5.6, 2)), stone, 0, -2.6, 133, far, false); flat(1100, 40, paving, 0, .2, 153, far);
-  for (let i = 0; i < 30; i++) { const f = kinds[(i * 3) % 5].clone(); f.position.set(-160 + i * 11, .2, 152); f.rotation.y = Math.PI; f.scale.setScalar(1.05); for (const m of [...f.children]) if (m.material?.color?.getHex() < 0x202020) m.removeFromParent(); /* no ironwork at this distance */ far.add(f); if (i % 2 || i % 3) { const t = planes[i % 4].clone(); t.position.set(-160 + i * 11, .2, 137 + (i % 3)); t.scale.setScalar(1.5); far.add(t); } }
+  const rows = [0, 1, 2, 3, 4, 5].map(() => { const r = new THREE.Group(); far.add(r); return r; });   // five fronts each, joined up below
+  for (let i = 0; i < 30; i++) { const f = kinds[(i * 3) % 5].clone(); f.userData.dynamic = false; f.position.set(-160 + i * 11, .2, 152); f.rotation.y = Math.PI; f.scale.setScalar(1.05); for (const m of [...f.children]) if (m.material?.color?.getHex() < 0x202020) m.removeFromParent(); /* no ironwork at this distance */ rows[i / 5 | 0].add(f); if (i % 2 || i % 3) { const t = planes[i % 4].clone(); t.position.set(-160 + i * 11, .2, 137 + (i % 3)); t.scale.setScalar(1.5); for (const m of [...t.children]) if (!m.castShadow && m.material.normalMap && !m.material.alphaTest) m.removeFromParent(); /* nor twigs */ far.add(t); } }
+  for (const r of [...rows, ...fronts]) fuse(r, true);
   far.traverse(o => { o.castShadow = false; });
   const tower = eiffel(); tower.position.set(170, 0, 420); tower.scale.setScalar(.72); tower.userData.dynamic = true; g.add(tower);
   // a stone bridge across the river
@@ -82,7 +84,7 @@ export function build(game) {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
-    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
+    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   let t = 0, speed = 9, braking = 0;
   level.update = (dt) => {
@@ -98,9 +100,10 @@ export function build(game) {
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
     for (const h of [mother, child, stander, driver, owner]) h.update(dt);
-    if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
+    // nothing to do on the bus but moan, so he can
+    if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };
-  const low = () => game.camShot([1.98, .25, -.34], [2.36, .16, .7]), river = new THREE.Vector3(10, 1, 20);
+  const low = () => game.camShot([1.7, .17, .42], [2.35, .16, .68]), river = new THREE.Vector3(10, 1, 20);
   const sitDown = () => { owner.root.visible = true; owner.seat = .49; owner.crouch = .5; owner.root.position.set(2.42, 0, .72); owner.yaw = owner.faceTo = Math.PI / 2; owner.first = true; };
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); game.say('aboard'); } },

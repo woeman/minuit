@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
-import { LINES, WHO, JUDGE, MOANS } from './lines.js';
+import { LINES, WHO, JUDGE, MOANS, JUDGE_AT, DRESSING } from './lines.js';
+import { CRIMES } from './mischief-lines.js';
 import { speak } from './human.js';
 import { spoken, words } from './voice.js';
 import * as home from './levels/home.js';
@@ -12,11 +13,18 @@ import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
 import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
+import * as metro from './levels/metro.js';
+import * as boulangerie from './levels/boulangerie.js';
+import * as gare from './levels/gare.js';
+import { ATTEMPTS, attempt } from './attempts.js';
 import { Look } from './look.js';
+import { wardrobe } from './wardrobe.js';
+import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
+import { everyoneHere, getReady, rest } from './speed.js';
+import { MAYBE } from './life/lines.js';
 
-const LEVELS = { home, lobby, street, bus: busRide, office };
-export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
+const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
 const FIRST_ATTEMPT = 47;   // he has been at this a while
 
@@ -36,10 +44,11 @@ export class Game {
     this.huhSaid = new Set();
     this.turns = new Map();   // whose turn it is among the ad libs for each line
     this.packs = new Map();   // shuffled moans still to come
+    this.plan = ATTEMPTS[0];   // which escape this is (attempts.js)
     this.attempt = FIRST_ATTEMPT;
     try { this.attempt = Math.max(FIRST_ATTEMPT, +localStorage.getItem('minuit-attempt') || 0); } catch { }
   }
-  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set() }; }
+  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set(), mischief: new Set() }; }
   // Every time he is brought home, that attempt is over.
   failed() { this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
 
@@ -56,26 +65,38 @@ export class Game {
   // ---------- levels ----------
   // Fetches a level's furniture and light, builds it, then runs then(). Without a renderer it all happens at once.
   async open(id, opts = {}, then) {
+    wardrobe.dress(id, opts.returned || opts.scene || opts.backdrop);   // Théo is somewhere in every level, in something new
     if (!this.look) { this.load(id, opts); then?.(); return; }
+    const my = this.opening = (this.opening || 0) + 1;   // if another level is asked for meanwhile, that one wins
     this.loading = true;
     wantModels(LEVELS[id].MODELS || []);
-    const [gi] = await Promise.all([this.look.light(id), settle()]);
+    const [gi] = await Promise.all([this.look.light(id), settle(), loadPerson('owner').catch(() => { })]);
+    if (my !== this.opening) return;
     this.load(id, opts);
-    await settle();
+    await settle(); if (!opts.backdrop) await everyoneHere(this.level);
+    if (my !== this.opening) return;
     this.cat.root.userData.fur = this.cat.root.userData.dynamic = true; this.level.hideFromProbes = [this.cat.root];
     this.look.dress(this.level, gi);
+    rest(this.level.scene);
+    const glass = this.level.reflector?.getRenderTarget(), draw = () => { this.look.frame(this.level, this.player, this.camera); this.look.render(this.level.scene, this.camera); };
+    await getReady(this.renderer, this.level.scene, this.camera, [this.look.post?.main || null, ...glass ? [glass] : []], this.low, draw);
+    if (my !== this.opening) return;
     this.loading = false;
     then?.();
-    const after = LEVELS[ORDER[ORDER.indexOf(id) + 1]];           // fetch the next part while this one is played
-    if (after) { wantModels(after.MODELS || []); this.look.light(ORDER[ORDER.indexOf(id) + 1]); }
+    const parts = this.plan.levels, next = parts[parts.indexOf(id) + 1];   // fetch the next part while this one is played
+    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
   }
   load(id, opts = {}) {
+    if (this.mode === 'mirror') this.ui.mirror(false);
+    this.fromTitle = false; this.ui.cut(false);
     this.cat.root.removeFromParent();
+    this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
     const L = LEVELS[id].build(this);
     this.level = L; this.levelId = id;
     L.scene.add(this.cat.root);
+    const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0;   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
     this.player.locked = false; this.player.posed = false; this.player.hang = 0;
     this.rig.fixed = null; this.rig.snap(this.player);
@@ -102,20 +123,24 @@ export class Game {
     });
   }
 
-  start(watch = false) {
+  start(watch = false, plan = this.plan.id) {
+    this.plan = attempt(plan);
     this.watch = watch; this.stats = this.freshStats();
     this.ui.watch(watch);
     this.input.enabled = !watch;
-    this.next('home', true);
+    this.next(this.plan.levels[0], true);
   }
 
   next(id, instant = false, opts = {}) {
     if (this.switching) return;
     this.switching = true;
+    const trip = this.trip = (this.trip || 0) + 1;
     this.ui.fade(1, instant ? 0 : .5, () => {
-      this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .6); });
+      if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .6); });
     });
   }
+  // Going back to the menu in the middle of a change of level.
+  cancelNext() { if (this.switching) { this.trip++; this.switching = false; this.ui.fade(0, .3); } }
 
   // ---------- talking ----------
   say(key, opts = {}) {
@@ -123,10 +148,13 @@ export class Game {
     if (!line || this.hush) return;
     if (opts.only && !opts.only()) return;
     if (opts.quiet && this.talking) return;
+    if (this.lineQ.some(l => l.of === line) || this.lineT > 0 && this.line?.of === line) return;   // he is already on about it
     if (line.called) this.stats.called.add(line.called);
-    this.lineQ.push(line);
+    const said = { ...line, of: line, at: this.time };
+    if (opts.now) { this.lineQ.unshift(said); if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine(); return; }
+    this.lineQ.push(said);
     // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
-    if (line.back && this.lineQ.length < 5) for (const en of this.retort(line.back, line.inOrder)) this.lineQ.push({ who: 'pepin', en });
+    if (line.back && !opts.plain && this.lineQ.length < 5) for (const en of this.retort(line.back, line.inOrder)) this.lineQ.push({ who: 'pepin', en, after: said });
     if (this.audio) for (const l of this.lineQ) this.audio.voice.fetch(l);
     if (this.lineT <= 0) this._nextLine();
   }
@@ -148,10 +176,17 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow();
-    const line = { who: 'pepin', en: this.deal(), moan: true };
+    this.meow(); this.level.life?.heard();
+    this.remark(this.level.mischief?.muffled() || this.deal());
+  }
+  remark(en) {
+    const line = { who: 'pepin', en, moan: true };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
-    if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine();
+    if (this.lineT <= 0 || this.speaker === 'pepin') {
+      const l = this.line;   // cut off before it could be read: he comes back to it
+      if (this.lineT > 0 && l && !l.moan && this.time - l.from < 1.2) this.lineQ.splice(1, 0, l);
+      this._nextLine();
+    }
   }
   // The next moan from the shuffled pack; the ones about this place come up more often while he is here.
   deal() {
@@ -167,8 +202,11 @@ export class Game {
     return this.lastMoan = from(MOANS[this.levelId] && Math.random() < .25 ? this.levelId : 'any');
   }
   _nextLine() {
-    const l = this.lineQ.shift();
+    // whatever has waited too long is no longer worth saying: the bus has come, the postman has gone
+    if (this.mode === 'play') for (let l; (l = this.lineQ[0]) && l.at != null && l.from == null && this.time - l.at > (l.fr ? 8 : 12);) this.lineQ = this.lineQ.filter(x => x !== l && x.after !== l);
+    const l = this.line = this.lineQ.shift();
     this.speaker = l ? l.who : null;
+    if (l) l.from = this.time;
     if (!l) { this.ui.say(null); this.audio?.voice.hush(); return; }
     // people: French, with an English subtitle. Pépin: his own words, as they come.
     const cat = l.who === 'pepin', text = words(l);
@@ -186,7 +224,7 @@ export class Game {
   sound(n) { this.audio?.play(n); }
   meow(quiet) {
     this.sound('meow');
-    if (!quiet && !this.player.posed && this.mode === 'play') { this.player.posed = true; this.cat.setPose('meow', 9); setTimeout(() => { if (this.cat.poseName === 'meow') this.player.posed = false; }, 700); }
+    if (!quiet && !this.player.posed && this.mode === 'play') { this.player.posed = this.posing = true; this.cat.setPose('meow', 9); setTimeout(() => { if (this.cat.poseName === 'meow') this.player.posed = false; }, 700); }
   }
 
   // ---------- cutscenes and camera shots ----------
@@ -200,10 +238,10 @@ export class Game {
     if (!this.cut) return;
     this.cut.ended = true;
     this.mode = 'play'; this.rig.fixed = null; this.rig.snap(this.player);
-    this.input.enabled = !this.watch; this.ui.cut(false);
+    this.input.enabled = !this.watch; this.input.endFrame(); this.ui.cut(false);   // the key that skipped it isn't also a jump
   }
   skipCut() {
-    if (!this.cut) return;
+    if (!this.cut || this.loading || this.switching) return;
     // run the rest of the steps at once, without anyone saying their piece
     this.hush = true; this.lineQ = []; this.lineT = 0; this._nextLine();
     while (this.cut && this.cut.i < this.cut.steps.length) { const s = this.cut.steps[this.cut.i++]; s.fn(); }
@@ -217,7 +255,7 @@ export class Game {
   }
   anim(fn) { this.anims.push(fn); }
   posePlay(name, secs) {
-    const P = this.player; P.posed = true; this.cat.setPose(name, 5);
+    const P = this.player; P.posed = this.posing = true; this.cat.setPose(name, 5);
     this.stats.things.add(name);
     clearTimeout(this._pt); this._pt = setTimeout(() => { if (this.mode !== 'mirror') P.posed = false; }, secs * 1000);
   }
@@ -232,10 +270,10 @@ export class Game {
     this.mirror = { orbit: .28, h: .44, d: .95, pose: 0, view: 'reflet' };
     const mz = L.mirrorSpot.z - .55;
     this.rig.fixed = (dt) => {
-      const m = this.mirror, c = this.input.camera(), S = L.mirrorSpot;
-      m.orbit = Math.max(-.6, Math.min(.6, m.orbit - c.yaw * dt * .8));
-      m.h = Math.max(.18, Math.min(1.1, m.h + c.pitch * dt * .6));
-      m.d = Math.max(.6, Math.min(1.6, m.d + c.zoom * dt));
+      const m = this.mirror, c = this.input.camera(), drag = this.input.look, S = L.mirrorSpot;
+      m.orbit = Math.max(-.6, Math.min(.6, m.orbit - c.yaw * dt * .8 + drag.x * .004));
+      m.h = Math.max(.18, Math.min(1.1, m.h + c.pitch * dt * .6 + drag.y * .003));
+      m.d = Math.max(.6, Math.min(1.6, (m.d + c.zoom * dt) / (this.input.pinch || 1)));
       if (m.view === 'face') {
         // Pépin turned round to face the room; the camera looks straight at him
         this.camera.position.set(S.x + Math.sin(m.orbit) * m.d, m.h * .75, S.z + Math.cos(m.orbit) * m.d);
@@ -265,9 +303,20 @@ export class Game {
     this.ui.mirrorView?.(this.mirror.view);
   }
   setLook(part, value) { this.cat.setLook({ [part]: value }); this.saveLook(); }
+  // Put on a hat or a scarf (an id from outfits.js, or null to take it off), and hear about it.
+  wear(slot, id) { this.setLook(slot, id); const said = DRESSING[id ? id.split(':')[0] : slot]; if (said) this.remark(this.retort(said, true)[0]); }
+  // A photo of what the mirror shows now: through the same camera, but without the panel in the way.
+  mirrorPhoto() {
+    if (this.mode !== 'mirror') return null;
+    const cam = this.camera.clone(); cam.clearViewOffset(); cam.aspect = 4 / 3; cam.fov = this.mirror.view === 'face' ? 32 : 50; cam.updateProjectionMatrix();
+    const r = this.renderer, e = r?.toneMappingExposure; if (r) r.toneMappingExposure *= 1.35;   // he is black, and the hall is dim
+    const photo = this.snapshot(cam, 800, 600); if (r) r.toneMappingExposure = e;
+    this.sound('shutter');
+    return photo && { photo, pose: MIRROR_POSES[this.mirror.pose][0] };
+  }
   exitMirror() {
     if (this.mode !== 'mirror') return;
-    this.mode = 'play'; this.player.posed = false; this.player.locked = false;
+    this.mode = 'play'; this.player.posed = false; this.player.locked = false; this.input.enabled = !this.watch;
     this.rig.fixed = null; this.rig.snap(this.player); this.ui.mirror(false);
   }
 
@@ -282,7 +331,7 @@ export class Game {
       else h.meter = Math.max(0, h.meter - dt * .4);
       if (h.meter > .42) {
         h.lookAt = P.pos.clone();
-        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (h.look.name === 'Mme Lefèvre') this.say('huh'); }
+        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (MAYBE[h.id]) this.say(MAYBE[h.id], { quiet: true }); }
       } else if (h.meter < .1 && h.lookAt && !h.keepLook) h.lookAt = null;
       if (h.meter > worst) { worst = h.meter; who = h; }
     }
@@ -291,11 +340,12 @@ export class Game {
   }
 
   caught(h) {
-    if (this.mode === 'caught') return;
+    if (this.mode === 'caught' || this.switching) return;
     this.mode = 'caught'; this.stats.caught++;
+    this.level.mischief?.unmask();   // no box in the photo
     this.input.enabled = false;
     h.lookAt = this.player.pos.clone();
-    const own = h.id === 'owner', line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
+    const own = h.id === 'owner', line = LINES[h.caughtLine || CAUGHT_LINE[h.look.name] || 'caughtC'];
     if (line.called) this.stats.called.add(line.called);
     // Théo picks him up and takes a photo of the two of them; anyone else takes one
     // of the moment, from just behind them
@@ -374,9 +424,10 @@ export class Game {
     const cam = this.camera.clone();
     const photo = this.snapshot(cam, 800, 600);
     this.sound('win');
-    this.mode = 'end'; this.input.enabled = true;
+    this.mode = 'end'; this.input.enabled = true; this.ui.cut(false);
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
-    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
+    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
+      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0 });
     this.failed();
   }
 
@@ -414,7 +465,8 @@ export class Game {
         if (I.hit('arrowleft', 'a', 'q')) this.setMirrorPose(this.mirror.pose - 1);
         if (I.meow) this.setMirrorPose(MIRROR_POSES.findIndex(p => p[0] === 'meow'));
         if (I.hit('v')) this.setMirrorView();
-        if (I.hit('escape', 'e')) this.exitMirror();
+        if (I.hit('p')) this.ui.mirrorShoot?.();
+        if (I.hit('escape', 'e')) { if (this.fromTitle && this.ui.leaveMirror) { this.ui.leaveMirror(); return; } this.exitMirror(); }
       } else {
         this.mirror.auto = (this.mirror.auto || 0) + dt;
         if (this.mirror.auto > 1.35) { this.mirror.auto = 0; this.setMirrorPose(this.mirror.pose + 1); }
@@ -423,11 +475,13 @@ export class Game {
     }
     if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.moan();
     this.wince(dt);
+    // he gets up when he is asked to move
+    if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.world)) { this.posing = false; this.player.posed = false; }
 
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     this._inArms();
     L.update?.(dt);
-    if (this.mode === 'play' && !L.cinematic) this.stealth(dt);
+    if (this.mode === 'play' && !L.cinematic && !this.switching) this.stealth(dt);
 
     // things to do nearby
     let near = null;
@@ -435,10 +489,10 @@ export class Game {
       const P = this.player.pos;
       let best = 1e9;
       for (const s of L.spots || []) {
-        if (s.once && s.used) continue;
+        if (s.once && s.used || s.when && !s.when()) continue;
         if (s.floorOnly && P.y > .05) continue;
-        if (Math.abs(s.pos.y - P.y) > .3) continue;
-        const d = Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
+        if (!s.here && Math.abs(s.pos.y - P.y) > .3) continue;
+        const d = s.here ? 8 : Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
         if (d < s.r && d < best) { best = d; near = s; }
       }
       if (near && ctrl.act) { near.used = true; if (!near.judge) this.stats.things.add(near.label); near.fn(); near = null; }

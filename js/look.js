@@ -5,7 +5,10 @@
 //  - Contact shadows: Pépin and the people darken what they stand on or lean against.
 //  - The camera: soft bloom, film response, a little vignette and grain.
 import * as THREE from 'three';
-import { Bucket } from './shapes.js';
+import { Bucket, kin, tint } from './shapes.js';
+import { keepStillShadows, lightShadowLookups } from './shadows.js';
+import { trim } from './speed.js';
+import { WET, WET_PARS } from './life/wet.js';
 
 const V3 = THREE.Vector3;
 export const beamView = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) }, nf: { value: new THREE.Vector2(.1, 100) } }; // for the sunbeams in levels/common.js
@@ -14,6 +17,9 @@ export const beamView = { depth: { value: null }, res: { value: new THREE.Vector
 const PARS = /* glsl */`
 #ifdef MINUIT
   uniform sampler3D giA, giB; uniform vec3 giMin, giSize; uniform float giMax, giOff;
+  #ifdef MINUIT_WET
+    uniform vec3 wDim;
+  #endif
   uniform vec4 giOcc[ 10 ]; uniform vec3 pbPos, pbMin, pbMax; uniform float pbE;
   vec3 mWorldPos() { return cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz; }
   vec3 mIrradiance( vec3 p, vec3 n, vec3 gn ) {
@@ -25,10 +31,14 @@ const PARS = /* glsl */`
     #ifndef MINUIT_MOVER
       float o = 1.;
       for ( int i = 0; i < 10; i ++ ) {
-        vec3 v = giOcc[ i ].xyz - p; float l = dot( v, v ), s = giOcc[ i ].w;
-        if ( s > 0. && l < 4. ) { l = max( l, s * s ); o *= 1. - .92 * max( 0., dot( gn, v ) / sqrt( l ) ) * s * s / l; }
+        float s = giOcc[ i ].w; if ( s <= 0. ) break; // the rest are empty
+        vec3 v = giOcc[ i ].xyz - p; float l = dot( v, v );
+        if ( l < 4. ) { l = max( l, s * s ); o *= 1. - .92 * max( 0., dot( gn, v ) / sqrt( l ) ) * s * s / l; }
       }
       E *= o;
+    #endif
+    #ifdef MINUIT_WET
+      E *= wDim;   // clouds
     #endif
     return E;
   }
@@ -66,7 +76,16 @@ C.envmap_physical_pars_fragment = PARS + C.envmap_physical_pars_fragment.replace
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
   vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color * vec3( .94, 1., 1.13 ) ); /* a camera balances its whites */ color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.22 ), 0. ); return min( pow( color, vec3( 1.12 ) ) * 1.07, 1. ); }`);
 
-const giU = {
+// Rain (see life/weather.js): how wet the ground is, and a picture from above that says what is under cover.
+export const wetness = { wWet: { value: 0 }, wRain: { value: 0 }, wTime: { value: 0 }, wDim: { value: new V3(1, 1, 1) }, wTop: { value: null }, wArea: { value: new THREE.Vector4(0, 0, 1, 1) }, wSpan: { value: new THREE.Vector2(26, 28) } };
+C.lights_fragment_maps = C.lights_fragment_maps.replace('radiance *= mS;', `radiance *= mS;
+    #ifdef MINUIT_WET
+      radiance *= wDim;
+    #endif`);
+C.envmap_physical_pars_fragment += WET_PARS;
+C.lights_physical_fragment = WET + C.lights_physical_fragment;
+
+export const giU = {
   giA: { value: null }, giB: { value: null }, giMin: { value: new V3() }, giSize: { value: new V3(1, 1, 1) },
   giMax: { value: 1 }, giOff: { value: .1 }, giOcc: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) },
 };
@@ -78,8 +97,8 @@ function join(mat, probe, mover) {
   if (mat.userData.joined) return;
   mat.userData.joined = true;
   const before = mat.onBeforeCompile;
-  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = '';
-  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u); };
+  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = ''; if (join.wet) mat.defines.MINUIT_WET = '';
+  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u, wetness); };
   mat.shadowSide = THREE.DoubleSide; // no slits of sun where walls meet
   mat.needsUpdate = true;
 }
@@ -90,6 +109,7 @@ export class Look {
   constructor(renderer, low) {
     this.r = renderer; this.low = low; this.pmrem = new THREE.PMREMGenerator(renderer); this.gi = new Map(); this.made = [];
     this.post = low ? null : new Post(renderer);
+    if (low) lightShadowLookups(); keepStillShadows(renderer);
   }
 
   async light(id) { // the level's bounced light, from its file
@@ -118,14 +138,14 @@ export class Look {
     const [w, h, d] = gi.dim, a = gi.A.image.data, b = gi.B.image.data, m = [p.x, p.y, p.z].map((v, i) => Math.max(0, Math.min(gi.dim[i] - 1.001, (v - gi.min[i]) / gi.cell - .5)));
     const i = m.map(Math.floor), f = m.map((v, k) => v - i[k]), c = [0, 0, 0]; let dy = 0, dl = 0, dx = 0, dz = 0;
     for (let k = 0; k < 8; k++) { const t = [k & 1, k >> 1 & 1, k >> 2], q = t.reduce((s, v, j) => s * (v ? f[j] : 1 - f[j]), 1), o = (i[0] + t[0] + w * (i[1] + t[1] + h * (i[2] + t[2]))) * 4; for (let j = 0; j < 3; j++) c[j] += q * a[o + j] / 255; dx += q * (b[o] / 127.5 - 1); dy += q * (b[o + 1] / 127.5 - 1); dz += q * (b[o + 2] / 127.5 - 1); }
-    dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e);
-    return out.setRGB(c[0] ** 2 * gi.max * s, c[1] ** 2 * gi.max * s, c[2] ** 2 * gi.max * s, THREE.LinearSRGBColorSpace);
+    dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = (k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e));
+    const D = wetness.wDim.value; return out.setRGB(c[0] ** 2 * gi.max * s * D.x, c[1] ** 2 * gi.max * s * D.y, c[2] ** 2 * gi.max * s * D.z, THREE.LinearSRGBColorSpace);
   }
 
   // Called once when a level has been built and its art has arrived.
   dress(level, gi) {
     const { scene } = level, L = level.light || {};
-    for (const o of this.made) o.dispose(); this.made = [];
+    for (const o of this.made) o.dispose(); this.made = []; join.wet = !!level.weather;
     scene.updateMatrixWorld(true);
     const probes = (L.probes || [{ pos: [0, 1.5, 0] }]).map(p => ({ pos: new V3(...p.pos), min: new V3(...(p.min || [0, 0, 0])), max: new V3(...(p.max || [0, 0, 0])), e: 1, map: null }));
     const nearest = c => probes.reduce((a, p) => {
@@ -144,9 +164,9 @@ export class Look {
       box.setFromObject(o).getCenter(c); const pi = probes.indexOf(nearest(c));
       const groups = Array.isArray(o.material) ? o.geometry.groups : [{ start: 0, count: Infinity, materialIndex: 0 }];
       for (const g of groups) {
-        const m = ms[g.materialIndex], key = [m.uuid, pi, o.castShadow, o.receiveShadow].join();
-        if (!buckets.has(key)) buckets.set(key, { b: new Bucket(), m, pi, o });
-        buckets.get(key).b.add(o.geometry, o.matrixWorld, g.start, g.count);
+        const m = ms[g.materialIndex], key = [kin(m) || m.uuid, pi, o.castShadow, o.receiveShadow].join();
+        if (!buckets.has(key)) buckets.set(key, { b: new Bucket(), m, pi, o, tints: [] });
+        const q = buckets.get(key), from = q.b.c; q.b.add(o.geometry, o.matrixWorld, g.start, g.count); q.tints.push([m, q.b.c - from]);
       }
       gone.push(o);
     });
@@ -155,10 +175,12 @@ export class Look {
     for (const o of level.blockers || []) if (o.userData.wasAt) { o.isMesh = true; o.matrixWorldAutoUpdate = false; o.matrixWorld.copy(o.userData.wasAt); }
     const variants = new Map();
     const forProbe = (m, pi) => { const k = m.uuid + pi; if (!variants.has(k)) { const first = ![...variants.keys()].some(q => q.startsWith(m.uuid)); const v = first && !m.userData.shared ? m : m.clone(); if (v !== m) { v.userData = { ...m.userData, look: undefined, joined: false }; v.defines = { ...m.defines }; delete v.defines.MINUIT; v.onBeforeCompile = m.userData.raw || m.onBeforeCompile; this.made.push(v); } variants.set(k, v); } return variants.get(k); };
-    const world = new THREE.Group(); world.name = 'joined'; scene.add(world);
+    const world = new THREE.Group(); world.name = 'joined'; scene.add(world); scene.userData.still = world;   // see shadows.js
     const users = [];  // [material, probe index]
-    for (const { b, m, pi, o } of buckets.values()) {
-      const g = b.geometry(), v = forProbe(m, pi), mesh = new THREE.Mesh(g, v);
+    for (const q of buckets.values()) {
+      const { b, pi, o } = q, g = b.geometry(); let m = q.m;
+      if (kin(m)) m = tint(g, m, q.tints);         // even when there is only one tint, so that they share shaders
+      const v = forProbe(m, pi), mesh = new THREE.Mesh(g, v);
       mesh.castShadow = o.castShadow; mesh.receiveShadow = o.receiveShadow; mesh.matrixAutoUpdate = false; world.add(mesh); users.push([v, pi]);
     }
     scene.traverse(o => {
@@ -198,6 +220,7 @@ export class Look {
     const near = (level.people || level.humans || []).filter(h => h.root.visible).map(h => [h.root.position.distanceToSquared(cam.position), h]).sort((a, b) => a[0] - b[0]).slice(0, 4);
     for (const [, h] of near) { const q = h.root.position; put(q.x, q.y + .14, q.z, .13); put(q.x, q.y + .95 - (h.crouch || 0) * .4, q.z, .24); }
     while (k < 10) o[k++].w = 0;
+    trim(this.people || [], cam.position);
     // people arrive a moment after their level; they join its light when they do
     for (const h of this.people || []) if (this.g && h.model && h.litBy !== level) { h.litBy = level; const p = this.nearest(h.root.position); h.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) join(m, p, true); }); }
     // Pépin's fur takes the same bounced light through the sky light
