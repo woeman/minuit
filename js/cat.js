@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { PepinModel } from './pepin-model.js';
 import { STANCES } from './stances.js';
 import { Paws, Tail, Habits, wash } from './cat-moves.js';
+import { TANTRUM_POSES, tantrum, fume, STOMP } from './tantrums.js';
 
+const AFLAT = [-.5, .3, -1];     // his ears when he is angry: out sideways and back, but still showing above the fur
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -114,6 +116,7 @@ export const POSES = {
 
 // The four stances, stood up ('creepy') and sat down ('creepySit').
 for (const k in STANCES) { POSES[k] = P(STANCES[k].stand); POSES[k + 'Sit'] = P(STANCES[k].sit); }
+for (const k in TANTRUM_POSES) POSES[k] = P(TANTRUM_POSES[k]);   // losing his temper
 
 // The poses shown in the mirror, with his names for them.
 export const MIRROR_POSES = [
@@ -174,6 +177,7 @@ export class Cat {
     this.poseRate = 6; this.poseTime = 0; this.vel = {};
     this.paws = new Paws(); this.tail = new Tail(10); this.habits = new Habits();
     this.blade = {};
+    this.fury = 0; this.anger = 0; this.song = null;         // how cross he should look, how cross he looks, and the noise he is making
     this.at = new THREE.Vector3(); this.placed = false;     // where he was last frame
     this._build();
     this.model = new Model(this);
@@ -200,6 +204,8 @@ export class Cat {
   }
   // Something at this point in the world has caught his attention, for so many seconds.
   notice(point, secs) { this.habits.notice(point, secs); }
+  // He is making a noise: his mouth opens this wide (0 to 1) for so many seconds.
+  mouth(open, secs) { this.song = { open, secs, t: 0 }; }
   get gait() { return this.paws.gait; }
 
   // motion: { speed (m/s), crouch, hang, turn, jump, pitch, give }
@@ -228,7 +234,10 @@ export class Cat {
       tgt = clonePose(tgt); const beat = Math.sin(this.poseTime * 6.5) * smooth(clamp(Math.sin(this.poseTime * 1.1) * 3 + 1, 0, 1)), high = STANCES.prancy.tap;
       tgt.fl[1] += Math.max(0, beat) * high; tgt.fr[1] += Math.max(0, -beat) * high; tgt.fl[2] += Math.max(0, beat) * .012; tgt.fr[2] += Math.max(0, -beat) * .012;
     }
-    const style = own && !motion.crouch ? STANCES[motion.stance]?.walk : null;
+    else if (this.poseName in TANTRUM_POSES) { tgt = clonePose(tgt); tantrum(this.poseName, tgt, this.poseTime); }
+    const angry = this.anger = dt ? lerp(this.anger, this.fury, clamp(dt * 3.5, 0, 1)) : this.anger;
+    if (angry > .62) this.stomping = true; else if (angry < .45) this.stomping = false;
+    const style = own && !motion.crouch ? STANCES[motion.stance]?.walk || (this.stomping ? STOMP : null) : null;
     if (motion.jump) {
       // the jump sets every joint itself; only his tail follows late, like the rope it is
       const { tailUp, tailCurl, tailWrap } = p, k = clamp(dt * 11, 0, 1);
@@ -238,6 +247,7 @@ export class Cat {
     } else if (!dt || this.poseRate >= 20 || this.poseName === 'mischief') { lerpPose(p, tgt, dt ? clamp(dt * this.poseRate, 0, 1) : 1); this.vel = {}; }
     else easePose(p, tgt, this.vel, this.poseRate, dt);
     const settled = p; if (motion.give) p = motion.give.apply(p, motion.pitch);
+    if (angry > .01 && own) p = fume(p, angry);
 
     // Paws: planted on the floor, or picked up and moved.
     const walk = sp > .035 && move.speed > .02 && own && !this.target.roll;
@@ -299,7 +309,7 @@ export class Cat {
     const head = this.head;
     const lickBob = p.lick && this.poseName !== 'groom' ? Math.sin(t * 10) * .006 * p.lick : 0;
     // on the move his neck goes forward and his head stays level, whatever the rest of him is doing
-    const go = going * low * (style ? .3 : 1), nod = (H0.sink * .012 + H0.sleepy * .01) * live;
+    const go = going * low * (style && !style.low ? .3 : 1), nod = (H0.sink * .012 + H0.sleepy * .01) * live;
     const look = clamp(p.headYaw + (H0.yaw + clamp(this.turn * .11, -.55, .55)) * live, -1.25, 1.25);
     head.position.set(wig * .3 + bend * 1.5 + shift * .3 + Math.sin(look) * .012 * live, p.headY + bob * .2 + breathe * .6 + lickBob - go * lerp(.02, .012, trot) - nod, p.headZ + go * lerp(.012, .022, trot));
     head.rotation.set(p.headP + lickBob * 6 + H0.pitch * live + go * .05 + nod * 6, look + (motion.look || 0), p.headRoll - bend * 2.5 + H0.roll * live, 'YXZ');
@@ -309,14 +319,15 @@ export class Cat {
     // ears and eyes
     this.ears.forEach((e, i) => {
       const w = H0.ear[i], back = p.ears + (H0.sink * .25 - w.turn * .55) * live, snap = w.snap * live;
-      e.g.rotation.set(-.15 - back * .9 + snap * .12, e.s * (.28 + back * .5 - w.turn * .35 * live), e.s * (-.42 - p.ears * .6 - snap * .3));
+      e.g.rotation.set(lerp(-.15 - back * .9, AFLAT[0], this.anger) + snap * .12, e.s * (lerp(.28 + back * .5, AFLAT[1], this.anger) - w.turn * .35 * live), e.s * (lerp(-.42 - p.ears * .6, AFLAT[2], this.anger) - snap * .3));
     });
-    this.jaw.rotation.x = p.jaw * .42 + (p.lick ? Math.max(0, Math.sin(t * 10)) * .18 : 0);
+    const S0 = this.song; let sung = 0; if (S0) { S0.t += dt; if (S0.t < S0.secs) sung = S0.open * Math.sin(Math.PI * (S0.t / S0.secs) ** .6); else this.song = null; }
+    this.jaw.rotation.x = Math.max(p.jaw, sung) * .42 + (p.lick ? Math.max(0, Math.sin(t * 10)) * .18 : 0);
 
     // Tail: a free curve blended with one wrapped round the paws.
     const n = 10, len = .29, base = rump.clone().add(V(0, .01, .005));
     const cross = clamp((p.grump - .55) / .4, 0, 1) * (p.eyes < .1 ? 0 : 1);
-    const T = this.tail; T.update(dt, { side: p.tailSide, sway: p.sway, cross: cross * live, walk: going, swing: Math.sin(ph), turn: this.turn });
+    const T = this.tail; T.update(dt, { side: p.tailSide, sway: p.sway, cross: cross * live, rage: this.anger * live, walk: going, swing: Math.sin(ph), turn: this.turn });
     const free = [base.clone()], wrap = [base.clone()];
     let pitch = p.tailUp + clamp(-this.push * .03, -.12, .12) * live;
     const dir = new THREE.Vector3(), cur = base.clone();

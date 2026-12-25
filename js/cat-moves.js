@@ -108,13 +108,13 @@ export class Paws {
 // It is moved from the root, and every joint follows the one before it a moment later. When he is annoyed it lashes;
 // when he is only thinking about being annoyed, the end of it twitches.
 export class Tail {
-  constructor(n) { this.a = new Float32Array(n); this.t = Math.random() * 9; this.lash = 0; this.wantLash = 0; this.next = between(.5, 2); this.flick = 9; this.nextFlick = between(1, 4); this.side = 1; }
-  update(dt, { side, sway, cross, walk, swing, turn }) {
-    this.t += dt;
-    if ((this.next -= dt) < 0) { this.wantLash = this.wantLash ? 0 : 1; this.next = this.wantLash ? between(1.2, 3) : between(.8, 3.5) * (1.6 - cross); }
-    this.lash += (this.wantLash * cross - this.lash) * ease(5, dt);
+  constructor(n) { this.a = new Float32Array(n); this.t = Math.random() * 9; this.lash = 0; this.beat = 0; this.wantLash = 0; this.next = between(.5, 2); this.flick = 9; this.nextFlick = between(1, 4); this.side = 1; }
+  update(dt, { side, sway, cross, rage = 0, walk, swing, turn }) {
+    this.t += dt; this.beat += dt * (6.6 + 2.6 * rage);
+    if ((this.next -= dt) < 0) { this.wantLash = this.wantLash ? 0 : 1; this.next = this.wantLash ? between(1.2, 3) : between(.8, 3.5) * (1.6 - cross) * (1 - .7 * rage); }
+    this.lash += (this.wantLash * cross * (1 + .7 * rage) - this.lash) * ease(5, dt);
     this.flick += dt; if ((this.nextFlick -= dt) < 0) { this.flick = 0; this.side = -this.side; this.nextFlick = between(1.2, 6) * (1.4 - cross); }
-    const t = this.t, w = Math.sin(t * 6.6);
+    const t = this.t, w = Math.sin(this.beat);
     const root = side + (Math.sin(t * 1.15) + Math.sin(t * .47 + 2)) * .6 * sway + this.lash * .5 * w * (1 - .35 * w * w) + walk * .07 * swing - clamp(turn * .09, -.5, .5);
     const a = this.a, k = ease(20, dt); a[0] += (root - a[0]) * ease(30, dt);
     if (!dt) a.fill(side);
