@@ -31,8 +31,8 @@ export const HOURS = {
   },
   street: {
     time: [0, 0], dir: [-9, 8.2, -4.2], color: '#8fb0ff', power: .62, warm: '#9db8ff',
-    sky: { top: '#050a1e', low: '#22315a', glow: '#c87a45', gk: .13, k: 1, cloud: .6, stars: 1, disc: '#fff1d6', dk: 6, size: .032, moon: true },
-    hemi: '#5a6a96', ground: '#3a342e', fog: ['#1c2947', .7, 8, 170], exposure: .80, adapt: .22, panes: [2, 5, 7], win: 1.7, lamps: true, shop: 1.1, wet: .92,
+    sky: { top: '#050a1e', low: '#22315a', glow: '#c87a45', gk: .13, k: 1.5, cloud: .6, stars: 1, disc: '#fff1d6', dk: 6, size: .032, moon: true },
+    hemi: '#5a6a96', ground: '#3a342e', fog: ['#1c2947', .7, 8, 170], exposure: .9, adapt: .22, panes: [2, 5, 7], win: 1.7, lamps: true, shop: 1.1, wet: .92,
     mist: { dens: .011, base: .0022, fall: 3.2, amb: ['#22335e', .5], beam: .45 }, coat: [2.2, .6, 2.6], birds: 0,
   },
   bus: {
@@ -43,7 +43,7 @@ export const HOURS = {
   },
   office: {
     time: [1, 38], dir: [-14, 13, -8], color: '#8aa8ff', power: .5, warm: '#ffc48a',
-    sky: { top: '#040717', low: '#1c2850', glow: '#b86c40', gk: .12, k: 1, cloud: .7, stars: 1, disc: '#fff1d6', dk: 5, size: .03, moon: true },
+    sky: { top: '#040717', low: '#1c2850', glow: '#b86c40', gk: .12, k: 1.5, cloud: .7, stars: 1, disc: '#fff1d6', dk: 5, size: .03, moon: true },
     hemi: '#5a6a96', ground: '#3a342e', fog: ['#17223e', .7, 8, 200], exposure: .84, adapt: .22, panes: [5], win: 1.6, lamps: true, shop: 1.3, wet: .7,
     mist: { dens: .012, base: .0024, fall: 3, amb: ['#1e2c54', .5], beam: .4 }, coat: [2.3, 1, 2.4], birds: 0,
   },
@@ -58,7 +58,7 @@ export const HOURS = {
     time: [6, 17], dir: [-3.0, 3.6, -10], color: '#ffb274', power: 34, warm: '#ffc890', fill: .3,
     sky: { top: '#4d78b4', low: '#d9a69a', glow: '#ff9a58', gk: .7, k: .7, cloud: .5, stars: 0, disc: '#ffc47a', dk: 60, size: .028 },
     hemi: '#b9b6c4', ground: '#8a7058', fog: ['#dba58a', .65, 26, 190], exposure: .80, adapt: .25, panes: [5], win: .6, lamps: true, shop: 1,
-    mist: { dens: .009, base: .003, fall: 16, amb: ['#8d7a80', .15], beam: 2.6 }, coat: [1.6, 1.1, 1.1], birds: 1.2,
+    mist: { dens: .0065, base: .0022, fall: 16, amb: ['#8d7a80', .15], beam: 2.6 }, coat: [1.6, 1.1, 1.1], birds: 1.2,
   },
 };
 
@@ -112,7 +112,7 @@ export function nightSky(scene, H, low) {
 }
 
 // ---------- lamps and what they light ----------
-export const LAMP = { color: [1, .58, .25], power: 46, y: 3.59, dir: [0, -1, 0], edge: -.2 };   // most of a lantern's light goes down
+export const LAMP = { color: [1, .67, .38], power: 46, y: 3.59, dir: [0, -1, 0], edge: -.2 };   // most of a lantern's light goes down
 // Called once a level has been built: finds its street lamps, adds them to the light that gets baked, and hangs a soft glow round everything bright.
 export function lampsOn(level, low) {
   const H = level.hour, L = level.light; if (!H || H.day || !L) return; const { scene } = level, at = new V3();
