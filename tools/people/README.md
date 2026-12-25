@@ -19,6 +19,8 @@ Théo has two files of his own. `theo.py` makes his head (`owner.glb`, with the 
 
 then pack them with the same command as above. A new look is an entry in `LOOKS` in `theo.py` and one in `js/wardrobe.js`.
 
+The mimes have a file too: `python3 tools/people/mime.py /tmp/people` paints the faces and stripes and makes the hat, braces and gloves (`mime.glb`, `mimette.glb`).
+
 `MORPH` in `build.py` lists the shapes a face can make. After adding one, build everybody again; after adding a line, give it a face and moves in
 `js/acting.js` (`node tools/acting-check.mjs` says which are missing; until then its punctuation decides).
 

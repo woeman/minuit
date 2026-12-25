@@ -1,11 +1,12 @@
 // The ride itself: what there is to do on the 38 while Théo sits on top of you.
-// Five bits of mischief, each of which Théo gets the blame for, and four people who might look round.
+// Five bits of mischief, each of which Théo gets the blame for, and people who might look round.
 //
-//   const ride = new Ride(game, level, { owner, mother, child, stander, seat });   // seat: the group Théo sits on
+//   const ride = new Ride(game, level, { owner, mother, child, stander, student, seat });   // stander: the mime. seat: the group Théo sits on
 //   ride.begin();       the player takes over; when the ride is done it calls level.arrive(ride)
 //   ride.update(dt);    every frame
 //   ride.pull           how hard the bus is speeding up or (below 0) slowing down, in m/s²
 //
+// Only the mime by the pole minds a cat; the others look, and shrug, but Lucas tells on him and Théo gives him away.
 // Nobody watches all the time. Each person has something to look at (a phone, the river) and looks up now and then:
 // head first, eyes half a second later, so there is always a moment to get under a seat. A seat hides him from everyone.
 import * as THREE from 'three';
@@ -86,12 +87,12 @@ function laces() {
 }
 
 export class Ride {
-  constructor(game, level, { owner, mother, child, stander, seat }) {
+  constructor(game, level, { owner, mother, child, stander, student, seat }) {
     Object.assign(this, { game, level, owner, mother, child, stander });
     this.on = false; this.over = false; this.t = 0; this.pull = 0; this.v = CRUISE; this.done = new Set(); this.rings = 0; this.tugs = 0; this.todo = [];
     const { world, scene } = level, add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; };
     level.spots = level.spots || [];
-    for (const h of [owner, mother]) sitter(world, h); sitter(world, child, .12);
+    for (const h of [owner, mother, student]) sitter(world, h); sitter(world, child, .12);
     { const p = stander.root.position; world.add([p.x - .13, 0, p.z - .13], [p.x + .13, 2.4, p.z + .13], 'glass'); }
 
     const crimes = this.crimes = new Mischief(game, level);
@@ -115,10 +116,10 @@ export class Ride {
     this.eyes = [
       { h: owner, down: .4, at: null, up: [[2.5, .5, -.8], [3.4, .3, -.5]] },
       { h: mother, down: 0, at: river, up: [[2.3, 0, .15], [1.7, .3, .7]] },
-      { h: stander, down: .35, at: null, up: [[1.4, .3, .2], [1.2, .2, -.5]] },
+      { h: stander, down: 0, at: null, up: [[1.4, .3, .2], [1.2, .2, -.5], [1.9, .1, .4]] },
     ].map(e => ({ ...e, t: 0, wait: 0 }));
     owner.range = 3; mother.range = 3; stander.range = 4.2;
-    mother.caughtLine = 'caughtM'; stander.caughtLine = 'caughtE';
+    stander.lines = ['mimeBus'];
     this.ray = new THREE.Raycaster();
     // seats the camera can't look through: see duck()
     this.screens = world.boxes.filter(b => b.tag === 'seat' || b.tag === 'back').map(b => { const m = new THREE.Mesh(new THREE.BoxGeometry(...[0, 1, 2].map(i => b.max[i] - b.min[i]))); m.position.set(...[0, 1, 2].map(i => (b.max[i] + b.min[i]) / 2)); m.updateMatrixWorld(true); return m; });
@@ -149,9 +150,9 @@ export class Ride {
   // ---------- the consequences ----------
   did(id) {
     const fresh = !this.done.has(id); this.done.add(id); if (fresh) this.count();
-    if (id === 'coffee') { this.spill(); this.after(1.5, () => this.say('coffee')); this.alarm(this.owner, [2.5, 0, -.05], 2.3, 2.6); this.alarm(this.mother, [2.5, 0, -.05], 2.6, 1.8); }
+    if (id === 'coffee') { this.spill(); this.after(1.5, () => this.say('coffee')); this.alarm(this.owner, [2.5, 0, -.05], 2.3, 2.6); this.alarm(this.stander, [2.5, 0, -.05], 2.6, 1.8); }
     if (id === 'reblochon') this.after(2.2, () => { this.say('smell1', { plain: true }); this.say('smell2', { plain: true }); this.say('smell3'); this.blame(9); });
-    if (id === 'moquette') { this.after(1.6, () => this.say('back')); this.alarm(this.mother, [2.1, .3, .72], 2.6, 1.8); }
+    if (id === 'moquette') { this.after(1.6, () => this.say('back')); this.alarm(this.stander, [2.1, .3, .72], 2.6, 1.8); }
     if (this.done.size === CRIMES_HERE.length) this.leaveAt = this.t + 9;
   }
   spill() { const p = this.cup.pool, o = this.cup.obj.position; p.position.set(o.x, .003, o.z + .06); p.visible = true; p.scale.setScalar(.12); (this.crimes.grow = this.crimes.grow || []).push({ p, t: 0 }); }
@@ -195,7 +196,7 @@ export class Ride {
     this.after(.7, () => this.say('bell' + n));
     if (n === 3) { this.crimes.done('bell'); this.after(1, () => { this.say('bell4'); this.say('m:bell'); this.blame(9); }); return; }
     // they look at the driver first, then round for whoever did it
-    this.alarm(this.mother, [1.3, .55, .85], 3, 1.6); if (n === 2) this.alarm(this.stander, [1.3, .55, .85], 3.4, 1.6);
+    this.alarm(this.stander, [1.3, .55, .85], 3, 1.6); if (n === 2) this.alarm(this.mother, [1.3, .55, .85], 3.4, 1.6);
   }
 
   // ---------- every frame ----------
@@ -256,7 +257,7 @@ export class Ride {
     if (play) {
       if (!this.game.watch || this.P.hidden || this.next > .5) this.next -= dt;   // when he plays by himself, he gets the timing right
       if (this.next <= 0 && !this.eyes.some(e => e.t > 0) && !this.drop) { // somebody looks up
-        const e = this.eyes[this.turn++ % 3], at = e.up[(Math.random() * e.up.length) | 0]; e.wait = 0; e.t = 2.1; e.look = new V3(...at); this.next = 5.5 + Math.random() * 2.5;
+        const e = this.eyes[[2, 0, 2, 2, 1][this.turn++ % 5]], at = e.up[(Math.random() * e.up.length) | 0]; e.wait = 0; e.t = 2.1; e.look = new V3(...at); this.next = 5.5 + Math.random() * 2.5;
       }
     }
     if (!this.on) return;
@@ -267,6 +268,7 @@ export class Ride {
       if (e.t > 0 && play) {
         e.wait -= dt; if (e.wait <= 0) { e.t -= dt; h.blind = e.wait > -.55; if (h.meter < .42) h.lookAt = e.look; h.head.rotation.x = 0; continue; }
       } else e.wait = 0;
+      if (h === this.stander && play && (this.actT = (this.actT ?? 1) - dt) < 0) { this.actT = 8; h.play(this.actN = this.actN === 'pull' ? 'wall' : 'pull'); }
       h.blind = true; h.head.rotation.x = this.blamed > 0 ? 0 : e.down;
       h.lookAt = this.blamed > 0 ? (h === this.owner ? this.mother : this.owner).root.position.clone().setY(1.15) : e.at;
     }
@@ -279,7 +281,7 @@ export class Ride {
     c.scanAmp = .85; c.scanRate = .7;
     if (c.meter < 1 || this.hush > 0 || this.drop || this.blamed > 0) return;
     const n = this.told++ % 3 + 1; this.hush = 15; c.meter = 0; c.reach = .7; this.pointing = 2.6; c.lookAt = P.pos.clone();
-    this.say('spot' + n, { plain: true }); this.alarm(this.mother, P.pos.toArray(), 1.5, 2);
+    this.say('spot' + n, { plain: true }); this.alarm(this.mother, P.pos.toArray(), 1.5, 2); this.alarm(this.stander, P.pos.toArray(), 1.8, 2);   // she can hear, she just doesn't speak
     this.after(3.7, () => { if (this.mother.meter < .4) this.say('mum' + n); });
   }
   // Théo drops his phone and comes down to look for it. Under the seat and still, a black cat is a shadow.
@@ -289,7 +291,7 @@ export class Ride {
     if (at(1.5)) { o.lookAt = this.fallen.position; o.stoop = 1; }
     if (at(2.2)) { o.reach = 1; o.lookAt = this.fallen.position.clone().setY(-.4); }
     const near = Math.hypot(P.pos.x - o.root.position.x, P.pos.z - o.root.position.z) < 1.25 && P.pos.y < .3;
-    if (d.t > 2.3 && d.t < 4.4) { if (near) d.near = true; if (near && (!P.hidden || P.speed > .08)) o.meter = Math.min(1, o.meter + dt * 1.7); if (o.meter >= 1) return this.game.caught(o); }
+    if (d.t > 2.3 && d.t < 4.4) { if (near) d.near = true; if (near && (!P.hidden || P.speed > .08)) o.meter = Math.min(1, o.meter + dt * 1.7); if (o.meter >= .6 && !d.saw) { d.saw = true; this.say('maybeO'); this.alarm(this.stander, P.pos.toArray(), .3, 3); } }   // no, he can't be: Pépin is at home. But she has seen him looking
     if (at(4.3)) { this.fallen.visible = false; o.look.phone = true; o.reach = 0; }
     if (at(4.6)) { o.stoop = 0; o.lookAt = null; o.head.rotation.x = .4; }
     if (d.t > 5.8) { this.drop = null; this.next = Math.max(this.next, 3); if (d.near) this.say('phew', { quiet: true }); }
