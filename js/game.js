@@ -28,6 +28,8 @@ import { everyoneHere, getReady, rest } from './speed.js';
 import { nightfall, now, lampsOn } from './night.js';
 import { Stealth, NOISE } from './stealth.js';
 import { MimeTricks } from './mime-tricks.js';
+import { Lure } from './lure.js';
+import { Hiding } from './hiding.js';
 import { record } from './record.js';
 import { hide } from './keepsakes.js';
 
@@ -48,7 +50,7 @@ export class Game {
     this.time = 0; this.mode = 'title'; this.watch = false;
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = this.freshStats();
-    this.huhSaid = new Set(); this.senses = new Stealth(this);
+    this.huhSaid = new Set(); this.senses = new Stealth(this); this.lure = new Lure(this);
     this.turns = new Map();   // whose turn it is among the ad libs for each line
     this.packs = new Map();   // shuffled moans still to come
     this.plan = ATTEMPTS[0];   // which escape this is (attempts.js)
@@ -108,6 +110,7 @@ export class Game {
     L.hour = now.day ? null : now; lampsOn(L, this.low);
     this.level = L; this.levelId = id;
     if (!opts.backdrop && !opts.scene) hide(this, L, id, record.has('found'));
+    L.hiding = L.humans?.length && id !== 'bus' ? new Hiding(this, L) : null;   // on the bus the seats see to it (bus-ride.js)
     L.scene.add(this.cat.root);
     const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0; this.cat.model?.hour?.(L.hour?.coat);   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
@@ -115,7 +118,7 @@ export class Game {
     this.rig.fixed = null; this.rig.snap(this.player);
     Object.assign(this.rig, { minD: .45, maxD: 2.6 });
     this.huhSaid.clear();
-    this.senses.reset(); this.tricks = L.mimes?.length ? new MimeTricks(this, L) : null;
+    this.senses.reset(); this.lure.reset(); this.ui.den?.(false); this.tricks = L.mimes?.length ? new MimeTricks(this, L) : null;
     this.ui.objective(L.objective);
     this.ui.meter(0);
     this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
@@ -196,7 +199,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow(); this.stats.moans++; this.level.life?.heard(); this.senses.noise(NOISE.meow);
+    this.meow(); this.stats.moans++; this.level.life?.heard(); this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow);
     this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
   }
   remark(en) {
@@ -531,7 +534,7 @@ export class Game {
 
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     this._inArms();
-    L.update?.(dt);
+    L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
     const live = this.mode === 'play' && !L.cinematic && !this.switching;
     this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
 
