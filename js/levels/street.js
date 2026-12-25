@@ -11,6 +11,7 @@ import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
 import { UI } from '../lines.js';
 import { Life } from '../life/index.js';
+import { streetLive } from '../live-levels.js';
 import { Airs, AIRS } from '../theo.js';
 import { streetEnds, placeBus, topSpeed, START, END } from './street-ends.js';
 
@@ -196,7 +197,7 @@ export function build(game) {
       P.jumpTo(P.pos.z > -5.55 ? new THREE.Vector3(P.pos.x, 0, -3.8) : new THREE.Vector3(P.pos.x, -.12, -7.5));
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
-    life.update(dt); airs.update(dt);
+    life.update(dt); airs.update(dt); live(dt);
     // up the step at the front door
     for (const h of level.people) if (h !== driver && Math.abs(h.root.position.x - 13.1) < 1) { const z = h.root.position.z; h.root.position.y = h.root.visible && z < -4 ? Math.min(.23, (-4 - z) * .5) : 0; }
   };
@@ -232,6 +233,8 @@ export function build(game) {
       if (!game.low) c.add({ who: 'postman', route: [[26, -1.2], [15.4, -1.4], [9, -1.2], [4.9, -1.2], [2.0, -1.28], [1.3, -2.05], [-4, -2.0], [-18, -1.2]], from: 34, walk: 1.3, says: 'postCat', does: 'nod' });
     },
   });
+
+  const live = streetLive(game, level, { bus: B });   // headlights, neon and the chemist's cross
 
   // Watch-me-play: under the café tables, past the kiosk to the bay tree, then the middle door.
   level.autopilot = [

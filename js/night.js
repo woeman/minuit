@@ -4,6 +4,7 @@
 //    sky(), lights() and shaft(), and bake its light (README, "Changing the light").
 //  - A level that is not in the list gets the old daylight.
 import * as THREE from 'three';
+import { liveU } from './live.js';
 
 const V3 = THREE.Vector3;
 const lin = (hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k); return new V3(c.r, c.g, c.b); };
@@ -95,13 +96,13 @@ const PAINT = /* glsl */`varying vec2 u; uniform vec3 sun, top, low, glow, disc;
     k += disc * ( exp( -q * 7. ) * .10 + exp( -q * 22. ) * .22 ) * ( .35 + over * .5 );
     k = mix( k, low * 1.15 + glow * exp( -e * 5. ) * .9 + disc * ( exp( -q * 3.2 ) * .11 * ( 1.4 - f ) + .006 ), over * .85 );
     gl_FragColor = vec4( k, over ); }`;
-const DOME = /* glsl */`varying vec3 d; uniform sampler2D paint; uniform vec3 sun, disc; uniform float size, stars, face, dim; ${NOISE}
+const DOME = /* glsl */`varying vec3 d; uniform sampler2D paint; uniform vec3 sun, disc; uniform float size, stars, face, dim; uniform vec3 lvFlash; ${NOISE}
   void main() { vec3 r = normalize( d ); vec4 p = texture2D( paint, vec2( atan( r.x, r.z ) / 6.2831853 + .5, asin( clamp( r.y, -1., 1. ) ) / 3.14159265 + .5 ) ); vec3 c = p.rgb;
     if ( stars > 0. && r.y > .02 ) { vec3 q = floor( r * 210. ), o = fract( r * 210. ) - .5; float tw = h( q + 9. ); c += stars * step( .9955, h( q * 1.7 ) ) * smoothstep( .28, .0, length( o ) ) * ( .3 + 2.5 * tw * tw ) * vec3( .85, .92, 1. ) * smoothstep( .02, .3, r.y ) * ( 1. - p.a ); }
     float a = acos( clamp( dot( r, sun ), -1., 1. ) );
     if ( a < size ) { float k = 1.; if ( face > .5 ) { vec3 v = normalize( cross( sun, vec3( 0., 1., 0. ) ) ), w = cross( v, sun ); vec2 m = vec2( dot( r, v ), dot( r, w ) ) / size; k = ( .45 + .75 * smoothstep( .3, .62, fbm( vec3( m * 1.6, 3. ) ) ) + .12 * fbm( vec3( m * 7., 1. ) ) ) * ( .62 + .38 * sqrt( max( 0., 1. - dot( m, m ) ) ) ); }
       c += disc * k * smoothstep( size, size * .965, a ) * ( 1. - p.a * .82 ); }
-    gl_FragColor = vec4( c * dim, 1. );
+    gl_FragColor = vec4( c * dim + lvFlash * ( .12 + 1.1 * p.a * p.a ) * smoothstep( -.05, .25, r.y ), 1. );
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -113,7 +114,7 @@ const paint = (renderer, U, target) => {
 };
 export function nightSky(scene, H, low) {
   const S = H.sky, U = { sun: { value: new V3(...H.dir).normalize() }, top: { value: lin(S.top, S.k) }, low: { value: lin(S.low, S.k) }, glow: { value: lin(S.glow, S.gk) }, disc: { value: lin(S.disc, S.dk) }, cloud: { value: S.cloud },
-    paint: { value: null }, size: { value: S.size }, stars: { value: S.stars }, face: { value: S.moon ? 1 : 0 }, dim: { value: 1 } };
+    paint: { value: null }, size: { value: S.size }, stars: { value: S.stars }, face: { value: S.moon ? 1 : 0 }, dim: { value: 1 }, lvFlash: liveU.lvFlash };
   const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: DOME }));
   m.renderOrder = -1; m.frustumCulled = false; m.raycast = () => { }; m.userData.sky = m.userData.dynamic = true; scene.add(m);
   let rt = null; const w = low ? 1024 : 2048;

@@ -11,6 +11,7 @@ import { trim } from './speed.js';
 import { WET, WET_PARS } from './life/wet.js';
 import { Mist, Mirror } from './mist.js';
 import { speed } from './speed.js';
+import { Live, liveU, lights, LIVE_PARS, LIVE_LIGHT } from './live.js';
 
 const V3 = THREE.Vector3;
 export const beamView = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) }, nf: { value: new THREE.Vector2(.1, 100) } }; // for the sunbeams in levels/common.js
@@ -22,6 +23,7 @@ const PARS = /* glsl */`
   #ifdef MINUIT_WET
     uniform vec3 wDim;
   #endif
+  uniform vec3 lvFlash, lvDim;   // lightning, and lamps that go out: see live.js
   uniform vec4 giOcc[ 10 ]; uniform vec3 pbPos, pbMin, pbMax; uniform float pbE;
   vec3 mWorldPos() { return cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz; }
   vec3 mIrradiance( vec3 p, vec3 n, vec3 gn ) {
@@ -42,12 +44,14 @@ const PARS = /* glsl */`
     #ifdef MINUIT_WET
       E *= wDim;   // clouds
     #endif
+    E *= lvDim; if ( lvFlash.x > 0. ) E += lvFlash * ( abs( n.y ) <= 1.1 ? .55 + .45 * n.y : .5 );   // a few shapes have a broken normal or two
     return E;
   }
 #endif
-`;
+` + LIVE_PARS;
 const C = THREE.ShaderChunk;
-C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectSpecular )', /* glsl */`
+C.emissivemap_fragment += '\n#if defined( MINUIT_DIMS ) && defined( MINUIT )\n  totalEmissiveRadiance *= lvDim * lvDim;   // lamps that go out: see live.js\n#endif\n';
+C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectSpecular )', LIVE_LIGHT + /* glsl */`
 #if defined( RE_IndirectDiffuse ) && defined( MINUIT )
   vec3 mP = mWorldPos();
   vec3 mE = mIrradiance( mP, inverseTransformDirection( geometryNormal, viewMatrix ), inverseTransformDirection( nonPerturbedNormal, viewMatrix ) );
@@ -107,8 +111,8 @@ function join(mat, probe, mover) {
   if (mat.userData.joined) return;
   mat.userData.joined = true;
   const before = mat.onBeforeCompile;
-  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = ''; if (join.wet) mat.defines.MINUIT_WET = '';
-  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u, wetness); if (mat.defines.MINUIT_WET === '') Object.assign(s.uniforms, wetU); };
+  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = ''; if (join.wet) mat.defines.MINUIT_WET = ''; mat.defines.MINUIT_LIVE = lights(); if (mat.userData.dims) mat.defines.MINUIT_DIMS = '';
+  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u, wetness, liveU); if (mat.defines.MINUIT_WET === '') Object.assign(s.uniforms, wetU); };
   mat.shadowSide = THREE.DoubleSide; // no slits of sun where walls meet
   mat.needsUpdate = true;
 }
@@ -118,7 +122,7 @@ const still = o => { for (let p = o; p; p = p.parent) if (p.userData.dynamic || 
 export class Look {
   constructor(renderer, low) {
     this.r = renderer; this.low = low; this.pmrem = new THREE.PMREMGenerator(renderer); this.gi = new Map(); this.made = [];
-    this.post = low ? null : new Post(renderer);
+    this.post = low ? null : new Post(renderer); this.live = new Live(renderer, low);
     if (low) lightShadowLookups(); keepStillShadows(renderer);
   }
 
@@ -149,12 +153,12 @@ export class Look {
     const i = m.map(Math.floor), f = m.map((v, k) => v - i[k]), c = [0, 0, 0]; let dy = 0, dl = 0, dx = 0, dz = 0;
     for (let k = 0; k < 8; k++) { const t = [k & 1, k >> 1 & 1, k >> 2], q = t.reduce((s, v, j) => s * (v ? f[j] : 1 - f[j]), 1), o = (i[0] + t[0] + w * (i[1] + t[1] + h * (i[2] + t[2]))) * 4; for (let j = 0; j < 3; j++) c[j] += q * a[o + j] / 255; dx += q * (b[o] / 127.5 - 1); dy += q * (b[o + 1] / 127.5 - 1); dz += q * (b[o + 2] / 127.5 - 1); }
     dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = (k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e));
-    const D = wetness.wDim.value; return out.setRGB(c[0] ** 2 * gi.max * s * D.x, c[1] ** 2 * gi.max * s * D.y, c[2] ** 2 * gi.max * s * D.z, THREE.LinearSRGBColorSpace);
+    const D = wetness.wDim.value, O = liveU.lvDim.value, F = liveU.lvFlash.value, f1 = .55 + .45 * up; return out.setRGB(c[0] ** 2 * gi.max * s * D.x * O.x + F.x * f1, c[1] ** 2 * gi.max * s * D.y * O.y + F.y * f1, c[2] ** 2 * gi.max * s * D.z * O.z + F.z * f1, THREE.LinearSRGBColorSpace);
   }
 
   // Called once when a level has been built and its art has arrived.
   dress(level, gi) {
-    const { scene } = level, L = level.light || {};
+    const { scene } = level, L = level.light || {}; this.live.clear();
     for (const o of this.made) o.dispose(); this.made = []; join.wet = !!level.weather;
     scene.traverse(o => o.userData.paint?.(this.r));   // the night sky's clouds
     if (gi && level.hour?.fill) gi = { ...gi, max: gi.max * level.hour.fill };
@@ -221,7 +225,7 @@ export class Look {
     for (const o of cat) o.visible = true;
     for (const p of probes) p.map = p.next; apply();
     for (const [m] of users) m.needsUpdate = true;
-    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .36; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base;
+    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .36; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base; this.live.use(level);
   }
 
   // Every frame: where Pépin and the people are, for their contact shadows.
@@ -232,7 +236,7 @@ export class Look {
     const near = (level.people || level.humans || []).filter(h => h.root.visible).map(h => [h.root.position.distanceToSquared(cam.position), h]).sort((a, b) => a[0] - b[0]).slice(0, 4);
     for (const [, h] of near) { const q = h.root.position; put(q.x, q.y + .14, q.z, .13); put(q.x, q.y + .95 - (h.crouch || 0) * .4, q.z, .24); }
     while (k < 10) o[k++].w = 0;
-    level.carryHalos?.();
+    level.carryHalos?.(); this.live.frame(level, player, cam);
     if (level.weather && level.halos) { // the lamps he is likeliest to see in a puddle
       const D = this.fwd || (this.fwd = new V3()); cam.getWorldDirection(D); const q = level.halos.map(h => { const x = h.at[0] - cam.position.x, z = h.at[2] - cam.position.z; return [Math.hypot(x, z) - (x * D.x + z * D.z) * .8, h]; }).sort((a, b) => a[0] - b[0]);
       for (let i = 0; i < 8; i++) { const h = q[i]?.[1]; wetU.nLamp.value[i].set(...(h?.at || [0, 0, 0]), h?.k || 0); if (h) wetU.nLampC.value[i].set(...h.color).multiplyScalar(9); }
@@ -247,6 +251,7 @@ export class Look {
   }
 
   render(scene, cam) {
+    this.live.shadows(scene);
     if (!this.post) return this.r.render(scene, cam);
     const l = this.level, rich = speed.step <= 1 && l?.scene === scene && l.hour;     // the mist and the wet mirror are for computers that keep up
     const fur = l?.hideFromProbes || [];
@@ -293,8 +298,8 @@ class Post {
   draw(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.quad, this.cam); }
   render(scene, cam, level = null) {   // level: when it is given, its mist is drawn too
     const r = this.r; if (!this.w) { const s = r.getDrawingBufferSize(new THREE.Vector2()); this.size(s.x, s.y); }
-    if (level?.haloes) level.haloes.visible = false;
-    r.setRenderTarget(this.main); r.render(scene, cam); if (level?.haloes) level.haloes.visible = true;
+    const painted = level ? [level.haloes, scene.userData.cones].filter(Boolean) : []; for (const o of painted) o.visible = false;   // the mist draws these properly
+    r.setRenderTarget(this.main); r.render(scene, cam); for (const o of painted) o.visible = true;
     const calls = r.info.render.calls, tris = r.info.render.triangles, auto = r.autoClear;
     beamView.depth.value = this.main.depthTexture; beamView.res.value.set(this.w >> 1, this.h >> 1); beamView.nf.value.set(cam.near, cam.far);
     const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 1); r.setRenderTarget(this.beams); r.clear(); if (scene.userData.beams && !level) r.render(scene.userData.beams, cam); r.setClearColor(cc, ca);
