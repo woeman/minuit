@@ -1,6 +1,6 @@
 # The people of Minuit
 
-`build.py` makes the ten characters in `art/people/`. It takes MakeHuman's free base body, body shapes, clothes, hair and
+`build.py` makes the characters in `art/people/`. It takes MakeHuman's free base body, body shapes, clothes, hair and
 skins, shapes each person, tailors and dyes the clothes to fit, and adds what MakeHuman has no model for: scarves, bags,
 the apron, glasses, the postman's cap and beards (`extras.py`).
 
@@ -10,6 +10,14 @@ To change someone, edit their entry in `PEOPLE` (age, build, face, hair, clothes
     MH_ASSETS=package/assets python3 tools/people/build.py /tmp/people owner
     npx @gltf-transform/cli meshopt /tmp/people/owner.glb art/people/owner.glb \
       --level medium --quantization-volume scene --quantize-position 16
+
+Théo has two files of his own. `theo.py` makes his head (`owner.glb`, with the moustache) and one file for each of his looks
+(`owner-<look>.glb`: beret, clothes, shoes and whatever is round his neck); the game puts them together. `baguette.py` makes the baguette:
+
+    MH_ASSETS=package/assets python3 tools/people/theo.py /tmp/people head camel      # no names: everything
+    MH_ASSETS=package/assets python3 tools/people/baguette.py /tmp/people
+
+then pack them with the same command as above. A new look is an entry in `LOOKS` in `theo.py` and one in `js/wardrobe.js`.
 
 It needs Python with numpy and Pillow. How they move is in `js/human.js`, how skin, hair and cloth catch the light is in `js/people.js`.
 

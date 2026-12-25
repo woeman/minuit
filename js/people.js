@@ -1,6 +1,7 @@
 // The people's bodies: loads art/people/<id>.glb and gives skin, hair and cloth their look.
 // The files are built by tools/people/ from MakeHuman's free (CC0) characters.
 import * as THREE from 'three';
+import { LOOKS, wardrobe } from './wardrobe.js';
 
 const HAS_DOM = typeof document !== 'undefined';
 const files = new Map();
@@ -14,22 +15,45 @@ async function getLoader() {
   return loader;
 }
 
-// Every call gives a person of its own; pictures and shapes are shared.
-export async function loadPerson(id) {
-  if (!HAS_DOM) return null;
-  if (!files.has(id)) {
-    const p = getLoader().then(l => l.loadAsync(new URL(`../art/people/${id}.glb`, import.meta.url).href)).then(g => { dress(g.scene); return g.scene; });
-    p.catch(() => files.delete(id));   // try again next time
-    files.set(id, p);
+const fetchFile = (name) => {
+  if (!files.has(name)) {
+    const p = getLoader().then(l => l.loadAsync(new URL(`../art/people/${name}.glb`, import.meta.url).href)).then(g => { dress(g.scene); return g.scene; });
+    p.catch(() => files.delete(name));   // try again next time
+    files.set(name, p);
   }
-  const [scene, { clone }] = await Promise.all([files.get(id), import('three/addons/utils/SkeletonUtils.js')]);
-  return clone(scene);
-}
+  return files.get(name);
+};
 
-// Fetch everyone quietly, one after the other, in the order they appear in the story.
+// Every call gives a person of its own; pictures and shapes are shared.
+// Théo comes in two parts: his head, and whatever he is wearing today.
+export async function loadPerson(id, look = wardrobe.worn) {
+  if (!HAS_DOM) return null;
+  const [scene, clothes, { clone }] = await Promise.all([fetchFile(id), id === 'owner' ? outfit(look) : null, import('three/addons/utils/SkeletonUtils.js')]);
+  return clothes ? join(clone(scene), clone(clothes)) : clone(scene);
+}
+// Offline he can only wear what he has worn before.
+async function outfit(look) {
+  try { return await fetchFile('owner-' + look); } catch (err) {
+    for (const l in LOOKS) if (l !== look) try { return await fetchFile('owner-' + l); } catch { }
+    throw err;
+  }
+}
+// Put the head on the clothes: its meshes move to the bones of the other body.
+function join(head, body) {
+  const bones = {}, made = new Map(), parts = []; body.traverse(o => { if (o.isBone) bones[o.name] = o; }); head.traverse(o => { if (o.isSkinnedMesh) parts.push(o); });
+  for (const o of parts) {
+    const s = o.skeleton; if (!made.has(s)) made.set(s, new THREE.Skeleton(s.bones.map(b => bones[b.name]), s.boneInverses));
+    body.add(o); o.bind(made.get(s), o.bindMatrix);
+  }
+  return body;
+}
+export async function loadBaguette() { return HAS_DOM ? (await fetchFile('baguette')).clone() : null; }
+
+// Fetch everyone quietly, one after the other, in the order they appear in the story, and then the rest of Théo's wardrobe.
 export async function preloadPeople(ids) {
   if (!HAS_DOM || navigator.connection?.saveData) return;
   for (const id of ids) { try { await loadPerson(id); } catch { return; } }
+  for (const l in LOOKS) { try { await fetchFile('owner-' + l); } catch { return; } }
 }
 
 // ---------- surfaces ----------

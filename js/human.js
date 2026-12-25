@@ -1,7 +1,7 @@
 // The people of Paris: they walk, sit, look around, talk and notice cats.
 // Their bodies come from art/people/ (see people.js); this file moves them.
 import * as THREE from 'three';
-import { loadPerson, preloadPeople } from './people.js';
+import { loadPerson, loadBaguette, preloadPeople } from './people.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -12,9 +12,9 @@ const Q = () => new THREE.Quaternion();
 const DEG = Math.PI / 180, X = V(1), Y = V(0, 1), Z = V(0, 0, 1), DOWN = V(0, -1);
 
 // Who's who. height only sets where their eyes are; the bodies are built to size.
-// hands: what they do while sitting. phone: holds one while looking down.
+// hands: what they do while sitting. phone: holds one while looking down. baguette: never without it. What Théo wears is in wardrobe.js.
 export const PEOPLE = {
-  owner: { name: 'Théo', hands: 'desk' },
+  owner: { name: 'Théo', hands: 'desk', baguette: true },
   concierge: { name: 'Mme Lefèvre', height: .93, hands: 'desk' },
   resident: { name: 'M. Garnier', height: 1.04 },
   mother: { name: 'Camille', height: .96, warm: .5 },
@@ -63,10 +63,11 @@ export class Human {
     this.chest = new THREE.Group(); this.chest.position.y = 1.05; this.body.add(this.chest);
     this.head = new THREE.Group();
     // slow-moving amounts, so nothing ever snaps
-    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, smile: 0, brow: 0, grip: 0, amp: 1 };
+    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, smile: 0, brow: 0, grip: 0, amp: 1, loaf: 0 };
     this.phase = Math.random(); this.age = Math.random() * 60; this.blinkT = 1 + Math.random() * 3; this.blink = 0;
     this.gaze = { x: 0, y: 0, t: 0, tx: 0, ty: 0 }; this.headPitch = 0; this.mouth = 0; this.first = true;
     loadPerson(this.id).then(m => { if (m) this._wear(m); }).catch(err => console.warn('person', this.id, err));
+    if (look.baguette) loadBaguette().then(b => { if (b) { this.loaf = b; b.visible = !!this.B; this.body.add(b); this.first = true; } }).catch(err => console.warn('baguette', err));
   }
 
   // Take the loaded body: learn its bones and how it stands, so any body can use the same movements.
@@ -97,6 +98,7 @@ export class Human {
       const s = new THREE.Mesh(new THREE.PlaneGeometry(.066, .14), new THREE.MeshStandardMaterial({ color: '#0b0d12', emissive: '#b9cbe6', emissiveIntensity: .7, roughness: .1 })); s.position.z = .0045; g.add(s);
       g.castShadow = true; g.visible = false; this.phone = g; this.body.add(g);
     }
+    if (this.loaf) this.loaf.visible = true;
     this.first = true; this._pose(0, false);
   }
 
@@ -181,6 +183,18 @@ export class Human {
     return [turn(d1), turn(d2)];
   }
 
+  // Where the baguette is: under the arm, or, when his hands are full or he sits down, up against the shoulder in the crook of it.
+  _holdLoaf(k, p, q0) {
+    const left = !(this.grip && this.body.worldToLocal(this.grip.clone()).x > 0), sd = left ? 1 : -1, side = left ? 'L' : 'R';
+    const at = p['arm' + side], place = (x, y, z) => V(sd * x, y, z).applyQuaternion(q0).add(at), u = smooth(0, 1, k.loaf);
+    const under = Q().setFromUnitVectors(Y, V(sd * .12, .55, 1).normalize()), up = Q().setFromUnitVectors(Y, V(sd * .20, 1, -.10).normalize());
+    const turn = q0.clone().multiply(under.slerp(up, u));
+    const mid = place(.065, -.13, .09 + .05 * k.sit).lerp(place(.03, .03, .125), u);
+    this.loaf.position.copy(mid); this.loaf.quaternion.copy(turn);
+    // the hand holds the paper from below, a little in front of the elbow
+    return { side, hand: V(sd * .01, .09 - .27 * u, 0).applyQuaternion(turn).add(mid).add(V(0, -.055 * (1 - u), .02 * u)) };
+  }
+
   _pose(dt, moving) {
     const k = this.k, t = this.age += dt, now = this.first;
     const go = (n, to, rate) => { k[n] = now ? to : ease(k[n], to, rate, dt); };
@@ -189,6 +203,7 @@ export class Human {
     go('reach', this.reach, 4); go('carry', this.carry ? 1 : 0, 5); go('grip', this.grip ? 1 : 0, 4);
     go('amp', clamp(Math.sqrt((this.speed || 1.1) / 1.35), .55, 1.2), 4);
     const down = this.head.rotation.x; this.headPitch = now ? down : ease(this.headPitch, down, 4, dt);
+    go('loaf', this.carry || (sitting && this.look.hands !== 'desk') ? 1 : 0, 5);
     go('phone', this.look.phone && down > .3 && !moving && !this.grip ? 1 : 0, 3.5);
     if (!this.B) return;
     if (!this.root.visible && !now) return;
@@ -262,6 +277,7 @@ export class Human {
     // arms
     const shoulder = p.armL.y, ahead = turn(0, yaw * .14), S = this.look.scale || 1;
     const talk = talking.get(this.id) > 0;
+    const loaf = this.loaf && this._holdLoaf(k, p, q0), free = s => !loaf || loaf.side !== s;
     for (const s of 'LR') {
       const f = fix[s], sd = s === 'L' ? 1 : -1, at = ph + (s === 'L' ? .5 : 0);
       const c0 = q0.clone().slerp(Q(), .1);
@@ -274,18 +290,19 @@ export class Human {
         a.slerp(u, amount); b.slerp(l, amount); twist += (tw - twist) * amount; curl += (cu - curl) * amount; bendHand += (bh - bendHand) * amount;
       };
       const z0 = p.chest.z;
+      if (!free(s)) use(1, loaf.hand, V(sd * .8, -.75, -.5), sd * (2.8 - 1.3 * k.loaf), 1.6, .05);   // the arm the bread is under
       if (k.sit > .002) { // sitting: at a desk, at the wheel, or hands resting on the thighs
         const H = this.look.hands, y = p.thighL.y;
         if (H === 'desk') use(k.sit, V(sd * .17, y + .235 + Math.sin(t * 5.1 + sd * 2) * .003, p.hips.z + .43 + (s === 'L' ? .02 : 0)), V(sd * .7, -.6, -.4), -sd * 1.2, .35, .1);
         else if (H === 'wheel') use(k.sit, V(sd * .19, y + .34, p.hips.z + .47), V(sd * .7, -.8, 0), -sd * .7, 1.1);
-        else use(k.sit, V(sd * .10, y + .125, p.hips.z + .30), V(sd * .8, -.3, -.5), -sd * 1.2, .35);
+        else if (free(s)) use(k.sit, V(sd * .10, y + .125, p.hips.z + .30), V(sd * .8, -.3, -.5), -sd * 1.2, .35);
       }
       if (k.phone > .002) use(s === 'R' ? k.phone : k.phone * .0, V(-.08, shoulder - .20, z0 + .25), V(-.6, -1, -.1), -1.35, .7);
       if (k.reach > .002) {
         const both = k.sit < .5; // sitting people point with one hand
         const goal = this.lookAt ? this.body.worldToLocal(this.lookAt.clone().setY(this.lookAt.y + (both ? .12 : .45))) : V(0, shoulder - .28 - k.bend * .3, z0 + .5);
         goal.x += sd * .10; const from = p['arm' + s], d = goal.clone().sub(from); goal.copy(from).addScaledVector(d.normalize(), Math.min(goal.distanceTo(from) || 9, len.arm + len.fore - .02));
-        if (!this.grip && (both || s === 'R')) use(Math.min(1, k.reach * (both ? 1 : 1.4)), goal, V(sd * .7, -.7, -.3), both ? -sd * .3 : 0, both ? .15 : .1);
+        if (!this.grip && (both ? free(s) : s === 'R')) use(Math.min(1, k.reach * (both ? 1 : 1.4)), goal, V(sd * .7, -.7, -.3), both ? -sd * .3 : 0, both ? .15 : .1);
       }
       if (k.grip > .002 && this.grip) { const goal = this.body.worldToLocal(this.grip.clone()); if ((goal.x > 0) === (s === 'L')) { goal.add(p['arm' + s].clone().sub(goal).setLength(.085)); use(k.grip, goal, V(sd * .5, -1, 0), -sd * .4, 1.45); } }
       if (k.carry > .002) use(k.carry, s === 'R' ? V(-.02, p.chest.y + .02, z0 + .30) : V(.05, p.chest.y - .10, z0 + .28), V(sd * .8, -.8, -.2), sd * 1.5, 1, .1);
