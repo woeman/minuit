@@ -196,7 +196,7 @@ export function build(game) {
     { go: [5.0, 4.0] }, { go: [4.5, 3.85] }, { go: [3.0, 3.75] }, { go: [2.92, 3.1] },
     { jump: [2.62, .43, 2.42] }, { wait: .4 }, ...[0, 1, 2].flatMap(() => [{ act: true }, { wait: .1 }, { until: free }, { wait: .15 }]), { wait: 1.4 },
     { jump: [2.9, 0, 2.95] }, { wait: .3 }, { act: true }, { wait: .1 }, { until: free }, { wait: .6 }, { act: true }, { wait: .1 }, { until: free }, { wait: .8 },
-    { go: [2.95, 3.6] }, { go: [4.7, 3.6] }, { go: [4.75, 2.95] }, { act: true }, { wait: 4.6 }, { act: true }, { wait: .9 }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 9.5 },
+    { go: [2.95, 3.6] }, { go: [4.7, 3.6] }, { go: [4.75, 2.95] }, { act: true }, { wait: 4.6 }, { act: true }, { wait: .9 }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 6.5 },
     { fn: g => g.exitMirror() }, { wait: .5 },
     { go: [4.9, 6.1] }, { go: [4.2, 7.0] }, { wait: .3 },
     { jump: [3.68, .5, 7.1] }, { wait: .4 },

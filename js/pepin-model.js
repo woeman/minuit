@@ -8,6 +8,7 @@ import DATA from './pepin-mesh.js';
 import LOD from './pepin-lod.js';
 import { speed } from './speed.js';
 import { BONES, HEAD_SCALE, MAX_FUR, placeBones } from './pepin-rig.js';
+import { Outfit } from './outfits.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -407,6 +408,7 @@ export class PepinModel {
 
     this._face(U);
     this._collar();
+    this.outfit = new Outfit(this);
     this._q = new THREE.Quaternion();
     this.sway = new THREE.Vector3(); this.swayV = new THREE.Vector3(); this.last = new THREE.Vector3(); this.lastV = new THREE.Vector3(); this.first = true;
   }
@@ -547,7 +549,8 @@ export class PepinModel {
     U.uRoot.value.set(L.fur).multiplyScalar(.22);
     U.uWarm.value.set(L.warm); U.uGlow.value.set(L.warm).multiplyScalar(1.2);
     U.uWhite.value.set(L.socks ? 1 : 0, L.locket ? 1 : 0);
-    this.collar.visible = !!L.collar; if (L.collar) this.leather.color.set(L.collar);
+    this.outfit.wear(L);
+    this.collar.visible = !!L.collar && !L.scarf; if (L.collar) this.leather.color.set(L.collar);
     this.metal.color.set(L.tag);
   }
 
@@ -555,6 +558,7 @@ export class PepinModel {
   update(dt, J) {
     placeBones(J, (n, p, q) => { const b = this.bones[n]; b.position.copy(p); b.quaternion.copy(q); });
     for (let i = 1; i < 4; i++) this.bones['spine' + i].scale.set(J.breath, J.breath, 1);
+    if (this.outfit.cross) J.grump = Math.max(J.grump, .9);
     this.bones.jaw.rotateX(J.jaw.rotation.x * .55 - DATA.mouthOpen - .01);
     const wide = J.jaw.rotation.x > .03 || J.lick > .4; for (const m of this.mouth) m.visible = wide;
     const out = J.lick ? Math.max(0, Math.sin(this.cat.time * 10)) * J.lick : 0;
@@ -576,6 +580,7 @@ export class PepinModel {
     this.tag.rotation.x = clamp(Math.atan2(-d.z, -d.y) - .3, -1.35, 1.35);
 
     this._drift(dt, J.motion);
+    this.outfit.update(dt, J);
   }
 
   // Long fur lags behind when he moves and settles with a little bounce.

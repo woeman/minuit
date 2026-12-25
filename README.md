@@ -18,7 +18,7 @@ To install it on a phone, open the published page in Chrome and choose **Install
 
 The buttons above **Play** choose the escape plan: the 38 bus, the Métro, the bread van or the Gare du Nord. Each time he is carried home the next plan is picked for you.
 
-Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses and Pépin's look).
+Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album).
 
 ## Folder layout
 
@@ -31,6 +31,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/cat.js` | Pépin: his animation, poses and look. |
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
+| `js/outfits.js` | His wardrobe: hats, scarves and their cloth. New colours go in the list at the top. |
+| `js/mirror.js`, `js/album.js`, `css/mirror.css` | The mirror's panel, the photo album (kept on the player's device) and the posters photos open as. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/wardrobe.js` | What Théo wears: ten looks, a new one in every scene, always with a beret, a thin moustache and a baguette. |
@@ -56,7 +58,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 
@@ -99,5 +101,7 @@ Théo turns up in every one of them.
 To add a plan, make a level with a `finale` that ends in `game.next('home', false, { scene: 'homecoming' })`, and list it in `js/attempts.js`.
 
 Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge on the way to the bus, and four in each of the other places.
+
+At the mirror, the shutter (or P) takes a photo of the pose he is in. The album has a frame for each pose and also keeps every lost-and-found photo from the game. What he wears stays on in the levels and is described, in French, on his posters.
 
 A scene is a list of steps in the level file. A step marked `hush` waits until everyone has finished talking, so ad libs can be any length.

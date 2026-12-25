@@ -148,7 +148,7 @@ body.mirroring #subs { bottom: calc(var(--sheet, 0px) + 16px); left: calc(50% - 
 .poster .by { margin: 0; font-size: 13px; text-align: center; color: #5a5248; }
 .said { margin: 10px 0 0; display: flex; flex-direction: column; align-items: center; font: italic 600 17px var(--display); color: #2c2620; text-align: center; }
 .said .en { font: italic 13px var(--ui); color: #6a6258; }
-.stamp { position: absolute; right: -14px; bottom: 158px; padding: 6px 10px; border: 3px solid #9e2a2b; color: #9e2a2b; font: 700 15px "Oswald", sans-serif; text-transform: uppercase; transform: rotate(-14deg); opacity: .85; background: rgba(244, 236, 217, .6); }
+.stamp { position: absolute; right: -26px; bottom: 58px; padding: 6px 10px; border: 3px solid #9e2a2b; color: #9e2a2b; font: 700 15px "Oswald", sans-serif; text-transform: uppercase; transform: rotate(-14deg); opacity: .85; background: rgba(244, 236, 217, .6); }
 /* what he has to say about it, below their poster */
 .mutter { margin: 0; max-width: min(460px, 88vw); font: 600 italic 22px/1.25 var(--display); color: var(--cream); text-align: center; text-wrap: balance; text-shadow: 0 1px 8px #000; }
 /* on a wide screen he says it beside the poster, and the poster shrinks to fit a short one */
