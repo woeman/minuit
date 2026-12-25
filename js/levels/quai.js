@@ -112,7 +112,7 @@ export function build(game) {
   const POST = { x: DOOR + .85, z: 5.0 };
   const reset = () => {
     level.freed = false; F.missed = F.near = F.met = false; F.kick = 0; nest.userData.door(0); kitty.reset();
-    waitress.root.position.set(HOME.x + .62, 0, -5.05); waitress.yaw = -125 * Math.PI / 180; waitress.setPath(rounds, true); driver.root.position.set(POST.x, 0, POST.z); driver.yaw = driver.faceTo = -Math.PI / 2; driver.setPath([]); driver.crouch = driver.reach = 0; driver.lookAt = null; knock.used = true; latch.used = false; press.used = false; seen = {};
+    waitress.root.position.set(HOME.x + .62, 0, -5.05); waitress.yaw = -125 * Math.PI / 180; waitress.setPath(rounds, true); driver.root.position.set(POST.x, 0, POST.z); driver.yaw = driver.faceTo = -Math.PI / 2; driver.setPath([]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; knock.used = true; latch.used = false; press.used = false; seen = {};
   };
 
   // Let her out.
@@ -130,9 +130,9 @@ export function build(game) {
   const knock = { key: 'kick', pos: new THREE.Vector3(0, 0, 99), r: 1.7, label: 'Tell her to kick off', once: true, used: true, fn: kick };
   const show = (dt) => {
     const was = F.kick, t = F.kick += dt, hit = (at) => was < at && t >= at;
-    if (hit(1.4)) { driver.blind = true; driver.lookAt = new THREE.Vector3(SHOW[0], .2, SHOW[1]); driver.setPath([{ x: SHOW[0] - .72, z: SHOW[1] - .3, face: 68 }]); }
+    if (hit(1.4)) { driver.blind = driver.keepLook = true; driver.lookAt = new THREE.Vector3(SHOW[0], .2, SHOW[1]); driver.setPath([{ x: SHOW[0] - .72, z: SHOW[1] - .3, face: 68 }]); }
     if (hit(3.6)) game.say('fuss'); if (t > 3.6 && t < SPELL && !driver.path.length) { driver.crouch = .25; driver.reach = 1; } if (hit(11)) game.say('fuss2', { quiet: true }); if (hit(8) || hit(13)) game.sound('purr');
-    if (hit(SPELL)) { driver.crouch = driver.reach = 0; driver.lookAt = null; driver.setPath([{ x: POST.x, z: POST.z, face: -90 }]); game.say('fussEnd', { quiet: true }); }
+    if (hit(SPELL)) { driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; driver.setPath([{ x: POST.x, z: POST.z, face: -90 }]); game.say('fussEnd', { quiet: true }); }
     if (hit(SPELL + 1)) { kitty.go([[10.4, 6.6], [6.4, 6.5], [3.4, 6.2]], 2, () => { kitty.follow(); kitty.busy = false; F.kick = 0; }); } if (hit(SPELL + 2)) driver.blind = false;
   };
 
@@ -145,7 +145,7 @@ export function build(game) {
     P.locked = P.posed = true;
     game.cutscene([
       { t: 0, fn: () => { P.place(KNOB - .1, .86, 4.6, 180); P.locked = P.posed = true; game.cat.setPose('question', 5); cam([KNOB - 1.0, 1.34, 5.75], [KNOB + .1, 1.08, 4.2]); game.say('button', { now: true }); } },
-      { t: 1.4, hush: true, fn: () => { want = 1; game.sound('doors'); cam([X - 1.5, .95, 6.9], [X, 1.1, 4.1], [.1, 0, -.05]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.setPath([]); driver.root.position.set(SHOW[0] + .9, 0, SHOW[1] - .5); driver.yaw = driver.faceTo = 1.9; } },
+      { t: 1.4, hush: true, fn: () => { want = 1; game.sound('doors'); cam([X - 1.5, .95, 6.9], [X, 1.1, 4.1], [.1, 0, -.05]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; driver.setPath([]); driver.root.position.set(SHOW[0] + .9, 0, SHOW[1] - .5); driver.yaw = driver.faceTo = 1.9; } },
       { t: 2.6, fn: () => { P.locked = false; P.posed = false; P.place(P.pos.x, P.pos.y, P.pos.z, 90); P.jumpTo(new THREE.Vector3(X - .05, 0, 5.75), () => { P.place(X - .05, 0, 5.75, 180); P.locked = P.posed = true; game.cat.setPose('stand', 6); });
         kitty.place(X + 2.2, 0, 5.9, -90); kitty.go([[X + .5, 5.0], [X, 4.45], [X, 3.98, ROAD + .4], [X, 3.62, ROAD + .68], [X, 3.3, floor]], 1.7, () => { kitty.place(X, floor, 3.3, 0); kitty.act('sit', 5); }); game.say('fin1'); } },
       { t: 6.0, hush: true, fn: () => { P.arc = null; P.place(X - .05, 0, 5.75, 180); P.locked = P.posed = true; kitty.place(X, floor, 3.3, 0); kitty.act('sit', 6); game.cat.setPose('tilt', 4); cam([X + .62, .62, 6.75], [X - .02, .72, 3.6], [-.03, 0, -.05]); game.say('fin2'); } },
