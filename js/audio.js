@@ -70,6 +70,7 @@ export class Audio {
   bigdoor() { this.tone(110, 1.5, 'sawtooth', .04, .3, 0, 80); this.noise(1.4, 300, 6, 'bandpass', .05, .3); }
   doors() { this.noise(.9, 2600, .6, 'highpass', .13, .03); this.noise(.12, 180, 1, 'lowpass', .5, .004, .75); this.tone(880, .12, 'square', .02, .005, .02); } // air, then the leaves meet
   ding() { this.tone(988, .6, 'sine', .12); this.tone(784, .8, 'sine', .12, .01, .35); }
+  shutter() { this.noise(.03, 4200, 2, 'bandpass', .3, .001); this.noise(.04, 2600, 2, 'bandpass', .22, .002, .07); }
   // jumping: claws and a push of air, then soft paws or a heavier landing
   leap() { this.noise(.05, 2600, 1.2, 'bandpass', .07, .004); this.noise(.16, 700, .8, 'bandpass', .06, .04, .02); }
   pad() { this.noise(.07, 260, .9, 'lowpass', .28, .003); this.noise(.06, 220, .9, 'lowpass', .2, .003, .07); }

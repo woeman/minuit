@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
-import { LINES, WHO, JUDGE, MOANS } from './lines.js';
+import { LINES, WHO, JUDGE, MOANS, DRESSING } from './lines.js';
 import { speak } from './human.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
@@ -146,8 +146,10 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow();
-    const line = { who: 'pepin', en: this.deal(), moan: true };
+    this.meow(); this.remark(this.deal());
+  }
+  remark(en) {
+    const line = { who: 'pepin', en, moan: true };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
     if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine();
   }
@@ -258,6 +260,17 @@ export class Game {
     this.ui.mirrorView?.(this.mirror.view);
   }
   setLook(part, value) { this.cat.setLook({ [part]: value }); this.saveLook(); }
+  // Put on a hat or a scarf (an id from outfits.js, or null to take it off), and hear about it.
+  wear(slot, id) { this.setLook(slot, id); const said = DRESSING[id ? id.split(':')[0] : slot]; if (said) this.remark(this.retort(said, true)[0]); }
+  // A photo of what the mirror shows now: through the same camera, but without the panel in the way.
+  mirrorPhoto() {
+    if (this.mode !== 'mirror') return null;
+    const cam = this.camera.clone(); cam.clearViewOffset(); cam.aspect = 4 / 3; cam.fov = this.mirror.view === 'face' ? 32 : 50; cam.updateProjectionMatrix();
+    const r = this.renderer, e = r?.toneMappingExposure; if (r) r.toneMappingExposure *= 1.35;   // he is black, and the hall is dim
+    const photo = this.snapshot(cam, 800, 600); if (r) r.toneMappingExposure = e;
+    this.sound('shutter');
+    return photo && { photo, pose: MIRROR_POSES[this.mirror.pose][0] };
+  }
   exitMirror() {
     if (this.mode !== 'mirror') return;
     this.mode = 'play'; this.player.posed = false; this.player.locked = false;
@@ -403,6 +416,7 @@ export class Game {
         if (I.hit('arrowleft', 'a', 'q')) this.setMirrorPose(this.mirror.pose - 1);
         if (I.meow) this.setMirrorPose(MIRROR_POSES.findIndex(p => p[0] === 'meow'));
         if (I.hit('v')) this.setMirrorView();
+        if (I.hit('p')) this.ui.mirrorShoot?.();
         if (I.hit('escape', 'e')) this.exitMirror();
       } else {
         this.mirror.auto = (this.mirror.auto || 0) + dt;

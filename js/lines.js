@@ -303,3 +303,36 @@ export const UI = {
   objBus: 'Don\u2019t. Make. A. Sound',
   objOffice: 'Get t\u2019attention o\u2019 them English folk',
 };
+
+// What he says when he puts something on at the mirror (or takes it off). They take turns.
+export const DRESSING = {
+  cap: ['Now that\u2019s a hat.', 'Sits right, does that. Me grandad had one.', 'Flat cap. First sensible thing in this flat.'],
+  bobble: ['It\u2019s a hat wi\u2019 a ball on. It\u2019s warm. Say nowt.', 'Somebody\u2019s gran knitted that. Show some respect.'],
+  beret: ['No. No. Get it off me.', 'A beret. On me. I can never go home now.', 'If anyone from Skipton sees this, I\u2019m on an exchange.'],
+  wool: ['Proper wool, that. Off a proper sheep.', 'That\u2019ll do for a wet Tuesday at t\u2019match.'],
+  theo: ['It\u2019s HIS. It smells of him. Coffee and vowels.', '\u2018Écharpe.\u2019 Get this sneeze off me neck.'],
+  hat: ['Draughty, now.', 'Ears are cold. Thanks for that.'],
+  scarf: ['Neck\u2019s cold. That\u2019s Paris for you.', 'Collar\u2019s back, then. Like a parcel wi\u2019 a label on.'],
+};
+
+// The photos taken at the mirror end up on Théo's lost-cat posters. For each pose: what Théo writes under it,
+// what that means, and what Pépin thinks of it.
+export const SNAPS = {
+  scorn: { fr: 'Il est un peu timide.', en: 'He\u2019s a bit shy.', back: 'Shy. I\u2019m not shy, I\u2019m judging.' },
+  sit: { fr: 'Sage comme une image\u00a0!', en: 'Good as gold!', back: 'I\u2019m sat down. That\u2019s all this is.' },
+  sulk: { fr: 'Mon petit boudin boude.', en: 'My little sausage is sulking.', back: '\u2018Boudin.\u2019 That\u2019s black pudding. \u2026I\u2019ll allow that one.' },
+  statue: { fr: 'Un vrai petit roi\u00a0!', en: 'A proper little king!', back: 'King. And we all know what they did wi\u2019 theirs.' },
+  loaf: { fr: 'Mon petit pain de mie\u00a0!', en: 'My little loaf of bread!', back: 'Bread. He\u2019s called me bread.' },
+  groom: { fr: 'Quel coquet\u00a0!', en: 'So vain!', back: 'It\u2019s called washing. You should try it.' },
+  stretch: { fr: 'Il fait son yoga\u00a0!', en: 'He\u2019s doing his yoga!', back: 'It\u2019s a stretch. It were a stretch before yoga were.' },
+  arch: { fr: 'Oh, le gros dos\u00a0!', en: 'Oh, look at that back!', back: 'That\u2019s a warning, pal.' },
+  meow: { fr: 'Il me parle\u00a0!', en: 'He\u2019s talking to me!', back: 'I am. And you\u2019d not like it.' },
+  tilt: { fr: 'Il comprend tout\u00a0!', en: 'He understands everything!', back: 'Every word. That\u2019s the trouble.' },
+  question: { fr: 'Quelle queue magnifique\u00a0!', en: 'What a magnificent tail!', back: '\u2018Queue.\u2019 Five letters, one sound. Typical.' },
+  hunt: { fr: 'Le grand chasseur\u00a0!', en: 'The mighty hunter!', back: 'There were a pigeon. Then you shouted.' },
+  meerkat: { fr: 'Il veut un bisou\u00a0!', en: 'He wants a kiss!', back: 'I want a window.' },
+  roll: { fr: 'Il veut des papouilles\u00a0!', en: 'He wants a tummy rub!', back: 'Go on, then. Count your fingers after.' },
+  side: { fr: 'Ma petite crevette\u00a0!', en: 'My little shrimp!', back: 'Can\u2019t even lie down without being called summat.' },
+  curl: { fr: 'Mon petit croissant\u00a0!', en: 'My little croissant!', back: 'Croissant. He went there. I were asleep.' },
+  stand: { fr: 'Un vrai petit gentleman anglais.', en: 'A proper little English gentleman.', back: 'ENGLISH? Yorkshire.' },
+};

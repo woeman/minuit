@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
-import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
+import { setupMirror } from './mirror.js';
+import { describe } from './album.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -70,17 +71,13 @@ const ui = {
   cut(on) { document.body.classList.toggle('cut', on); },
   watch(on) { document.body.classList.toggle('watching', on); },
   level() { },
-  mirror(on, game) {
-    $('#mirror').classList.toggle('hidden', !on);
-    document.body.classList.toggle('mirroring', on);
-    if (on) { setTab('poses'); $('#mirror').classList.remove('folded'); ui.mirrorView('reflet'); }
-    requestAnimationFrame(frame);
-    $('#touch').classList.toggle('hidden', on || !touch || game?.watch);
-    if (on) buildMirror(game);
-    else $('#touch').classList.toggle('hidden', !touch || G.watch);
+  mirror(on) {
+    M.mirror(on);
+    $('#touch').classList.toggle('hidden', on || !touch || G.watch);
   },
-  mirrorView(v) { $('#bView').textContent = v === 'face' ? 'Reflection' : 'Face on'; },
-  mirrorPose(i) { document.querySelectorAll('#poses button').forEach((b, k) => b.classList.toggle('sel', k === i)); },
+  mirrorView(v) { M.mirrorView(v); },
+  mirrorPose(i) { M.mirrorPose(i); },
+  mirrorShoot() { M.shoot(); },
   caught(info, done) {
     const c = $('#caught');
     c.querySelector('img').src = info.photo || '';
@@ -94,8 +91,8 @@ const ui = {
     c.querySelector('.mutter').textContent = info.mutter;
     c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
-    const col = G.cat.look.collar;
-    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (COLLAR_FR(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
+    c.querySelector('.desc').innerHTML = `${describe(G.cat.look)} Répond au nom de <b>Pépin</b>.`;
+    M.found(info);
     c.classList.remove('hidden');
     // restart the animations
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
@@ -105,7 +102,7 @@ const ui = {
   },
   end(info) {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
-    $('#end img').src = info.photo || '';
+    $('#end img').src = info.photo || ''; M.home(info);
     const m = Math.floor(info.secs / 60), s = info.secs % 60;
     $('#end h2').textContent = `Attempt no. ${info.attempt}: carried home`;
     $('#stats').innerHTML = [
@@ -116,46 +113,8 @@ const ui = {
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   },
 };
-// Keep Pépin in the open part of the screen: shift the picture away from the mirror panel.
-function frame() {
-  const m = $('#mirror'), cam = G.camera, W = innerWidth, H = innerHeight;
-  if (G.mode !== 'mirror' || m.classList.contains('hidden')) { cam.clearViewOffset(); document.body.style.setProperty('--sheet', '0px'); return; }
-  const r = m.getBoundingClientRect();
-  const side = r.top < H * .4 && r.width < W * .6;   // a side panel, not a bottom sheet
-  if (side) cam.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
-  else cam.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
-  document.body.style.setProperty('--sheet', side ? '0px' : `${Math.round(H - r.top)}px`);
-}
-function setTab(t) {
-  document.querySelectorAll('#mirror .tabs button').forEach(b => b.classList.toggle('sel', b.dataset.tab === t));
-  $('#poses').classList.toggle('hidden', t !== 'poses'); $('#looks').classList.toggle('hidden', t !== 'looks');
-  $('#mirror').classList.remove('folded');
-  requestAnimationFrame(frame);
-}
-$('#mirror .tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
-$('#bFold').onclick = () => { $('#mirror').classList.toggle('folded'); requestAnimationFrame(frame); };
-$('#bView').onclick = () => G.setMirrorView();
-if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => frame()).observe($('#mirror'));
-const COLLAR_FR = (hex) => LOOK_OPTIONS.collar.find(c => c[1] === hex)?.[2];
-
-function buildMirror(game) {
-  $('#poses').innerHTML = MIRROR_POSES.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
-  $('#poses').onclick = e => { const b = e.target.closest('button'); if (b) game.setMirrorPose(+b.dataset.i); };
-  const L = game.cat.look;
-  const rows = [['eyes', 'Eyes', true], ['collar', 'Collar', true], ['tag', 'Tag', true], ['socks', 'Socks', false], ['locket', 'Bib', false]];
-  $('#looks').innerHTML = rows.map(([k, label, sw]) => `<div class="row" data-k="${k}"><b>${label}</b>${LOOK_OPTIONS[k].map(([n, v], i) =>
-    sw ? `<button class="sw${v === null ? ' none' : ''}${L[k] === v ? ' sel' : ''}" data-i="${i}" title="${n}" aria-label="${n}" style="background:${v || ''}"></button>`
-      : `<button class="txtsw${L[k] === v ? ' sel' : ''}" data-i="${i}">${n}</button>`).join('')}</div>`).join('');
-  $('#looks').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const k = b.closest('.row').dataset.k, v = LOOK_OPTIONS[k][+b.dataset.i][1];
-    game.setLook(k, v);
-    b.closest('.row').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
-  };
-  ui.mirrorPose(game.mirror.pose);
-}
-
 const G = new Game({ renderer, ui, audio, input, low, aspect: innerWidth / innerHeight });
+const M = setupMirror(G), frame = M.frame;
 window.minuit = G; // handy for testing in the console
 
 // ---------- menus ----------

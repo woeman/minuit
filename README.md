@@ -16,7 +16,7 @@ Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **
 
 To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
 
-Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses and Pépin's look).
+Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album).
 
 ## Folder layout
 
@@ -29,6 +29,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/cat.js` | Pépin: his animation, poses and look. |
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
+| `js/outfits.js` | His wardrobe: hats, scarves and their cloth. New colours go in the list at the top. |
+| `js/mirror.js`, `js/album.js`, `css/mirror.css` | The mirror's panel, the photo album (kept on the player's device) and the posters photos open as. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
@@ -46,7 +48,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `outfit-check.mjs` tries every hat and scarf in every pose, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Changing the light
 
@@ -70,5 +72,7 @@ Théo turns up in every one of them.
 5. **The office** (`js/levels/office.js`): up onto the planter, onto the window ledge, and knock for the English.
 
 Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge along the way.
+
+At the mirror, the shutter (or P) takes a photo of the pose he is in. The album has a frame for each pose and also keeps every lost-and-found photo from the game. What he wears stays on in the levels and is described, in French, on his posters.
 
 A scene is a list of steps in the level file. A step marked `hush` waits until everyone has finished talking, so ad libs can be any length.
