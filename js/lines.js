@@ -9,6 +9,7 @@
 import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
 import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpool
 import { MISCHIEF_LINES } from './mischief-lines.js';
+import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
 
 export const WHO = {
@@ -158,11 +159,6 @@ export const LINES = {
     '\u2018Bit of cabbage.\u2019 Cabbage again! It\u2019s t\u2019whole country!',
     'It\u2019s cabbage again. They see a cat, they think of coleslaw.',
   ] },
-  kid1: { who: 'child', fr: 'Maman\u00a0! Il est sous le monsieur, le chat\u00a0!', en: 'Mum! The cat\u2019s under the man!', back: ['Shurrup, Lucas.', 'Four year old and he\u2019s fluent. Tragic.'] },
-  kid2: { who: 'mother', fr: 'Mais non, mon trésor. Regarde plutôt la Seine.', en: 'Don\u2019t be silly, treasure. Look at the Seine.', back: [
-    ['\u2018Treasure.\u2019 T\u2019lad gets \u2018treasure\u2019. I get \u2018flea\u2019.', 'Hang on. River? There\u2019s no river on t\u2019way to t\u2019station.'],
-    ['\u2018La Seine.\u2019 It\u2019s a she, t\u2019river. So\u2019s t\u2019table. I give up.', 'Hang on. What river?'],
-  ] },
   stop: { who: 'voice', fr: 'Prochain arrêt\u00a0: Quai des Lumières.', en: 'Next stop: Quai des Lumières.', back: [
     ['\u2018Quai.\u2019 Four letters, and they say \u2018kay\u2019.', '\u2026I\u2019m on t\u2019wrong bus.'],
     ['\u2018Prochain arrêt.\u2019 Sounds like a threat.', '\u2026I\u2019m on t\u2019wrong bus.'],
@@ -229,6 +225,7 @@ for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
 export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT, ...COACH.JUDGE_AT };   // how many there are in each level
 
 Object.assign(LINES, MISCHIEF_LINES);
+Object.assign(LINES, BUS_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
 
 // ---------- having a moan (M) ----------
@@ -318,6 +315,7 @@ export const UI = {
   objHall: 'Get out t\u2019big door. No seeing, no speaking',
   objStreet: 'Get on t\u2019bus. Not wi\u2019 him',
   objBus: 'Don\u2019t. Make. A. Sound',
+  objRide: 'Ruin his journey, unseen',
   objOffice: 'Get t\u2019attention o\u2019 them English folk',
 };
 
