@@ -27,6 +27,7 @@
 
   <!-- in-game HUD -->
   <div id="hud" class="hidden">
+    <div id="den" aria-hidden="true"></div>
     <div id="objective"><b></b><span></span></div>
     <div id="tools">
       <button id="bSubs" class="tool" title="English subtitles for the humans">EN</button>
@@ -34,7 +35,8 @@
       <button id="bMusic" class="tool" title="Music">♪</button>
       <button id="bPause" class="tool" title="Pause (Esc)">❚❚</button>
     </div>
-    <div id="eye" aria-hidden="true"><svg viewBox="0 0 64 40"><path class="lid" d="M2 20 Q32 -6 62 20 Q32 46 2 20Z"/><circle class="iris" cx="32" cy="20" r="9"/><path class="fill" d="M2 20 Q32 -6 62 20 Q32 46 2 20Z"/></svg><span id="hidden">hidden</span></div>
+    <div id="eye" aria-hidden="true"><svg viewBox="-6 -10 84 84"><clipPath id="eyeClip"><path d="M4 32 Q36 27 68 32 Q36 37 4 32Z"/></clipPath><path class="lid" d="M4 32 Q36 27 68 32 Q36 37 4 32Z"/><g clip-path="url(#eyeClip)"><rect class="fill" x="0" y="62" width="72" height="0"/><g class="ball"><circle class="iris" cx="36" cy="32" r="11"/><ellipse class="pupil" cx="36" cy="32" rx="2" ry="9"/></g></g><g class="marks"></g></svg><span class="word"></span></div>
+    <div id="lesson" role="status"><p></p><div><span></span><button id="bLesson">Skip this</button></div></div>
     <div id="doorRing"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="track"/><circle cx="20" cy="20" r="16" class="arc"/></svg><span>door</span></div>
     <div id="prompt"><kbd>E</kbd><span></span></div>
     <div id="subs"><b class="who"></b><p class="fr"></p><p class="en"></p></div>
@@ -62,13 +64,14 @@
       <p class="sub">Escape attempt no. <span class="no">47</span></p>
     </div>
     <div id="plans" class="plans" role="radiogroup" aria-label="Which way out"></div>
+    <div class="nerve"><div role="radiogroup" aria-label="How hard the sneaking is"></div><span class="is"></span></div>
     <nav>
       <button id="bPlay" class="big">Play</button>
       <button id="bWatch">Watch me play</button>
       <button id="bMirror">The mirror</button>
       <button id="bRecord">The record <small></small></button>
     </nav>
-    <p class="keys"><kbd>W A S D</kbd> walk · <kbd>I J K L</kbd> camera · <kbd>U O</kbd> zoom · <kbd>Space</kbd> jump · <kbd>C</kbd> sneak · <kbd>E</kbd> do it · <kbd>M</kbd> have a moan · <kbd>F</kbd> change stance</p>
+    <p class="keys"><kbd>W A S D</kbd> walk · <kbd>I J K L</kbd> camera · <kbd>U O</kbd> zoom · <kbd>Space</kbd> jump · <kbd>C</kbd> sneak · <kbd>E</kbd> do it · <kbd>M</kbd> meow, and they come to look · <kbd>F</kbd> change stance</p>
     <p class="note">Prototype. Everyone in it speaks French, except the cat, who wishes they wouldn’t.</p>
   </section>
 
@@ -170,6 +173,8 @@
       <button id="bResume" class="big">Carry on</button>
       <button id="bRestart">Start this bit again</button>
       <button id="bQuit">Menu</button>
+      <h3>Sneaking</h3>
+      <div class="nerve"><div role="radiogroup" aria-label="How hard the sneaking is"></div><span class="is"></span></div>
       <h3>Picture <span id="pace"></span></h3>
       <div id="picks"></div>
     </div>

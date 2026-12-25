@@ -11,6 +11,8 @@ import { M } from '../materials.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 import { Mischief } from '../mischief.js';
+import { addMime, unseen } from '../mime.js';
+import { Lesson, firstSight, taught } from '../lesson.js';
 import * as Props from '../mischief-props.js';
 
 export const MODELS = ['chair.dining', 'plant.table', 'decor.vase-brass'];
@@ -79,10 +81,15 @@ export function build(game) {
   const lodge = M.darkWood('#c9a98c'), paper = surface('paint', '#b9a67e'), lw = (x0, z0, x1, z1, y0, y1) => wall(x0, z0, x1, z1, y0, y1, lodge, .12);
   lw(LX, lz0, LX, 3.6, 0, LC); lw(LX, 5.4, LX, lz1, 0, LC);
   lw(LX, 3.6, LX, 5.4, 0, 1.0); lw(LX, 3.6, LX, 5.4, 2.25, LC);
-  lw(LX, lz0, X1, lz0, 0, LC); lw(LX, lz1, X1, lz1, 0, LC);
+  lw(LX, lz1, X1, lz1, 0, LC);
+  // Her door, at the end by the street: she only comes out of it if there is something to see (lure.js).
+  const DX0 = 2.02, DX1 = 2.82, DH = 2.08; lw(LX, lz0, DX0, lz0, 0, LC); lw(DX1, lz0, X1, lz0, 0, LC); lw(DX0, lz0, DX1, lz0, DH, LC);
+  const herPivot = new THREE.Group(); herPivot.position.set(DX1, 0, lz0); herPivot.userData.dynamic = true; g.add(herPivot);
+  { const lf = panelled(DX1 - DX0 - .012, DH - .012, .05, lodge, [[.16, .92], [1.06, 1.94]], { stile: .1 }); lf.position.set(-(DX1 - DX0) + .006, .006, 0); herPivot.add(lf); for (const s of [-1, 1]) { const k = put(new THREE.SphereGeometry(.026, 18, 12), brass, .07, 1.0, s * .06, lf); k.castShadow = false; rbox(.04, .15, .008, .003, brass, .07, .93, s * .029, lf); } }
+  const herDoorBox = world.add([DX0, 0, lz0 - .06], [DX1, DH, lz0 + .06], 'door'), herDoor = { v: 0, target: 0 };
   const LF = at(new THREE.Group(), LX - .06, 0, 4.4, g, -Math.PI / 2); // its panelled front, facing the hall
   { const F = curve([[0, 0], [.004, .012], [.018, .02], [.03, .01], [.045, 0]], 12); for (const [w, h, x, y] of [[1.0, .68, -1.4, .56], [1.0, 1.72, -1.4, 1.98], [.8, .68, -.42, .56], [.8, .68, .46, .56], [.8, .68, 1.5, .56], [.8, 1.72, 1.5, 1.98]]) { put(frameGeo(w, h, F), lodge, x, y, .001, LF, false); } run(4.0, SK, lodge, 0, 0, 0, LF); run(4.16, CORN.map(p => [p[0] * .6, p[1] * .6]), lodge, 0, LC + .02, 0, LF); }
-  for (const [z, r] of [[lz0 - .06, Math.PI], [lz1 + .06, 0]]) { const E = at(new THREE.Group(), (LX + X1) / 2, 0, z, g, r); put(frameGeo(.86, 1.72, curve([[0, 0], [.004, .012], [.018, .02], [.03, .01], [.045, 0]], 12)), lodge, 0, 1.98, .001, E, false); put(frameGeo(.86, .68, curve([[0, 0], [.004, .012], [.018, .02], [.03, .01], [.045, 0]], 12)), lodge, 0, .56, .001, E, false); }
+  for (const [z, r] of [[lz1 + .06, 0]]) { const E = at(new THREE.Group(), (LX + X1) / 2, 0, z, g, r); put(frameGeo(.86, 1.72, curve([[0, 0], [.004, .012], [.018, .02], [.03, .01], [.045, 0]], 12)), lodge, 0, 1.98, .001, E, false); put(frameGeo(.86, .68, curve([[0, 0], [.004, .012], [.018, .02], [.03, .01], [.045, 0]], 12)), lodge, 0, .56, .001, E, false); }
   box(X1 - LX + .16, .06, lz1 - lz0 + .12, lodge, (LX + X1) / 2, LC, (lz0 + lz1) / 2, g);
   { const p = put(new THREE.PlaneGeometry(1.8, 1.25), M.glass(.1), LX, 1.625, 4.5, g, false); p.rotation.y = Math.PI / 2; }
   world.add([LX - .05, 1.0, 3.6], [LX + .05, 2.25, 5.4], 'glass');
@@ -94,7 +101,10 @@ export function build(game) {
   // the sign on the lodge
   const sg = sign('LOGE', { w: .62, h: .2, bg: '#16211c', fg: '#d8c38a' }); sg.position.set(LX - .072, 2.52, 4.5); sg.rotation.y = -Math.PI / 2; g.add(sg); rbox(.012, .22, .64, .004, brass, LX - .064, 2.41, 4.5, g);
   // inside: wallpaper, desk, lamp, keys on their board, letters waiting, a calendar and a radio
-  for (const [w, x, z, r] of [[4, X1 - .025, 4.4, -Math.PI / 2], [1.15, 2.42, lz0 + .066, 0], [1.15, 2.42, lz1 - .066, Math.PI]]) { const p = put(metric(new THREE.PlaneGeometry(w, LC)), paper, x, LC / 2, z, g, false); p.rotation.y = r; }
+  for (const [w, x, z, r] of [[4, X1 - .025, 4.4, -Math.PI / 2], [1.15, 2.42, lz1 - .066, Math.PI]]) { const p = put(metric(new THREE.PlaneGeometry(w, LC)), paper, x, LC / 2, z, g, false); p.rotation.y = r; }
+  for (const [w, h, x, y] of [[DX0 - LX - .06, LC, (LX + .06 + DX0) / 2, LC / 2], [X1 - DX1, LC, (DX1 + X1) / 2, LC / 2], [DX1 - DX0, LC - DH, (DX0 + DX1) / 2, (LC + DH) / 2]]) put(metric(new THREE.PlaneGeometry(w, h)), paper, x, y, lz0 + .066, g, false);
+  // he can get in there while she is out, and under her desk
+  world.add([1.95, .7, 3.4], [2.55, .75, 5.0], 'desk'); for (const z of [3.5, 4.9]) world.add([1.98, 0, z - .03], [2.52, .7, z + .03], 'desk'); world.add([1.96, .2, 3.5], [2.02, .7, 4.9], 'desk'); world.addHide([2.0, 0, 3.5], [2.55, .6, 4.9], 'desk');
   rbox(.6, .035, 1.6, .008, lodge, 2.25, .715, 4.2, g); for (const z of [3.5, 4.9]) rbox(.54, .715, .05, .006, lodge, 2.25, 0, z, g); box(.02, .5, 1.4, lodge, 2.0, .2, 4.2, g);
   turned([[0, 0], [.08, 0], [.078, .012], [.03, .024], [.014, .05], [.02, .12], [.012, .2], [.012, .3], [0, .3]], brass, 2.28, .75, 3.62, g, 28); lathe([[.15, .25], [.135, .3], [.09, .345], [.03, .36]], plain('#23573c', { roughness: .12, side: THREE.DoubleSide, emissive: '#1d7a4a', emissiveIntensity: .7 }), 2.28, .75, 3.62, g, 36); put(new THREE.SphereGeometry(.032, 16, 12), plain('#fff3dc', { emissive: '#ffcf90', emissiveIntensity: 8 }), 2.28, 1.02, 3.62, g);
   for (let i = 0; i < 7; i++) { const e = box(.12, .0015, .2, plain(['#eee6d2', '#dfe6ea', '#e7d7b4'][i % 3], { roughness: .8 }), 2.18 + (i % 3) * .025, .751 + i * .0016, 4.35 + (i % 2) * .02, g); e.rotation.y = i * .4; }
@@ -179,6 +189,7 @@ export function build(game) {
   const concierge = new Human(PEOPLE.concierge);
   concierge.root.position.set(2.75, 0, 4.35); concierge.yaw = -Math.PI / 2; concierge.faceTo = -Math.PI / 2;
   concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55; concierge.eyeUp = .12;   // she cranes over the sill
+  concierge.way = [{ x: 2.78, z: 3.2 }, { x: 2.45, z: 2.95, fn: () => herTurn() }, { x: 2.42, z: 1.9 }];   // out of her lodge, for lure.js
   const resident = new Human(PEOPLE.resident); resident.root.visible = false; resident.range = 5.5;
   const postman = new Human(PEOPLE.postman); postman.root.visible = false; postman.range = 5.5;
   const owner = new Human(PEOPLE.owner); owner.root.visible = false; owner.range = 6;   // of all the halls in Paris
@@ -191,16 +202,30 @@ export function build(game) {
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.4, lamps, box: [[-3.2, 0, -5], [3.2, C, 14]], cell: .15, probes: [{ pos: [0, 1.7, 3.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [-.2, 1.7, 8.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [2.4, 1.8, 5.2], min: [LX, 0, lz0], max: [X1, LC, lz1] }, { pos: [0, 2.5, -3] }] },
   };
 
+  // Nobody asked him to rehearse in here. He does his wall by the lantern with his back to the stairs, then his rope at the door end, facing up the hall.
+  const mime = level.mime = addMime(game, level, 'mime', { range: 6.2, roam: [-2.7, .4, 2.7, 10.4], beats: [
+    { x: .05, z: 7.0, face: 180, act: 'wall', secs: 9, look: 200 }, { x: 1.15, z: 1.75, face: 60, act: 'rope', secs: 9, look: -10 },
+  ] });
+
   // Door: 0 shut, 1 open.
   const door = { v: 0, target: 0, holdUntil: 0 };
   const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; door.warned = false; game.sound('bigdoor'); };
   level.door = door;
+  // her own door opens in front of her and shuts behind her, but never on a cat
+  const herTurn = () => { if (!herDoor.target) game.sound('creak'); herDoor.target = 1; };
+  const lodgeTick = (dt) => {
+    const c = concierge.root.position, p = game.player.pos, by = Math.hypot(c.x - 2.42, c.z - lz0) < .95, cat = p.x > LX - .1 && p.z > lz0 - .35 && p.z < lz1;
+    if (herDoor.target && !by && !cat && !game.lure.away(concierge)) { herDoor.target = 0; game.sound('handle'); }
+    herDoor.v += Math.sign(herDoor.target - herDoor.v) * Math.min(Math.abs(herDoor.target - herDoor.v), dt * 2); herPivot.rotation.y = -herDoor.v * 1.3; herDoorBox.on = herDoor.v < .4;
+  };
+  level.herDoor = herDoor;
 
   // The concierge reads her post, then looks up and watches the hall.
   let cyc = 0, letters = 0;
   const conciergeTick = (dt) => {
+    if (game.lure?.away(concierge)) { level.readingLeft = level.watchingLeft = 0; return; }   // gone to see about a cat
     cyc += dt;
-    const period = 13, reading = cyc % period < 5.5;
+    const period = 13, reading = cyc % period < 5.5 && !(concierge.alarm > 0);
     concierge.blind = reading;
     level.readingLeft = reading ? 5.5 - cyc % period : 0; level.watchingLeft = reading ? 0 : period - cyc % period;
     concierge.scanAmp = reading ? 0 : .75;
@@ -238,7 +263,7 @@ export function build(game) {
     const lt = level.t % LOOP;
     if (si < S.length && lt >= S[si].t) { S[si].fn(); si++; }
     if (lt < live) si = 0;
-    conciergeTick(live);
+    conciergeTick(live); lodgeTick(dt);
     crimes.update(dt);
     for (const h of level.humans) h.update(dt);
     // the door swings open, waits, then closes on its spring
@@ -255,23 +280,26 @@ export function build(game) {
     if (P.z < -.4) { game.next('street'); }
   };
 
+  const first = !game.watch && !taught();
+  if (first) new Lesson(game, level, { hides: [[-2.45, 7.8], [-2.6, 6.2]], mime });
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
     { t: .6, fn: () => game.say('hall1') },
     { t: 3.6, hush: true, fn: () => { game.say('hall2'); } },
-    { t: 5.8, hush: true, fn: () => game.endIntro() },
+    ...(first ? firstSight(game, mime, 5.8) : []),
+    { t: first ? 8.4 : 5.8, hush: true, fn: () => game.endIntro() },
   ];
 
-  // Watch-me-play: first a careless walk down the middle (and a lost-and-found photo), then the patient way,
-  // from hiding place to hiding place while Madame Lefèvre reads her post.
-  const reading = (s = 2.6) => g => g.level.readingLeft > s;
+  // Watch-me-play: first a careless walk down the middle (and a mime, and a lost-and-found photo), then the patient way,
+  // from hiding place to hiding place while Madame Lefèvre reads her post and the mime is busy.
+  const reading = (s = 2.6) => g => g.level.readingLeft > s && unseen(g, s);
   level.autopilot = [
     { wait: .5 }, { until: g => g.level.watchingLeft > 6.5 }, { go: [0, 6.5] }, { go: [.2, 4.6] }, { wait: 8 },
   ];
   level.autopilotRetry = [
     { wait: .4 },
     { until: reading(3.5), sneak: true }, { go: [-1.95, 8.3] }, { go: [-1.95, 7.75] },
-    { until: reading(), sneak: true }, { go: [-2.55, 6.2] },
+    { until: reading(), sneak: true }, { go: [-2.55, 6.2] }, { wait: .3 }, { act: true }, { wait: 1.2 }, { fn: g => g.moan() }, { wait: 9 },
     { until: reading(), sneak: true }, { go: [-2.2, 4.6] }, { go: [-2.0, 3.35] },
     { until: reading(), sneak: true }, { go: [-1.95, 1.05] },
     { until: g => { const [, r, p] = g.level.humans; return g.level.door.v > .8 && ((r.active && r.root.position.z < -.4) || (p.active && p.pi >= 4 && p.root.position.z < -.4)); }, sneak: true },
