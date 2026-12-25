@@ -20,17 +20,17 @@ export class Drama {
   // Who the follow spots are on: [the villain, the cat], either of them null.
   get cast() {
     const G = this.game, L = this.level, D = G.duel; if (D) return [D.marcel.cat.root.position, G.player.pos, true];
-    const T = G.tricks, a = T?.act; if (a && a.phase !== 'after') return [a.m.h.root.position, T.holding ? G.player.pos : null];
-    const m = G.mode === 'play' && (L.mimes || []).find(m => m.hunting && m.h.root.visible); return m ? [m.h.root.position, null] : null;
+    const T = G.tricks, a = T?.act; if (a && a.phase !== 'after') return [a.m.h.root.position, G.player.pos];
+    const m = G.mode === 'play' && (L.mimes || []).find(m => m.hunting && m.h.root.visible); return m ? [m.h.root.position, G.player.hidden ? null : G.player.pos] : null;   // the cat has one too, so that he can be seen running for it
   }
 
   update(dt) {
     const G = this.game, cast = this.cast, cam = G.camera?.position, P = G.player.pos;
     if (!!cast !== !!this.on) { G.sound(cast ? 'spotOn' : 'spotOff'); } this.on = cast;
-    this.dim += ((cast ? cast[2] ? .55 : .62 : 0) - this.dim) * Math.min(1, dt * (cast ? 9 : 2.5));
+    this.dim += ((cast ? cast[2] ? .55 : .5 : 0) - this.dim) * Math.min(1, dt * (cast ? 9 : 2.5));
     this.spots.forEach((l, i) => {
       const at = cast?.[i]; if (!at) { l.power = Math.max(0, l.power - dt * 2400); return; }
-      const fresh = l.power <= 0, small = i || cast[2], aim = this.v.set(at.x, at.y + (small ? .16 : .95), at.z); l.power = (cast[2] ? 5.2 : 16) * this.high * this.high; l.beam = cast[2] ? .5 : 1.1;
+      const fresh = l.power <= 0, small = i || cast[2], aim = this.v.set(at.x, at.y + (small ? .16 : .95), at.z); l.power = (cast[2] ? 5.2 : i ? 6 : 16) * this.high * this.high; l.shadow = !!cast[2] || !i; l.beam = cast[2] || i || G.low ? .4 : 1.1;
       if (fresh) l.target.copy(aim); else l.target.lerp(aim, Math.min(1, dt * 6));   // whoever is working it is always a little behind
       // it hangs above and to one side, over the camera's shoulder
       const s = i ? 1 : -1, dx = (cam ? cam.x : P.x) - at.x, dz = (cam ? cam.z : P.z) - at.z, d = Math.hypot(dx, dz) || 1, k = this.high * .3; l.angle = small ? 8 : 14;
