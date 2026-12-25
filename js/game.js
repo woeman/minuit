@@ -100,7 +100,7 @@ export class Game {
     this.cat.root.removeFromParent();
     this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
-    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
+    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); if (!opts.hold) this.audio?.voice.hush();
     nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
     L.hour = now.day ? null : now; lampsOn(L, this.low);
@@ -122,6 +122,10 @@ export class Game {
     else if (opts.scene) this.cutscene(L[opts.scene], false);
     else if (opts.returned && L.returned) this.cutscene(this.broughtBack(L), true);
     else if (L.intro) this.cutscene(L.intro, true); else this.mode = 'play';
+    if (opts.hold) {   // made ready behind the photo: it all waits, with Théo already at the door
+      if (this.cut && L.returned) { this.cut.steps[this.cut.i++].fn(); this.rig.fixed?.(0); }
+      this.held = this.mode; this.mode = 'caught';
+    }
     this.ui.level(id);
     return L;
   }
@@ -147,8 +151,8 @@ export class Game {
     if (this.switching) return;
     this.switching = true;
     const trip = this.trip = (this.trip || 0) + 1;
-    this.ui.fade(1, instant ? 0 : .5, () => {
-      if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .6); });
+    this.ui.fade(1, instant ? 0 : .3, () => {
+      if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .4); });
     });
   }
   // Going back to the menu in the middle of a change of level.
@@ -162,7 +166,7 @@ export class Game {
     if (opts.quiet && this.talking) return;
     if (this.lineQ.some(l => l.of === line) || this.lineT > 0 && this.line?.of === line) return;   // he is already on about it
     if (line.called) this.stats.called.add(line.called);
-    const said = { ...line, of: line, at: this.time };
+    const said = { ...line, of: line, at: this.mode === 'cut' ? null : this.time };   // what is said in a scene is always worth hearing
     if (opts.now) { this.lineQ.unshift(said); if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine(); return; }
     this.lineQ.push(said);
     // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
@@ -402,14 +406,19 @@ export class Game {
     const mutter = this.retort(line.back)[0], lines = [line, { who: 'pepin', en: mutter }];
     this.audio?.voice.run(lines, 1.1);
     const talk = this.audio?.voicesOn ? 1.1 + lines.reduce((t, l) => t + spoken(l) + .35, 0) : 0;
-    this.ui.caught({ photo, who: h.look.name, own, line, mutter: words(lines[1]), talk, count: this.stats.caught }, () => {
-      this.audio?.voice.hush();
-      // returned: back to the start of this part
-      this.input.enabled = !this.watch;
-      const id = this.levelId;
-      this.open(id, { returned: true }, () => {
+    // The way back to the start of this part is made ready while the photo is being looked at.
+    const id = this.levelId; let began = false, ready = false, seen = false;
+    const go = () => { if (!ready || !seen) return; this.mode = this.held; this.input.enabled = this.mode === 'play' && !this.watch; };
+    const fetch = () => {
+      if (began) return; began = true;
+      this.open(id, { returned: true, hold: true }, () => {
         if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
+        ready = true; go();
       });
+    };
+    if (this.look) setTimeout(() => { if (this.mode === 'caught' && this.levelId === id) fetch(); }, 2600);   // once the card has settled
+    this.ui.caught({ photo, who: h.look.name, own, line, mutter: words(lines[1]), talk, count: this.stats.caught }, () => {
+      this.audio?.voice.hush(); seen = true; fetch(); go();
     });
   }
 
@@ -448,17 +457,17 @@ export class Game {
   // Every capture ends the same way: Théo carries him back to where he started, delighted, and Pépin is not.
   broughtBack(L) {
     const R = L.returned, S = L.spawn, o = L.owner, [fx, fz] = R.from, y = R.y || 0, a = Math.atan2(S.x - fx, S.z - fz);
-    const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55];
+    const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55], far = Math.min(1.5, Math.hypot(at[0] - fx, at[1] - fz));   // he comes in on his last few steps
     return [
       { t: 0, fn: () => {
-        o.root.visible = true; o.blind = true; o.root.position.set(fx, y, fz); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
+        o.root.visible = true; o.blind = true; o.root.position.set(at[0] - dx * far, y, at[1] - dz * far); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
         o.setPath([{ x: at[0], z: at[1] }]); this.carry(o); this.cat.setPose('disgust', 20);
         this.camShot(R.cam, [at[0] - dx * .3, y + 1.12, at[1] - dz * .3], { slide: [0, 0, 0] });
       } },
-      { t: .7, fn: () => this.say(R.line) },
-      { t: 4.4, hush: true, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, y + .55, S.z], { slide: [0, 0, 0] }); } },
-      { t: 5.2, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
-      { t: 6.6, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
+      { t: .3, fn: () => this.say(R.line) },   // and he is still saying it when Pépin has got away from him
+      { t: 1.9, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, y + .55, S.z], { slide: [0, 0, 0] }); } },
+      { t: 2.5, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
+      { t: 3.4, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
     ];
   }
   // The player moves Pépin's root every frame; in Théo's arms it belongs to Théo's chest instead.
@@ -502,7 +511,7 @@ export class Game {
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }
-    if (this.cut) {
+    if (this.cut && this.mode !== 'caught') {
       // a step marked hush waits until everyone has finished talking, however long the ad libs were
       const C = this.cut; C.t += dt;
       while (C.i < C.steps.length && C.steps[C.i].t <= C.t) {

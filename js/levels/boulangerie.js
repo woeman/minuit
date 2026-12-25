@@ -175,9 +175,8 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sit', 5); game.camShot([-2.2, 1.0, -3.9], [-1.5, 1.35, 0], { slide: [.3, .05, 0] }); game.say('bread1'); } },
-    { t: 3.0, hush: true, fn: () => { game.camShot([-.4, 1.1, 14.9], [2.6, 1.1, 12.9], { slide: [.2, 0, 0] }); game.say('bread2'); } },
-    { t: 5.6, hush: true, fn: () => { game.camShot([-3.65, .36, -1.75], [-4.65, .24, -1.15]); game.cat.setPose('scorn', 5); game.say('bread3'); } },
-    { t: 7.6, hush: true, fn: () => { game.player.posed = false; open(1.5); game.endIntro(); } },
+    { t: 3.0, fn: () => { game.camShot([-.4, 1.1, 14.9], [2.6, 1.1, 12.9], { slide: [.2, 0, 0] }); game.say('bread2'); game.say('bread3'); } },
+    { t: 6.4, fn: () => { game.player.posed = false; open(1.5); game.endIntro(); } },
   ];
   level.returned = { from: [-7.4, -1.7], line: 'backBread', cam: [-2.9, 1.15, -2.55] };
   level.afterReturn = () => open(1.5);

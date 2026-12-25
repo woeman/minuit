@@ -257,9 +257,8 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
-    { t: .6, fn: () => game.say('hall1') },
-    { t: 3.6, hush: true, fn: () => { game.say('hall2'); } },
-    { t: 5.8, hush: true, fn: () => game.endIntro() },
+    { t: .4, fn: () => { game.say('hall1'); game.say('hall2'); } },
+    { t: 3.4, fn: () => game.endIntro() },   // he says the rest of it with the player in charge
   ];
 
   // Watch-me-play: first a careless walk down the middle (and a lost-and-found photo), then the patient way,

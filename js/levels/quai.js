@@ -185,12 +185,10 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('meerkat', 5); game.camShot([-7.4, 1.35, -1.0], [9, 1.9, 4.4], { slide: [.25, .02, .1] }); } },
-    { t: .8, fn: () => game.say('quai1') },
-    { t: 3.0, hush: true, fn: () => { game.camShot([12.6, 1.15, 5.6], [8.6, 1.75, 2.9], { slide: [.12, .03, .05] }); game.say('quai2'); } },
-    { t: 5.0, hush: true, fn: () => { game.cat.setPose('tilt', 5); game.camShot([-7.95, .34, -4.25], [-8.65, .23, -4.9], { slide: [.02, 0, 0] }); game.chat(['hey1', 'hey2']); } },
-    { t: 7.0, hush: true, fn: () => { game.camShot([HOME.x + .5, .27, HOME.z + .98], [HOME.x + .08, .19, HOME.z + .2], { slide: [-.05, 0, -.03] }); game.chat(['hey3', 'hey4', 'hey5']); } },
-    { t: 9.0, hush: true, fn: () => { waitress.first = true; game.camShot([-7.6, .75, -3.2], [-4.6, .95, -5.4], { slide: [.05, 0, 0] }); } },
-    { t: 11.0, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
+    { t: .4, fn: () => game.say('quai1') },
+    { t: 3.0, fn: () => { game.camShot([12.6, 1.15, 5.6], [8.6, 1.75, 2.9], { slide: [.12, .03, .05] }); game.say('quai2'); } },
+    { t: 5.6, hush: true, fn: () => { waitress.first = true; game.cat.setPose('tilt', 5); game.chat(['hey1', 'hey2', 'hey3', 'hey4', 'hey5']); game.camShot([HOME.x + .5, .27, HOME.z + .98], [HOME.x + .08, .19, HOME.z + .2], { slide: [-.05, 0, -.03] }); } },
+    { t: 8.8, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [-11.2, -4.6], line: 'backQuai', cam: [-7.3, 1.15, -3.0] };
   level.afterReturn = () => { reset(); game.say('heyAgain'); };

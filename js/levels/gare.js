@@ -151,11 +151,10 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('meerkat', 5); game.camShot([-6.8, 1.0, 9.1], [2, 6.4, -14], { slide: [.4, .1, -.3] }); } },
-    { t: .8, fn: () => game.say('gare1') },
-    { t: 3.6, hush: true, fn: () => { game.camShot([.9, 3.0, 3.9], [.3, 5.1, GATE + 1], { slide: [0, .03, -.25] }); game.say('gare2'); } },
-    { t: 6.4, hush: true, fn: () => { agent.first = true; game.camShot([-1.2, .7, .4], [.75, 1.1, GATE - .7], { slide: [.05, 0, -.1] }); game.say('gare3'); } },
-    { t: 8.0, hush: true, fn: () => { game.camShot([-4.2, .75, 5.6], [-6.7, .5, 3.6], { slide: [-.1, 0, -.05] }); } },
-    { t: 10.0, hush: true, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
+    { t: .4, fn: () => game.say('gare1') },
+    { t: 3.2, fn: () => { game.camShot([.9, 3.0, 3.9], [.3, 5.1, GATE + 1], { slide: [0, .03, -.25] }); game.say('gare2'); } },
+    { t: 5.8, fn: () => { agent.first = true; game.say('gare3'); game.camShot([-4.2, .75, 5.6], [-6.7, .5, 3.6], { slide: [-.1, 0, -.05] }); } },
+    { t: 8.2, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [3.6, 6.4], line: 'backGare', cam: [-2.9, 1.2, 7.1] };
   level.afterReturn = () => reset();

@@ -38,7 +38,7 @@ for (const id of ['lobby', 'street', ...NEW]) {
   for (const who of names) {
     const G = make(); G.load(id); G.skipCut(); const h = G.level.humans.find(x => x.id === who);
     h.root.visible = true; G.caught(h); poster.done(); let held = false; said = [];
-    for (let i = 0; i < 25 && !(held && free(G)); i++) run(G, 1, () => { held ||= G.carrying; });
+    for (let i = 0; i < 25 && !(held && free(G) && said.some(l => l.cat)); i++) run(G, 1, () => { held ||= G.carrying; });
     const S = G.level.spawn, P = G.player.pos;
     check(held && free(G) && Math.hypot(P.x - S.x, P.z - S.z) < .05 && said.some(l => l.cat) && poster.info.mutter, `${id}: caught by ${who}, carried back in disgust`);
   }

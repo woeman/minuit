@@ -194,15 +194,14 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => game.camShot([-2.4, 1.3, -3.2], [-4.5, .4, -.4]) },
-    { t: .8, fn: () => game.say('street1') },
-    { t: 3.2, hush: true, fn: () => { // out of the café, on the phone, and going nowhere
+    { t: .4, fn: () => game.say('street1') },
+    { t: 3.0, fn: () => { // out of the café, on the phone, and going nowhere
       owner.root.visible = owner.active = true; owner.blind = true; owner.root.position.set(5.6, 0, -.2); owner.yaw = Math.PI; owner.walk = 1.2; owner.head.rotation.x = .4;
       owner.setPath([{ x: 5.6, z: -.95, face: 195, wait: 12 }, { x: 5.6, z: -1.35 }, { x: 11.4, z: -1.75 }, { ...STAND, face: 180 }]);
       game.camShot([4.9, .75, -3.7], [5.8, 1.15, -.6], { slide: [.12, 0, 0] });
     } },
-    { t: 4.2, fn: () => game.say('call') },
-    { t: 5.6, hush: true, fn: () => { game.camShot([-3.7, .42, -1.9], [-4.5, .28, -.5]); game.player.posed = true; game.cat.setPose('scorn', 5); game.say('street2'); } },
-    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 9; game.endIntro(); } },
+    { t: 3.4, fn: () => { game.say('call'); game.say('street2'); } },
+    { t: 6.6, fn: () => { atTheStop(); state.t = 9; game.endIntro(); } },   // Théo is still talking, and Pépin has yet to answer
   ];
   // carried back up the street to his own front door
   level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };

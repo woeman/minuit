@@ -60,6 +60,7 @@ const ui = {
     setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  sneak(on) { $('[data-btn="sneak"]').setAttribute('aria-pressed', on); },
   stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden) {
     const e = $('#eye');

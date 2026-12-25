@@ -138,9 +138,9 @@ export function build(game) {
   level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); life.update(dt); };
   level.intro = [
     { t: 0, fn: () => { game.camShot([-7.5, .5, -2.6], [-8.4, .22, -3.6]); game.player.posed = true; game.cat.setPose('scorn', 20); } },
-    { t: .6, fn: () => game.say('office1') },
-    { t: 2.6, hush: true, fn: () => { game.camShot([-2.3, .9, -3.6], [-.2, 1.5, .1], { slide: [.5, .1, .7] }); game.cat.setPose('question', 6); game.say('office2'); game.say('office3'); } },
-    { t: 5.6, hush: true, fn: () => { game.player.posed = false; game.endIntro(); } },
+    { t: .4, fn: () => game.say('office1') },
+    { t: 2.8, fn: () => { game.camShot([-2.3, .9, -3.6], [-.2, 1.5, .1], { slide: [.5, .1, .7] }); game.cat.setPose('question', 6); game.say('office2'); game.say('office3'); } },
+    { t: 5.8, fn: () => { game.player.posed = false; game.endIntro(); } },
   ];
   level.autopilot = [
     { wait: .5 }, { go: [-3, -2.0] }, { go: [1.3, -1.2] },
