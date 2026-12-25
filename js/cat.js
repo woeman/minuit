@@ -106,6 +106,10 @@ export const POSES = {
     fl: [.045, .15, .165], fr: [-.045, .15, .165], bl: [.05, -.03, -.01], br: [-.05, -.035, .015], hock: [.03, -.03],
     tailUp: -.75, tailCurl: .05, tailSide: 1.25, sway: .3, eyes: .6, ears: 1, grump: 1 }),
   // sat with his back up and his head turned: he has seen it, and he thinks nothing of it
+  // he has seen somebody he can't stand
+  glare: P({ hipY: .085, hipZ: -.075, shY: .185, shZ: .085, arch: .015, headY: .262, headZ: .152, headP: .1,
+    fl: [.026, .02, .1], fr: [-.026, .02, .1], bl: [.048, .012, .005], br: [-.048, .012, .005], hock: [.012, -.074],
+    tailUp: .1, tailCurl: .1, sway: .9, ears: .85, eyes: .8, jaw: .12, grump: 1 }),
   scorn: P({ hipY: .078, hipZ: -.065, shY: .222, shZ: .058, headY: .338, headZ: .092, headP: -.16, headYaw: .6, headRoll: .08,
     fl: [.026, .02, .085], fr: [-.026, .02, .085], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
     tailWrap: .8, sway: .12, eyes: .65, ears: .8, grump: .9 }),

@@ -1,6 +1,11 @@
 // The sounds of rain, wings and a cross cat, made on the fly like the others in audio.js.
 import { Audio } from '../audio.js';
 
+// Tunes for the duel. notes: [MIDI number, quavers], bass: the same, but where in the bar. every, from: in bars.
+const HABANERA = { every: 10, from: 2, bass: [[38, 0], [45, 1.5], [53, 2], [45, 3]], notes: [[74, 1], [73, 1], [72, 1], [72, .5], [72, .5], [71, 1], [70, 1], [69, 1], [69, .5], [69, .5], [68, 1], [67, 1], [65, .5], [67, .5], [65, .5], [64, .5], [65, .67], [67, .67], [65, .66], [64, 2],
+      [72, 1], [71, 1], [70, 1], [70, .5], [70, .5], [69, 1], [68, 1], [67, 1], [67, .5], [67, .5], [65, 1], [64, 1], [62, .5], [64, .5], [62, .5], [61, .5], [62, .67], [64, .67], [62, .66], [62, 2]] };
+const MARSEILLAISE = { every: 10, from: 0, wait: 3, drum: true, bass: [[48, 0], [55, 2]], notes: [[67, .25], [67, .5], [67, .25], [72, 1], [72, 1], [74, 1], [74, 1], [79, 1.5], [76, .5], [72, .5], [72, .25], [76, .25], [72, 1], [69, 1], [77, 2], [74, .75], [71, .25], [72, 2]] };
+
 Object.assign(Audio.prototype, {
   // wings clap as they go up: quick soft slaps that thin out as the bird gets away
   flutter(gain = 1) { for (let i = 0; i < 13; i++) { const w = i * .062 + Math.random() * .008, k = (1 - i / 14) * gain; this.noise(.035, 900 + Math.random() * 500, .8, 'bandpass', .22 * k, .004, w); this.noise(.02, 3400, .9, 'bandpass', .05 * k, .002, w + .012); } },
@@ -14,17 +19,18 @@ Object.assign(Audio.prototype, {
   snap() { this.noise(.03, 2600, .8, 'bandpass', .5, .001); for (let i = 0; i < 7; i++) this.noise(.03, 2200 + Math.random() * 2600, 1.4, 'bandpass', .16, .001, .02 + i * .025); },
   knock() { this.noise(.07, 480, 2.5, 'bandpass', .5, .002); this.tone(310, .1, 'triangle', .12, .002, 0, 240); },
   // The Habanera from Carmen (Bizet, 1875), on the same soft piano as the waltz, which waits its turn.
-  habanera(on) {
+  habanera(on) { this.duelTune(on, HABANERA); },
+  // La Marseillaise (Rouget de Lisle, 1792), for when he calls up the army, and back to the Habanera when they have gone.
+  marseillaise(on) { this.duelTune(true, on ? MARSEILLAISE : HABANERA); },
+  duelTune(on, tune) {
     clearTimeout(this.duelT); this.duelT = null; if (!this.ctx) return;
     if (!on) { if (this.musicOn && !this.music) this.startMusic(); return; }
     this.stopMusic(); let next = this.t + .15, bar = 0; const Q = .27, hz = m => 440 * 2 ** ((m - 69) / 12);   // Q: a quaver, four to the bar
-    const TUNE = [[74, 1], [73, 1], [72, 1], [72, .5], [72, .5], [71, 1], [70, 1], [69, 1], [69, .5], [69, .5], [68, 1], [67, 1], [65, .5], [67, .5], [65, .5], [64, .5], [65, .67], [67, .67], [65, .66], [64, 2],
-      [72, 1], [71, 1], [70, 1], [70, .5], [70, .5], [69, 1], [68, 1], [67, 1], [67, .5], [67, .5], [65, 1], [64, 1], [62, .5], [64, .5], [62, .5], [61, .5], [62, .67], [64, .67], [62, .66], [62, 2]];
     const note = (m, when, dur, peak) => { const c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(peak, when + .012); g.gain.exponentialRampToValueAtTime(.0001, when + dur); g.connect(this.mus); for (const [k, v] of [[1, 1], [2.001, .22]]) { const o = c.createOscillator(), h = c.createGain(); h.gain.value = v; o.frequency.value = hz(m) * k; o.connect(h).connect(g); o.start(when); o.stop(when + dur + .05); } };
     const tick = () => {
       if (this.musicOn) while (next < this.t + 1.2) {
-        for (const [m, at] of [[38, 0], [45, 1.5], [53, 2], [45, 3]]) note(m, next + at * Q, Q * 1.6, .2);
-        if (bar % 10 === 2) { let w = next; for (const [m, d] of TUNE) { note(m, w, d * Q * 1.5, .13); w += d * Q; } }
+        for (const [m, at] of tune.bass) note(m, next + at * Q, Q * 1.6, .2); if (tune.drum) for (const at of [0, 1, 2, 2.5, 3, 3.5]) this.noise(.05, 900, .8, 'bandpass', at % 2 ? .05 : .09, .002, next - this.t + at * Q);
+        if (bar % tune.every === tune.from) { let w = next + (tune.wait || 0) * Q; for (const [m, d] of tune.notes) { note(m, w, d * Q * 1.5, .13); w += d * Q; } }
         next += Q * 4; bar++;
       } else next = this.t + .3;
       this.duelT = setTimeout(tick, 300);

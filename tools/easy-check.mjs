@@ -56,16 +56,19 @@ if (part('back')) for (const [id, hx, hz] of [['lobby', -2.55, 6.2], ['street', 
 }
 // A beginner against Marcel: sees things late, freezes now and then, and does what the marks say. He may try again when he loses.
 const bout = (lag, miss) => {
-  const S = make(), G = S.G; G.start(false, 'bus'); G.load('street'); G.skipCut(); const M = G.level.life.marcel, D = M.duel, st = D.steer; let tries = 0, first = null, t = 0, seen = [], key = '', idle = false, n = 0;
+  const S = make(), G = S.G; G.start(false, 'bus'); G.load('street'); G.skipCut(); const M = G.level.life.marcel, D = M.duel, st = D.steer; let tries = 0, first = null, t = 0, seen = [], key = '', idle = false, n = 0, was = '';
   while (tries < 6 && M.last !== 'lost' && t < 900) { if (!D.on) { if (tries && first == null) first = false; tries++; D.start(D.round); }
-    t += STEP; const open = D.open; seen.push({ t, m: D.m + (D.set ? '!' : ''), open, mt: D.mt, x: D.p.x, z: D.p.z, blob: D.blob.visible, mark: D.mark && { x: D.mark.x, z: D.mark.z } }); while (seen.length > 1 && seen[1].t <= t - lag) seen.shift(); const s = seen[0]; if (s.m + s.open !== key) { key = s.m + s.open; idle = Math.random() < miss; }
+    t += STEP; const open = D.open; seen.push({ t, m: D.m + (D.set ? '!' : ''), open, mt: D.mt, x: D.p.x, z: D.p.z, blob: D.blob.visible, mark: D.mark && { x: D.mark.x, z: D.mark.z }, foe: D.kind === 'war' && D.war.target(G.player.pos, .95)?.p.clone(), shot: D.war.shot?.at }); while (seen.length > 1 && seen[1].t <= t - lag) seen.shift(); const s = seen[0]; if (s.m + s.open !== key) { key = s.m + s.open; idle = Math.random() < miss; }
     const P = G.player.pos, a = Math.atan2(P.x - s.x, P.z - s.z), d = Math.hypot(P.x - s.x, P.z - s.z); let w = null, act = false, jump = false; n++;
-    if (D.phase === 'fight' && !idle) {
+    if (D.phase === 'fight' && D.kind === 'war') { // slaps whoever is marked, steps off a croissant's shadow, and moans when he is told he can
+      if (Math.random() < STEP) idle = Math.random() < miss; if (idle) { } else if (s.blob && s.shot && Math.hypot(P.x - s.shot.x, P.z - s.shot.z) < .35) w = P.x > (D.ring[0] + D.ring[2]) / 2 ? -1.57 : 1.57; else if (s.foe) act = n % 8 === 0; else if (D.war.cry < -lag * 2 && n % 25 === 0) G.moan();
+    } else if (D.phase === 'fight' && !idle) {
       if (D.up) { const tx = D.table.x - .1, tz = D.view < 0 ? D.ring[3] : D.ring[1]; if (s.blob && s.mark && Math.hypot(P.x - s.mark.x, P.z - s.mark.z) < .4) w = P.x > s.mark.x ? 1.57 : -1.57; else if (Math.hypot(P.x - tx, P.z - tz) > .2) w = Math.atan2(tx - P.x, tz - P.z); else act = n % 10 === 0; }
       else if (s.open) { if (s.m === 'speech' && !D.broken) { if (n % 25 === 0) G.moan(); } else if (d > .6) w = a + Math.PI; else act = n % 8 === 0; }
-      else if (s.m === 'slap!') w = a; else if (s.m === 'pounce' || s.m === 'lunge') w = a + 1.4; else if (s.m === 'spin') jump = s.mt > .45 && n % 12 === 0; else if (d < .7) w = a;
+      else if (s.m === 'slap!' || s.m === 'flurry') w = a; else if (s.m === 'pounce' || s.m === 'lunge') w = a + 1.4; else if (s.m === 'spin') jump = s.mt > .45 && n % 12 === 0; else if (d < .7) w = a;
     }
     D.steer = (c, dt) => st.call(D, { x: 0, y: 0, ...(w != null ? { world: { x: Math.sin(w), z: Math.cos(w) } } : {}), act, jump }, dt); G.update(STEP);
+    if (process.env.V && D.phase === 'lost' && was !== 'lost') console.log('   lost round', D.kind, 'dignity', D.dignity); was = D.phase;
   } return { won: M.last === 'lost', tries, t, perfect: S.pops.filter(p => p.label === 'Perfect dodge').length };
 };
 if (part('duel')) {

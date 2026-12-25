@@ -24,8 +24,7 @@ for (const [id, at] of [['street', [.9, -1.7]], ['quai', [-.9, -3.1]], ['gare', 
 }
 if (!part || part === 'first') {
 { // walking up to him leads to it
-  const G = make(), M = G.level.life.marcel; G.player.place(1.2, 0, -1.7, 90); run(G, 9, () => { if (!M.spot.used) return false; }); check(M.state === 'face', 'Marcel comes out into the way');
-  G.player.place(M.p.x - .8, 0, M.p.z, 90); M.spot.fn(); const t = run(G, 25, () => !G.duel); check(G.duel, `stared out, he asks for a duel (${t.toFixed(1)} s)`);
+  const G = make(), M = G.level.life.marcel; G.player.place(1.2, 0, -1.7, 90); const t = run(G, 30, () => !G.duel); check(G.duel, `Marcel comes out and starts it himself (${t.toFixed(1)} s)`);
 }
 const times = [];
 for (let i = 0; i < 6; i++) { // the game plays itself
@@ -36,7 +35,12 @@ for (let i = 0; i < 6; i++) { // the game plays itself
 }
 check(times.every(t => t < 200), `the game wins in ${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)} s`);
 { // doing nothing loses, and he can have another go from the same round
-  const G = make(), M = G.level.life.marcel; for (const round of [0, 1, 2]) { M.duel.start(round); const t = run(G, 120, () => !!G.duel); check(free(G) && M.state === 'gloat', `doing nothing loses round ${round + 1} in ${t.toFixed(0)} s`); check(M.duel.round === round, 'and it is remembered'); run(G, 1); check(!M.spot.used && /another go/.test(M.spot.label), 'with another go on offer'); }
+  const G = make(), M = G.level.life.marcel; for (const round of [0, 1, 2, 3]) { M.duel.start(round); const t = run(G, 120, () => !!G.duel); check(free(G) && M.state === 'gloat', `doing nothing loses round ${round + 1} in ${t.toFixed(0)} s`); check(M.duel.round === round, 'and it is remembered'); run(G, 1); check(!M.spot.used && /another go/.test(M.spot.label), 'with another go on offer'); }
+}
+{ // the war: they all turn up, the English come when they are called, and everybody goes home
+  const G = make(), M = G.level.life.marcel, D = M.duel, W = D.war; G.watch = true; D.start(2); run(G, 40, () => D.phase !== 'fight'); check(D.kind === 'war' && W.of('fr').length === 3 && W.of('en').every(s => s.state === 'off'), 'Marcel calls up France');
+  let came = 0, brawl = 0, flew = 0; const t = run(G, 90, () => { came = Math.max(came, W.of('en').filter(s => s.state !== 'off').length); if (W.brawl) brawl++; for (const s of W.of('fr')) if (s.state === 'fly') flew = 1; for (const s of W.cats) if (![s.p.x, s.p.y, s.p.z, s.yaw].every(Number.isFinite)) return false; return D.kind === 'war'; });
+  check(came === 2 && brawl > 30 && flew, `England answers a moan, and wins it in ${t.toFixed(0)} s`); D.stop(true); run(G, 16); check(!W.on && W.cats.every(s => !s.cat.root.visible && !s.flag?.visible), 'and both armies go home');
 }
 { // only mashing the button doesn't win
   let won = 0; for (let i = 0; i < 6; i++) { const G = make(), M = G.level.life.marcel; M.duel.start(0); let n = 0; run(G, 90, () => { if (n++ % 5 === 0) G.input.tapped.add('act'); return !!G.duel && M.duel.round === 0; }); if (M.duel.round) won++; } check(won <= 2, `mashing the slap button gets past round one ${won} times in 6`);
@@ -47,11 +51,11 @@ check(times.every(t => t < 200), `the game wins in ${Math.min(...times).toFixed(
 }
 // ---------- the rematches ----------
 const PLACES = { street: [1.2, -1.7], quai: [-.9, -3.1], gare: [-4.4, 8.1], toits: [1.1, -32.4] };
-for (const id in PLACES) if (!part || part === id) for (const [past, want, hats] of [[{ duels: 2, marcel: 'lost' }, 'marcelFashion', 2], [{ marcel: 'won' }, 'marcelGloat', 0], [{}, 'marcel1', 0]]) {
-  const G = make(id, past), M = G.level.life.marcel, [x, z] = PLACES[id]; let first = null; const say = G.say.bind(G); G.say = (k, o) => { if (/^marcel/.test(k)) first ??= k; say(k, o); };
+for (const id in PLACES) if (!part || part === id) for (const [past, want, hats] of [[{ duels: 2, marcel: 'lost' }, 'marcelFashion', 2], [{ marcel: 'won' }, 'marcelGloat', 0], [{}, 'hateFirst', 0]]) {
+  const G = make(id, past), M = G.level.life.marcel, [x, z] = PLACES[id]; let first = null; const say = G.say.bind(G); G.say = (k, o) => { if (/^(marcel(Again|Fashion|Three|Gloat)|hateFirst)/.test(k)) first ??= k; say(k, o); };
   check(M.duel.hats.length === hats && !!M.cat.look.hat === (past.marcel !== 'lost'), `${id}: ${want}: he is wearing the right thing`);
-  G.player.place(x, M.duel.y, z, 180); G.watch = true; run(G, 12, () => { G.player.locked = true; return M.spot.used; }); G.player.locked = false; check(first === want && !M.spot.used, `      he comes out and says so (${first}, ${M.state})`);
-  M.spot.fn(); run(G, 25, () => !G.duel); let ok = true, lost = 0, was = null; const t = run(G, 200, () => { if (G.duel) { ok &&= sane(G); if (G.duel.phase === 'lost' && was !== 'lost') lost++; was = G.duel.phase; } return !M.done; });
+  G.player.place(x, M.duel.y, z, 180); G.watch = true; run(G, 12, () => !M.busy); check(first === want && M.busy, `      he storms out, says so and starts it (${first}, ${M.state})`);
+  run(G, 25, () => !G.duel); let ok = true, lost = 0, was = null; const t = run(G, 200, () => { if (G.duel) { ok &&= sane(G); if (G.duel.phase === 'lost' && was !== 'lost') lost++; was = G.duel.phase; } return !M.done; });
   check(M.done && ok && M.duel.hats.length === Math.min(3, hats + 1 - (hats ? 1 : 0)) && G.stats.marcel === 'lost', `      and is beaten in ${t.toFixed(0)} s, lost ${lost} times on the way, wearing ${M.duel.hats.length}`);
   run(G, 1.2); G.watch = false; run(G, 1); check(free(G) && G.player.pos.y > M.duel.y - .02, '      and Pépin is let go'); check(record.data.marcel === 'lost' && record.data.duels === (past.duels || 0) || record.data.marcel === (past.marcel || ''), '      watching is not written down'); run(G, 20); check(M.state === 'sit', '      and Marcel has gone off to sit down');
 }
