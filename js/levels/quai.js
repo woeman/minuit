@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
+import { addMime, unseen } from '../mime.js';
 import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, sky, marking, manhole, bin, bicycle, ripples, eiffel } from './common.js';
 import { put, box, cyl, turned, sheet, fuse } from '../shapes.js';
 import { bistroTable, bistroChair, drawing } from '../props.js';
@@ -102,6 +103,7 @@ export function build(game) {
     bus: { phase: 'wait', v: 0, x: BUS.x, z: BUS.z },   // what the engine you hear follows
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.9, box: [[WEST - 2, ROAD, FRONT - .3], [EAST + 3, 5.6, WALL + 1.2]], cell: .3, probes: [{ pos: [-5, 1.6, -4.4] }, { pos: [2, 1.6, -3.4] }, { pos: [4.6, 1.5, 5.8] }, { pos: [-7, 1.7, 3] }] },
   };
+  addMime(game, level, 'mimette', { range: 5, roam: [-5.2, -3.7, 5.6, -1.2], beats: [{ x: .2, z: -3.2, face: 90, act: 'wall', secs: 8, look: -90 }, { x: 3.2, z: -2.2, face: 0, act: 'brolly', secs: 8, look: 250 }] });
   const kitty = level.cilla = new Cilla(game, level, [HOME.x, HOME.z + .06, 20]);
   const nest = basket(); nest.userData.bake = true; nest.position.set(HOME.x, 0, HOME.z); nest.rotation.y = 20 * Math.PI / 180; g.add(nest); world.add([HOME.x - .29, 0, HOME.z - .31], [HOME.x + .29, .44, HOME.z + .3], 'basket');
   const life = new Life(game, level, { flock: { n: 9, homes: [[-1.4, -2.9, 1.1], [-8.2, 5.8, 1.0], [10.6, 5.4, .8]], perches: [-5.4, 3.4, 5.2, 14.2].map(x => [x, TOP, WALL + .2, Math.PI]) } });

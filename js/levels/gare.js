@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
+import { addMime, unseen } from '../mime.js';
 import { lights, sky, bench, bin, shaft, marking } from './common.js';
 import { put, box, rbox, cyl, frameGeo, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
@@ -95,6 +96,7 @@ export function build(game) {
     objective: UI.objGare, humans: [agent, porter, commuter, resident], people: [agent, porter, commuter, resident, mother, child, owner], owner, flags: {}, ride,
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.9, lamps, box: [[-18.4, -1.3, -30], [18.4, 13, 10.6]], cell: .36, probes: [{ pos: [0, 2.2, 4] }, { pos: [-9, 2, 0] }, { pos: [9, 2, 0] }, { pos: [0, 1.6, -12] }, { pos: [0, 1.6, -22] }] },
   };
+  addMime(game, level, 'mimette', { range: 5.5, roam: [-6, -2.5, 10, 8.4], beats: [{ x: -.4, z: 2.0, face: 180, act: 'brolly', secs: 8, look: -20 }, { x: 3.0, z: 4.6, face: 90, act: 'rope', secs: 8, look: -60 }] });
   const reset = () => { ride.on = ride.in = ride.end = false; ride.spot && (ride.spot.used = false); ride.rest = true; porter.root.position.set(REST.x - 1.45, 0, REST.z); porter.yaw = Math.PI / 2; porter.setPath(route, true); resident.root.position.set(8, 0, 7.2); resident.setPath([{ x: 1.8, z: 7.0 }, { x: .4, z: 4.0, face: 180, wait: 6 }, { x: 5, z: 3.0 }, { x: 12, z: 5.0, face: 180, wait: 5 }], true); push(); };
   reset();
 

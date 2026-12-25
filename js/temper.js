@@ -79,7 +79,7 @@ export class Temper {
     if (G.mode !== 'play' || P.locked) return;
     this._rages(dt);
     if (this.act || G.talking || !this.free) return;
-    const seen = (L.humans || []).some(h => h.meter > .1), still = P.speed < .05 && !P.arc; if (seen) return;
+    const seen = (L.humans || []).some(h => h.catcher && h.meter > .1), still = P.speed < .05 && !P.arc; if (seen) return;
     // nobody has said anything for a bit: a cat noise, for no reason at all
     if ((this.next -= dt) < 0) { this.next = between(16, 34); if (this.quiet > 8) { const kind = alone(this.heat); this.noise(kind); if (kind === 'sneeze') G.say('sneeze', { quiet: true }); return; } }
     // left standing in a bad mood, he takes it out on nothing
@@ -104,7 +104,7 @@ export class Temper {
     // set off, but somebody is still talking, or he is keeping his head down: he waits his moment, for a while
     if (!A.lost) {
       if (Math.hypot(P.x - A.R.at[0], P.z - A.R.at[1]) > A.R.r * 1.8 || A.t > 14 || A.R.when && !A.R.when(this.level)) { this.done.delete(A.R); this.armed = null; return; }
-      if (G.talking || !this.free || (this.level.humans || []).some(h => h.meter > .1)) return;
+      if (G.talking || !this.free || (this.level.humans || []).some(h => h.catcher && h.meter > .1)) return;
       A.lost = true; A.t = 0; this.heat = 1; const look = this._look(A.R.look); if (look) G.cat.notice(look, 2.6);
       G.say({ ...LINES[A.R.say], lead: this.words(this.noise(TANTRUMS[A.R.does].noise)) });
     }

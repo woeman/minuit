@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
+import { addMime, unseen } from '../mime.js';
 import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, scooter, bus, sky, display, marking, manhole, bollard, bin, bicycle, rack } from './common.js';
-import { box, rbox, cyl, bistroTable, bistroChair, drawing } from '../props.js';
+import { box, rbox, cyl, bistroTable, bistroChair, drawing, plant } from '../props.js';
 import { put, frameGeo, turned } from '../shapes.js';
 import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
@@ -75,7 +76,7 @@ export function build(game) {
   for (const x of [-8, 14, 22]) { const t = tree(x + 30); t.position.set(x, 0, -3.3); g.add(t); world.add([x - .2, 0, -3.5], [x + .2, 3, -3.1], 'tree'); }
   for (const x of [-11, 1, 17]) { const l = streetLamp(); l.position.set(x, 0, -3.7); g.add(l); world.add([x - .15, 0, -3.85], [x + .15, 3, -3.55], 'lamp'); }
   const sc = scooter(); sc.position.set(-6.5, 0, -3.3); sc.rotation.y = 1.3; g.add(sc);
-  world.add([-7.1, 0, -3.65], [-5.9, .9, -2.95], 'scooter'); world.addHide([-7.1, 0, -3.65], [-5.9, .5, -2.95], 'scooter');
+  world.add([-7.1, 0, -3.65], [-5.9, .9, -2.95], 'scooter'); world.addHide([-7.1, 0, -4.1], [-5.9, .5, -3.6], 'scooter');
   const pl = planter(1.6, .5); pl.position.set(12.4, 0, -.4); g.add(pl); world.add([11.6, 0, -.65], [13.2, .45, -.15], 'planter');
 
   { const R = rack(4); R.position.set(-13.6, 0, -3.3); g.add(R); for (const [i, c, y] of [[0, '#7c2f2b', 1.62], [2, '#23384f', 1.5]]) { const b = bicycle(c); b.position.set(-13.45 + i * .9, 0, -3.3); b.rotation.set(-.06, y, 0, 'YXZ'); g.add(b); } }
@@ -104,6 +105,8 @@ export function build(game) {
   const bn = bench(); bn.scale.set(.8, 1, .8); bn.position.set(-.3, 0, .35); bn.rotation.y = Math.PI; sh.add(bn);
   { cyl(.035, .035, 3.0, frameM, -1.95, 0, -.42, sh, 16); const D = drawing('arret', 256, 256, (c) => { c.fillStyle = '#1b6f70'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#fff'; c.font = '700 150px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('38', 128, 140); c.font = '700 30px Arial'; c.fillText('BUS', 128, 40); }); for (const s of [-1, 1]) { const p = put(new THREE.PlaneGeometry(.46, .46), plain('#ffffff', { map: D, roughness: .3 }), -1.95, 2.72, -.42 + s * .042, sh, false); p.rotation.y = s < 0 ? Math.PI : 0; } rbox(.5, .5, .076, .01, frameM, -1.95, 2.47, -.42, sh); }
   world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'shelter-back');
+  // a bay tree in a tub, between the kiosk and the column
+  { const p = plant({ h: 1.7, leaves: 18, potR: .29, potH: .5, pot: '#4a5a4e', seed: 9, leafScale: 1.1 }); p.g.position.set(4.85, 0, -2.75); g.add(p.g); world.add([4.57, 0, -3.03], [5.13, .5, -2.47], 'pot'); world.addHide([4.25, 0, -3.35], [5.45, .7, -2.1], 'hide'); }
   world.addHide([8.4, 0, -3.15], [10, .45, -2.8], 'shelter-bench');
 
   const sunlight = lights(scene, { hour, sunPos: [4 + hour.dir[0] * 3.6, hour.dir[1] * 3.6, -3 + hour.dir[2] * 3.6], sunAt: [4, 0, -3], hemi: 2, shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
@@ -131,6 +134,9 @@ export function build(game) {
     glows: [{ at: [-9.4, 3.1, -.3], color: [.10, 1, .42], power: 3, halo: .10 }, { at: [-14, 1.9, -.25], color: [.35, 1, .66], power: 5, halo: .02 }, { at: [5.5, 1.9, -.25], color: [1, .56, .24], power: 7, halo: .04 }, { at: [15.5, 1.9, -.25], color: [1, .66, .36], power: 6 }],   // shops, spilling on to the pavement
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2.1, box: [[-34, -.12, -17.4], [42, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
+  // Two mimes work this pavement: him between the café tables and the kerb, and her by the bus stop.
+  addMime(game, level, 'mime', { range: 5, roam: [-5.2, -3.9, 5.2, -.35], beats: [{ x: .4, z: -3.1, face: 180, act: 'brolly', secs: 9, look: 285 }, { x: -3.3, z: -2.9, face: 270, act: 'rope', secs: 9, look: 70 }] });
+  const her = addMime(game, level, 'mimette', { range: 5.2, roam: [5.6, -3.9, 13.4, -.35], beats: [{ x: 10.7, z: -1.3, face: 0, act: 'wall', secs: 8, look: 265 }, { x: 7.7, z: -1.1, face: 60, act: 'glassBox', secs: 8, look: 200 }] });
 
   const resetPeople = () => {
     commuter.root.visible = student.root.visible = true; commuter.active = student.active = true;
@@ -155,7 +161,7 @@ export function build(game) {
       state.v = Math.min(state.v + dt * 2.6, topSpeed(state.x), Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
       state.x += state.v * dt;
       if (!state.buses && !state.late && state.x > -34) { state.late = true; game.say('late'); }   // as it comes round the corner
-      if (d < .02) { state.x = STOP; state.phase = 'open'; state.t = 0; game.sound('doors'); if (P.pos.x > 2 && !state.buses) game.say('busHere'); }
+      if (d < .02) { state.x = STOP; state.phase = 'open'; state.t = 0; game.sound('doors'); if (P.pos.x > 2 && !state.buses) game.say('busHere'); her.turn('wall', 9, 180); }   // she does the doors as they open
     }
     if (state.phase === 'open') {
       state.doors = Math.min(1, state.doors + dt * 1.5);
@@ -225,14 +231,14 @@ export function build(game) {
     },
   });
 
-  // Watch-me-play: under the café tables, along to the kiosk, behind the column, then the middle door.
+  // Watch-me-play: under the café tables, past the kiosk to the bay tree, then the middle door.
   level.autopilot = [
-    { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [1.95, -1.3] },
+    { until: g => unseen(g, 3) }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { until: g => unseen(g), sneak: true }, { go: [.4, -1.6] }, { until: g => unseen(g), sneak: true }, { go: [1.95, -1.3] },
     { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
-    { go: [2.2, -1.2] },
-    { go: [4.8, -1.2], sneak: true }, { go: [5.7, -1.7], sneak: true },
-    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2, sneak: true },
-    { go: [7.3, -3.5] }, { go: [MID, -3.95] }, { wait: 3 },
+    { go: [.45, -1.45] }, { until: g => unseen(g, 4.5), sneak: true },
+    { go: [4.7, -1.3] }, { go: [4.85, -2.25] },
+    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },
+    { go: [5.3, -1.45] }, { go: [7.25, -1.45] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
   ];
   return level;
 }

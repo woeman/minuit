@@ -11,10 +11,10 @@ const PARTS = new Set(['nod', 'turn', 'tilt', 'clav', 'lean', 'twist', 'swell', 
 const REST = ['secs', 'hands', 'from', 'to', 'h', 'mix', 'shake'];
 for (const [n, m] of Object.entries(MOODS)) check(Object.keys(m).every(k => PARTS.has(k)), `mood ${n}`);
 for (const [n, m] of Object.entries(MOVES)) {
-  const curves = Object.keys(m).filter(k => !['secs', 'hands', 'from', 'to', 'mix', 'shake'].includes(k));
+  const curves = Object.keys(m).filter(k => !['secs', 'hands', 'from', 'to', 'mix', 'shake', 'lag'].includes(k));
   const known = curves.every(k => PARTS.has(k) || REST.includes(k)), hands = !m.hands || ['one', 'both'].includes(m.hands) && HANDS[m.from] && (!m.to || HANDS[m.to]) && m.h;
   const ends = curves.every(k => m[k].length % 2 === 0 && Math.abs(at(m[k], m.secs)) < 1e-6 && m[k].filter((_, i) => i % 2 === 0).every((t, i, a) => t <= m.secs && (!i || t > a[i - 1])));
-  check(known && hands && ends && (!m.shake || at(m.shake[0], m.secs) === 0), `move ${n}`);
+  check(known && hands && ends && (!m.lag || m.h.at(-2) + m.lag <= m.secs) && (!m.shake || at(m.shake[0], m.secs) === 0), `move ${n}`);
 }
 const spoken = Object.entries(LINES).filter(([k, l]) => l.fr && PEOPLE[l.who]);
 for (const [k, l] of spoken) {

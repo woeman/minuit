@@ -13,11 +13,13 @@ import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpoo
 import { MISCHIEF_LINES } from './mischief-lines.js';
 import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
+import * as MIMES from './lines-mimes.js';
+import { LINES as LURES } from './lines-lure.js';
 import { FIND_LINES } from './lines-keepsakes.js';
 import { TEMPER_LINES } from './lines-temper.js';
 
 export const WHO = {
-  ...MORE.WHO, ...COACH.WHO, ...ROOFS.WHO,
+  ...MIMES.WHO, ...MORE.WHO, ...COACH.WHO, ...ROOFS.WHO,
   ...STREET_WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
@@ -26,7 +28,7 @@ export const WHO = {
 const P = (en) => ({ who: 'pepin', en });
 
 export const LINES = {
-  ...MORE.LINES, ...COACH.LINES, ...ROOFS.LINES,
+  ...MIMES.LINES, ...LURES, ...MORE.LINES, ...COACH.LINES, ...ROOFS.LINES,
   // ---------- the flat, at sunset. Théo has a deadline: he works through the night ----------
   leave1: { who: 'owner', fr: 'Bon, mon petit chou, je file au boulot\u00a0!', en: 'Right, my little cabbage, I\u2019m off to work!', called: 'cabbage', inOrder: true, back: [
     ['What did he just call me? Mon SHOE?', 'I\u2019m nobody\u2019s shoe, pal.'],
