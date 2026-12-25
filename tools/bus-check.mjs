@@ -38,7 +38,7 @@ const rides = +(process.argv[2] || 12); let stuck = 0, out = 0, found = 0, home 
 for (let n = 0; n < rides; n++) {
   const S = make(), G = S.G; if (n % 2) deaf(S); let mx = 0, my = 0, hold = 0, sneak = false, locked = 0;
   G.input.move = () => ({ x: mx, y: my }); Object.defineProperty(G.input, 'sneak', { get: () => sneak });
-  run(S, 170, () => {
+  run(S, 230, () => {
     if ((hold -= STEP) < 0) { hold = .3 + Math.random() * 1.4; const a = Math.random() * 6.3; mx = Math.cos(a); my = Math.sin(a); if (Math.random() < .2) mx = my = 0; sneak = Math.random() < .3; }
     if (Math.random() < .02) G.input.pressed.add(' '); if (S.label && Math.random() < .2 && !/kip/.test(S.label)) G.input.pressed.add('e'); if (Math.random() < .003) G.input.pressed.add('m');
     const p = S.P.pos; if (Math.abs(p.z) > 1.14 || p.x < -5.35 || p.x > 5.15 || p.y < -.02 || p.y > 2) { out++; if (process.env.DEBUG) console.log(p.toArray().map(v => v.toFixed(2)).join(), !!S.P.arc, S.R.over); }

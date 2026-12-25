@@ -47,6 +47,7 @@ body.noen #subs .en, body.noen .said .en { display: none; }
 #subs.on { opacity: 1; }
 #subs .who { font: 600 13px var(--ui); color: var(--brass); letter-spacing: .03em; }
 #subs.cat .who { color: #c7b8ff; }
+#subs.ginger .who { color: #ffb070; }
 #subs .fr { margin: 2px 0 0; font: 600 clamp(20px, 2.6vw, 28px)/1.2 var(--display); }
 #subs.cat .fr { font-style: italic; }
 #subs .en { margin: 2px 0 0; font-size: 14px; color: #ddd5c6; font-style: italic; }

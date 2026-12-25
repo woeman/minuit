@@ -118,7 +118,8 @@ export class Ride {
     ].map(e => ({ ...e, t: 0, wait: 0 }));
     owner.range = 3; mother.range = 3; stander.range = 4.2;
     mother.caughtLine = 'caughtM'; stander.caughtLine = 'caughtE';
-    // seats the camera can't look through: it comes in closer instead (but not when he is under one)
+    this.ray = new THREE.Raycaster();
+    // seats the camera can't look through: see duck()
     this.screens = world.boxes.filter(b => b.tag === 'seat' || b.tag === 'back').map(b => { const m = new THREE.Mesh(new THREE.BoxGeometry(...[0, 1, 2].map(i => b.max[i] - b.min[i]))); m.position.set(...[0, 1, 2].map(i => (b.max[i] + b.min[i]) / 2)); m.updateMatrixWorld(true); return m; });
     level.humans = [owner, mother, stander];
     for (const h of level.humans) h.blind = true;
@@ -204,9 +205,7 @@ export class Ride {
     this.roll(dt); this.lean();
     this.crimes.update(dt);
     this.gaze(dt, play);
-    // the camera ducks under the seat with him
-    const O = this.level.camOpts, want = play && this.under ? .47 : 2.42; O.ceiling += (want - O.ceiling) * Math.min(1, dt * (want < 1 ? 9 : 3));
-    this.level.blockers = play && !this.under ? this.screens : [];
+    this.duck(dt, play);
     if (!play) return;
     this.t += dt;
     for (const x of this.todo.filter(x => x.at <= this.t)) { this.todo.splice(this.todo.indexOf(x), 1); x.fn(); }
@@ -223,6 +222,19 @@ export class Ride {
     if (!this.told1 && this.t > this.length - 16 && !this.leaveAt) { this.told1 = true; this.say('soon', { quiet: true }); }
     this.tell(dt);
     if ((this.t > this.length || this.t > (this.leaveAt || 1e9)) && !P.arc && !P.locked && !this.drop && !g.talking || this.t > this.length + 12 && !P.locked) this.finish();
+  }
+  // The camera follows him under the seats. On the floor, with a seat in the way, it looks along underneath; up on a seat it goes over the top.
+  duck(dt, play) {
+    const g = this.game, rig = g.rig, P = this.P, O = this.level.camOpts, floor = P.pos.y < .3 && !P.arc; let low = false;
+    if (play && !rig.fixed) {
+      const c = Math.cos(rig.pitch); this.ray.set(rig.target, new V3(Math.sin(rig.yaw) * c, Math.sin(rig.pitch), Math.cos(rig.yaw) * c)); this.ray.far = rig.dist + .1;
+      const hidden = this.ray.intersectObjects(this.screens, false).length > 0; low = floor && (!!this.under || hidden);
+      if (floor && rig.manualT <= 0 && Math.abs(P.pos.z) > .3) { // between the seats it drifts round to the aisle side of him, clear of the seat legs
+        const aisle = P.pos.z > 0 ? Math.PI : 0, off = Math.atan2(Math.sin(rig.yaw - aisle), Math.cos(rig.yaw - aisle)); if (Math.abs(off) > .75) rig.yaw -= (off - Math.sign(off) * .75) * Math.min(1, dt * 2.5);
+      }
+      if (hidden && !floor && rig.pitch < 1) rig.pitch += (1 - rig.pitch) * Math.min(1, dt * 3);
+    }
+    O.ceiling += ((low ? .47 : 2.42) - O.ceiling) * Math.min(1, dt * (low ? 9 : 3));
   }
   finish() {
     if (this.over) return; this.over = true; const g = this.game, L = this.level;

@@ -110,9 +110,48 @@ vec3 settle(vec3 p, float h, float len) {
   return p;
 }
 `;
+// Markings: a ginger tabby's stripes and her cream parts, worked out from where a hair grows in the rest pose.
+// Pépin has none (uTabby is 0), so he pays for one comparison.
+const MARKS = /* glsl */`
+uniform float uTabby; uniform vec3 uStripe; uniform vec3 uCream; varying vec3 vPlace;
+float mHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5); }
+float mNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(mHash(i), mHash(i + vec3(1, 0, 0)), f.x), mix(mHash(i + vec3(0, 1, 0)), mHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(mHash(i + vec3(0, 0, 1)), mHash(i + vec3(1, 0, 1)), f.x), mix(mHash(i + vec3(0, 1, 1)), mHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// x: how much stripe, y: how much cream
+vec2 marks(vec3 p) {
+  float x = abs(p.x), n = mNoise(p * 38.), m = mNoise(p * 90. + 7.);
+  vec3 h = (p - vec3(0., .292, .182)) / ${HEAD_SCALE.toFixed(2)}; h.x = abs(h.x);
+  float isHead = smoothstep(-.050, -.030, h.z) * smoothstep(-.045, -.025, h.y + h.z * .3), isTail = smoothstep(-.150, -.175, p.z), low = smoothstep(.150, .115, p.y);
+  // ribs of darker ginger down his sides, leaning back and breaking up towards the belly, and a line along the spine
+  float side = sin((p.z + (p.y - .2) * .22 + (n - .5) * .026) * 262.);
+  float s = smoothstep(-.05, .7, side + (m - .5) * .9) * smoothstep(.135, .175, p.y + (n - .5) * .03);
+  s = max(s, smoothstep(.017, .006, x + (n - .5) * .008) * smoothstep(.2, .225, p.y));
+  s = mix(s, smoothstep(-.1, .6, sin((p.y + p.z * .3 + (n - .5) * .012) * 330.)) * .85, low);                      // bars on the legs
+  s = mix(s, smoothstep(-.25, .5, sin((p.z + (n - .5) * .008) * 178.)), isTail);                                   // rings on the tail
+  // the head: the M on the forehead, lines back over the crown, and two along each cheek
+  float brow = smoothstep(.1, .8, cos((h.x + (n - .5) * .002) * mix(560., 430., smoothstep(.02, .04, h.y)))) * smoothstep(.012, .022, h.y) * smoothstep(.034, .028, h.x);
+  float cheek = smoothstep(.1, .75, sin((h.y - h.z * .35 + .004) * 440.)) * smoothstep(.026, .034, h.x) * smoothstep(.016, .006, h.y) * smoothstep(.022, .008, h.z);
+  s = mix(s, max(brow, cheek), isHead);
+  // cream: muzzle, chin, rings round the eyes, throat and bib, belly, and the ends of her feet and tail
+  float muzzle = smoothstep(.004, -.004, h.y - .55 * (h.z - .036) + (n - .5) * .004) * smoothstep(.014, .030, h.z + (n - .5) * .006), eyes = smoothstep(.0225, .0165, length(h - vec3(.0203, .0012, .0272))) * .5;
+  float chin = smoothstep(-.012, -.020, h.y) * smoothstep(-.02, .01, h.z);
+  float bib = smoothstep(.060, .032, x + (n - .5) * .022) * smoothstep(.118, .150, p.z + (n - .5) * .015) * smoothstep(.105, .135, p.y) * smoothstep(.275, .235, p.y);
+  float belly = smoothstep(.160, .142, p.y + (n - .5) * .02) * smoothstep(.115, .13, p.y) * smoothstep(.045, .02, x);
+  float feet = smoothstep(.052, .036, p.y + (n - .5) * .014) * (1. - isTail);
+  float c = max(max(mix(max(bib, belly), max(max(muzzle, eyes), chin), isHead), feet), isTail * smoothstep(-.405, -.425, p.z + (n - .5) * .02));
+  return vec2(s * (1. - c), c);
+}
+vec3 marked(vec3 c, float up) {
+  if (uTabby <= 0.) return c;
+  vec2 k = marks(vPlace) * uTabby;
+  c = mix(c, uStripe * (.35 + .75 * up), k.x * .85);
+  return mix(c, uCream * (.45 + .6 * up), k.y);
+}
+`;
 // Light on hair: brightest across the strand, with a pale shine near the root and a warm one behind it.
 const FRAG_LIGHT = /* glsl */`
-uniform vec3 uShine; uniform vec3 uGlow; uniform float uGloss; uniform float uLift;
+uniform vec3 uShine; uniform vec3 uGlow; uniform float uGloss; uniform float uLift; uniform vec4 uCalm;
 varying vec3 vStrand;
 float furShade = 1., furLean = 0., furIs = 1., furEdge = 0.;
 void RE_Direct_Fur(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight o) {
@@ -144,7 +183,7 @@ function hook(mat, uniforms, vert, frag) {
 const SKY_HOOK = ['#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (furIs > .5) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * furShade * (uShine * (.10 + .34 * furEdge) + uGlow * (.14 + .75 * furEdge));
   // daylight in the levels is as strong as real daylight; black fur sends back very little of it
-  if (furIs > .5) { reflectedLight.directDiffuse *= .22; reflectedLight.directSpecular *= .14; reflectedLight.indirectDiffuse *= .38; reflectedLight.indirectSpecular *= .44; }
+  if (furIs > .5) { reflectedLight.directDiffuse *= uCalm.x; reflectedLight.directSpecular *= uCalm.y; reflectedLight.indirectDiffuse *= uCalm.z; reflectedLight.indirectSpecular *= uCalm.w; }
   // where a scene leaves him in deep shade (under the bus seat), a little light on the hair tips keeps his shape
   if (furIs > .5) reflectedLight.indirectSpecular += uLift * furShade * (uShine * (.12 + furEdge) + uGlow * (.2 + furEdge));`];
 // One bad pixel would bloom into a glowing spot on his forehead, so nothing on him may be brighter than a highlight.
@@ -153,7 +192,7 @@ const LIGHT_HOOK = ['#include <lights_physical_pars_fragment>', '#include <light
 
 function coatMaterial(U) {
   return hook(new THREE.MeshStandardMaterial({ name: 'pepin-coat', roughness: .8, color: '#ffffff' }), U, [
-    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute float layer; varying vec3 vRoot; varying vec3 vFlat;'],
+    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute float layer; varying vec3 vRoot; varying vec3 vFlat; varying vec3 vPlace;'],
     ['#include <skinnormal_vertex>', `
       vec3 strand = hairDir(objectNormal, layer), flatN = objectNormal;
       #include <skinnormal_vertex>
@@ -163,18 +202,23 @@ function coatMaterial(U) {
     ['#include <begin_vertex>', `
       float len = fur.x * ${MAX_FUR} * uLength;
       vec3 transformed = position + hairAt(normal, layer, len);
-      vStrand = normalize(normalMatrix * strand); vFur = fur; vTint = tint; vUp = layer; vRoot = position; vFlat = flatN;`],
+      vStrand = normalize(normalMatrix * strand); vFur = fur; vTint = tint; vUp = layer; vRoot = vPlace = position; vFlat = flatN;`],
     ['#include <skinning_vertex>', '#include <skinning_vertex>\n if (layer > 0.) transformed = settle(transformed, layer, len);'],
   ], [
     ['#include <common>', `#include <common>
       uniform sampler2D uStrands; uniform sampler2D uLocks; uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uWarm; uniform vec2 uWhite;
-      varying vec4 vFur; varying vec4 vTint; varying float vUp; varying vec3 vRoot; varying vec3 vFlat;`],
+      varying vec4 vFur; varying vec4 vTint; varying float vUp; varying vec3 vRoot; varying vec3 vFlat; uniform vec4 uNose;` + MARKS],
     LIGHT_HOOK, SKY_HOOK, CALM_HOOK,
     ['#include <map_fragment>', `
       float ao = mix(.3, 1., vFur.y);
       if (vFur.z < .5 || vFur.x < .012) {
         if (vUp > 0.) discard;
         diffuseColor.rgb = pow(max(vTint.rgb, 0.), vec3(2.2)) * ao; furIs = 0.;
+        if (uNose.w > 0.) {   // a ginger's nose, pads and ears are pink, and the skin shows ginger where the fur is short
+          vec3 e = (vPlace - vec3(0., .292, .182)) / ${HEAD_SCALE.toFixed(2)} - vec3(0., .0012, .0272); e.x = abs(e.x) - .0203;
+          if (vFur.z > .5) diffuseColor.rgb = marked(uTip * .8, 1.) * ao;
+          else if (vFur.w > .9 || vFur.w < .32) diffuseColor.rgb = uNose.rgb * ao * (vFur.w > .9 ? 1. : length(e) < .022 ? .20 : .85);
+        }
       } else {
         vec3 an = abs(vFlat);
         vec2 at = an.x > an.y && an.x > an.z ? vRoot.yz : an.y > an.z ? vRoot.xz : vRoot.xy;
@@ -194,7 +238,8 @@ function coatMaterial(U) {
         float shade = mix(hair.g, .5, blur * .6);
         vec3 dark = uRoot, light = mix(uTip, uWarm, smoothstep(.45, 1.05, mix(.5, lock.b, big) * .35 + shade * .65) * .8);
         vec3 c = mix(dark, light, vUp * (.45 + .55 * shade) * mix(.95, .78 + .34 * lock.a, big));
-        c = mix(c, uTip * 4., step(.988, hair.g) * vUp * .4);         // the odd pale hair
+        c = marked(c, vUp);
+        c = mix(c, uTip * 4., step(.988, hair.g) * vUp * .4 * (1. - uTabby));         // the odd pale hair
         float white = vTint.a > .75 ? uWhite.x : vTint.a > .25 ? uWhite.y : 0.;
         c = mix(c, vec3(.78, .75, .7) * mix(.45, 1., vUp), white);
         furShade = mix(.12, 1., vUp) * ao; furLean = (hair.b - .5) * .4 + (lock.b - .5) * .15 * big;
@@ -210,7 +255,7 @@ function coatMaterial(U) {
 // Separate hairs: thin ribbons that always face the camera and never get narrower than a pixel.
 function hairMaterial(U) {
   return hook(new THREE.MeshStandardMaterial({ name: 'pepin-hairs', roughness: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide }), U, [
-    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute vec3 root; attribute vec3 grow; attribute vec4 kind; uniform float uPixels; varying float vShow; varying vec4 vKind;'],
+    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute vec3 root; attribute vec3 grow; attribute vec4 kind; uniform float uPixels; varying float vShow; varying vec4 vKind; varying vec3 vPlace;'],
     ['#include <beginnormal_vertex>', 'vec3 objectNormal = grow;'],
     ['#include <skinnormal_vertex>', `
       float h = position.y, len = kind.x;
@@ -221,7 +266,7 @@ function hairMaterial(U) {
       #endif`],
     ['#include <begin_vertex>', `
       vec3 transformed = root + (kind.z > .5 ? len * (grow * h + comb * h * h * kind.w) : hairAt(grow, h, len * uLength));
-      vStrand = normalize(normalMatrix * strand); vUp = h; vTint = tint; vKind = kind; vFur = fur;`],
+      vStrand = normalize(normalMatrix * strand); vUp = h; vTint = tint; vKind = kind; vFur = fur; vPlace = root;`],
     ['#include <skinning_vertex>', '#include <skinning_vertex>\n if (h > 0.) transformed = settle(transformed, h, kind.z > .5 ? len * .12 : len);'],
     ['#include <project_vertex>', `
       vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);
@@ -231,11 +276,12 @@ function hairMaterial(U) {
       mvPosition.xyz += sideways * position.x * max(wide, px);
       gl_Position = projectionMatrix * mvPosition;`],
   ], [
-    ['#include <common>', '#include <common>\nuniform vec3 uTip; uniform vec3 uWarm; uniform vec2 uWhite; varying float vUp; varying float vShow; varying vec4 vKind; varying vec4 vFur; varying vec4 vTint;'],
+    ['#include <common>', '#include <common>\nuniform vec3 uTip; uniform vec3 uWarm; uniform vec2 uWhite; varying float vUp; varying float vShow; varying vec4 vKind; varying vec4 vFur; varying vec4 vTint;' + MARKS],
     LIGHT_HOOK, SKY_HOOK, CALM_HOOK,
     ['#include <map_fragment>', `
       float white = vTint.a > .75 ? uWhite.x : vTint.a > .25 ? uWhite.y : 0.;
-      vec3 c = vKind.z > 1.5 ? vec3(.62, .6, .56) : vKind.z > .5 ? uTip * 1.6 : mix(uTip, uWarm, vKind.w) * mix(.5, 1.25, vUp);
+      vec3 c = vKind.z > 1.5 ? vec3(.62, .6, .56) : vKind.z > .5 ? mix(uTip * 1.6, uCream, uTabby) : mix(uTip, uWarm, vKind.w) * mix(.5, 1.25, vUp);
+      if (vKind.z < .5) c = marked(c, vUp);
       if (vKind.z < 1.5) c = mix(c, vec3(.8, .77, .72), white);
       diffuseColor.rgb = c; diffuseColor.a = vShow * (vKind.z > 1.5 ? .95 : .62) * smoothstep(0., .12, vUp + (vKind.z > .5 ? .1 : 0.));
       furShade = mix(.4, 1., vUp) * vFur.y; furLean = (vKind.w - .5) * .4;`],
@@ -247,7 +293,7 @@ function hairMaterial(U) {
 // Tufts: wide ribbons with many hairs drawn on them, turned mostly towards the camera.
 function tuftMaterial(U) {
   return hook(new THREE.MeshStandardMaterial({ name: 'pepin-tufts', roughness: 1, side: THREE.DoubleSide, alphaToCoverage: true }), U, [
-    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute vec3 root; attribute vec3 grow; attribute vec4 kind; uniform float uThick; varying vec4 vKind; varying vec2 vAt;'],
+    ['#include <common>', '#include <common>\n' + VERT_HEAD + 'attribute vec3 root; attribute vec3 grow; attribute vec4 kind; uniform float uThick; varying vec4 vKind; varying vec2 vAt; varying vec3 vPlace;'],
     ['#include <beginnormal_vertex>', 'vec3 objectNormal = grow;'],
     ['#include <skinnormal_vertex>', `
       float h = position.y, len = kind.x * uLength;
@@ -258,7 +304,7 @@ function tuftMaterial(U) {
       #endif`],
     ['#include <begin_vertex>', `
       vec3 transformed = root + hairAt(grow, h, len);
-      vStrand = normalize(normalMatrix * strand); vUp = h; vTint = tint; vKind = kind; vFur = fur; vAt = vec2((position.x + .5 + kind.z) * .25, h);`],
+      vStrand = normalize(normalMatrix * strand); vUp = h; vTint = tint; vKind = kind; vFur = fur; vAt = vec2((position.x + .5 + kind.z) * .25, h); vPlace = root;`],
     ['#include <skinning_vertex>', '#include <skinning_vertex>\n if (h > 0.) transformed = settle(transformed, h, len);'],
     ['#include <project_vertex>', `
       vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);
@@ -266,7 +312,7 @@ function tuftMaterial(U) {
       mvPosition.xyz += sideways * position.x * kind.y * uThick * (kind.w > .5 ? 1. : -1.);
       gl_Position = projectionMatrix * mvPosition;`],
   ], [
-    ['#include <common>', '#include <common>\nuniform sampler2D uTuft; uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uWarm; uniform vec2 uWhite; varying float vUp; varying vec4 vKind; varying vec4 vFur; varying vec4 vTint; varying vec2 vAt;'],
+    ['#include <common>', '#include <common>\nuniform sampler2D uTuft; uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uWarm; uniform vec2 uWhite; varying float vUp; varying vec4 vKind; varying vec4 vFur; varying vec4 vTint; varying vec2 vAt;' + MARKS],
     LIGHT_HOOK, SKY_HOOK, CALM_HOOK,
     ['#include <map_fragment>', `
       vec4 tuft = texture2D(uTuft, vAt);
@@ -275,6 +321,7 @@ function tuftMaterial(U) {
       float tone = fract(vKind.w * 7.13), shade = tuft.g, ao = mix(.3, 1., vFur.y);
       vec3 light = mix(uTip, uWarm, smoothstep(.35, 1., tone * .6 + shade * .4) * .75);
       vec3 c = mix(uRoot, light, smoothstep(.05, .75, vUp) * (.4 + .6 * shade)) * mix(.86, 1.18, tone);
+      c = marked(c, smoothstep(.05, .75, vUp) * (.5 + .5 * shade));
       float white = vTint.a > .75 ? uWhite.x : vTint.a > .25 ? uWhite.y : 0.;
       c = mix(c, vec3(.78, .75, .7) * mix(.5, 1., vUp), white);
       diffuseColor.rgb = c * ao; diffuseColor.a = cover;
@@ -358,6 +405,7 @@ export class PepinModel {
       uSway: { value: new THREE.Vector3() }, uFloor: { value: .001 }, uPixels: { value: 800 }, uThick: { value: 1 },
       uRoot: { value: c('#0b0808') }, uTip: { value: c('#2a201c') }, uWarm: { value: c('#4a3022') }, uWhite: { value: new THREE.Vector2() },
       uShine: { value: c('#5d5f6b') }, uGlow: { value: c('#6b3d24') }, uGloss: { value: 1 }, uLift: { value: 0 },
+      uTabby: { value: 0 }, uStripe: { value: c('#000') }, uCream: { value: c('#fff') }, uNose: { value: new THREE.Vector4() }, uCalm: { value: new THREE.Vector4() },
       uIris: { value: c('#b3ab58') }, uPupil: { value: .9 }, uDay: { value: 1 },
     };
 
@@ -552,13 +600,17 @@ export class PepinModel {
     this.outfit.wear(L);
     this.collar.visible = !!L.collar && !L.scarf; if (L.collar) this.leather.color.set(L.collar);
     this.metal.color.set(L.tag);
+    // Another cat's coat: stripes, cream, a pink nose, and how much daylight pale fur sends back (black sends very little).
+    const T = L.tabby, k = this._c || (this._c = new THREE.Color());
+    U.uTabby.value = T ? 1 : 0; U.uCalm.value.set(...(L.calm || [.22, .14, .38, .44]));
+    if (T) { U.uStripe.value.set(T.stripe); U.uCream.value.set(T.cream); k.set(T.nose); U.uNose.value.set(k.r, k.g, k.b, 1); U.uRoot.value.set(L.fur).multiplyScalar(T.root ?? .4); } else U.uNose.value.w = 0;
   }
 
   // J: the joints from cat.js (see placeBones), plus open (eyes), lick, speed and pose.
   update(dt, J) {
     placeBones(J, (n, p, q) => { const b = this.bones[n]; b.position.copy(p); b.quaternion.copy(q); });
     for (let i = 1; i < 4; i++) this.bones['spine' + i].scale.set(J.breath, J.breath, 1);
-    if (this.outfit.cross) J.grump = Math.max(J.grump, .9);
+    if (this.outfit.cross && !this.cat.look.tabby) J.grump = Math.max(J.grump, .9);
     this.bones.jaw.rotateX(J.jaw.rotation.x * .55 - DATA.mouthOpen - .01);
     const wide = J.jaw.rotation.x > .03 || J.lick > .4; for (const m of this.mouth) m.visible = wide;
     const out = J.lick ? Math.max(0, Math.sin(this.cat.time * 10)) * J.lick : 0;
@@ -566,7 +618,7 @@ export class PepinModel {
 
     const shut = 1 - clamp(J.open, 0, 1);
     for (const e of this.eyes) { e.up.rotation.x = lerp(-1.05 + J.grump * 1.1, .62, shut); e.lid.rotation.z = e.s * (DATA.eye.tilt + J.grump * .30 * (1 - shut)); e.low.rotation.x = Math.PI + lerp(.95, .60, shut); }
-    const want = J.pose === 'hunt' ? 1 : J.pose === 'arch' ? 1 : J.motion.crouch ? .95 : J.motion.air || J.motion.jump ? 1 : .9;
+    const want = this.cat.look.pupil && J.pose !== 'hunt' && !J.motion.jump ? this.cat.look.pupil : J.pose === 'hunt' ? 1 : J.pose === 'arch' ? 1 : J.motion.crouch ? .95 : J.motion.air || J.motion.jump ? 1 : .9;
     this.uniforms.uPupil.value += (want - this.uniforms.uPupil.value) * clamp(dt * 3, 0, 1);
     this.uniforms.uLength.value += ((J.pose === 'arch' ? 1.4 : 1) - this.uniforms.uLength.value) * clamp(dt * 5, 0, 1);  // he puffs up
 

@@ -147,6 +147,11 @@ PEOPLE=dict(
    face={'nose/nose-scale-vert-incr':.4,'nose/nose-hump-incr':.3,'ears/ear-scale-incr':.5,'head/head-rectangular':.4,'cheek/cheek-volume-decr':.3}),
  porter=dict(gender=1,years=44,muscle=.62,weight=.62,height=.52,skin='middleage_caucasian_male',skintint=(.9,.78,.68),eyes='darkbrown',hair=['short02','#2a211c'],browcolor='#241b16',brow='eyebrow007',beard=('beard',6000,.05,'#2a211c'),stubble=.4,outfit='male_casualsuit05',dye=[(jacket,'#7c2f30',255),(shirt,'#e2ddd0',255),(pants,'#2a2c33',235)],shoes=['shoes05'],cap='#6e2728',
    face={'chin/chin-width-incr':.4,'head/head-square':.4,'nose/nose-hump-incr':.3}),
+ # the coach to Liverpool
+ waitress=dict(gender=0,years=27,muscle=.45,weight=.46,height=.56,skin='young_caucasian_female',skintint=(1.0,.95,.92),eyes='brownlight',hair=['ponytail01','#3a231a'],browcolor='#3a261d',brow='eyebrow009',outfit='female_elegantsuit01',dye=[(lambda x,y,z,t,b,n:t>4,'#ece8df',255),(lambda x,y,z,t,b,n:t<4,'#1d1d22',255)],shoes=['shoes04','#1c1a1b'],tights='#1f1c1f',apron='#23252b',
+   face={'nose/nose-point-up':.4,'cheek/cheek-bones-incr':.3,'mouth/mouth-lowerlip-volume-incr':.3,'eyes/eye-scale-incr':.2,'head/head-oval':.4}),
+ coachman=dict(gender=1,years=58,muscle=.5,weight=.76,height=.54,skin='middleage_caucasian_male',skintint=(1.03,.92,.86),eyes='blue',hair=['short02','#8d8983'],browcolor='#77716a',brow='eyebrow010',beard=('moustache',2600,.10,'#8a857e'),stubble=.2,outfit='male_casualsuit05',dye=[(jacket,'#2b3f63',255),(shirt,'#e8e6df',255),(pants,'#34363d',235)],shoes=['shoes04','#1c1a1a'],
+   face={'nose/nose-volume-incr':.6,'cheek/cheek-volume-incr':.5,'head/head-round':.4,'neck/neck-double-incr':.4}),
 )
 if __name__=='__main__':
     os.makedirs(sys.argv[1],exist_ok=True)

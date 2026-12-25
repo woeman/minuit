@@ -29,6 +29,8 @@ export const PEOPLE = {
   seller: { name: 'la boulangère', height: .93, later: true },
   agent: { name: 'l’agente', later: true },
   busker: { name: 'l’accordéoniste', height: .98, hands: 'desk', warm: .6, later: true },
+  waitress: { name: 'la serveuse', height: .97, warm: .5, later: true },
+  coachman: { name: 'M. Dubreuil', height: 1.01, warm: .4, later: true },
   porter: { name: 'le bagagiste', height: 1.03, later: true },
 };
 
@@ -61,7 +63,8 @@ export class Human {
     this.headYaw = 0; this.headTarget = 0; this.scan = 0;
     this.fov = 70 * Math.PI / 180; this.range = 6;
     this.meter = 0; this.alert = 0; this.state = 'idle';
-    this.say = null; this.carry = null; this.crouch = 0; this.reach = 0;
+    this.say = null; this.carry = null; this.held = null;   // held: a small flat thing he looks at in his right hand
+    this.crouch = 0; this.reach = 0;
     this.stoop = 0;       // sitting: how far they lean down to look at the floor, 0 to 1
     this.seat = .47;      // height of what they sit on
     this.grip = null;     // a point in the world the nearest hand holds on to, such as a pole
@@ -70,7 +73,7 @@ export class Human {
     this.chest = new THREE.Group(); this.chest.position.y = 1.05; this.body.add(this.chest);
     this.head = new THREE.Group();
     // slow-moving amounts, so nothing ever snaps
-    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, smile: 0, brow: 0, grip: 0, amp: 1, loaf: 0, stoop: 0 };
+    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, held: 0, smile: 0, brow: 0, grip: 0, amp: 1, loaf: 0, stoop: 0 };
     this.phase = Math.random(); this.age = Math.random() * 60; this.blinkT = 1 + Math.random() * 3; this.blink = 0;
     this.gaze = { x: 0, y: 0, t: 0, tx: 0, ty: 0 }; this.headPitch = 0; this.mouth = 0; this.first = true;
     loadPerson(this.id).then(m => { if (m) this._wear(m); }).catch(err => console.warn('person', this.id, err));
@@ -211,6 +214,7 @@ export class Human {
     go('amp', clamp(Math.sqrt((this.speed || 1.1) / 1.35), .55, 1.2), 4);
     const down = this.head.rotation.x; this.headPitch = now ? down : ease(this.headPitch, down, 4, dt);
     go('loaf', this.carry || (sitting && this.look.hands !== 'desk') ? 1 : 0, 5);
+    go('held', this.held ? 1 : 0, 4);
     go('phone', this.look.phone && down > .3 && !moving && !this.grip ? 1 : 0, 3.5);
     if (!this.B) return;
     if (!this.root.visible && !now) return;
@@ -309,14 +313,16 @@ export class Human {
         const both = k.sit < .5; // sitting people point with one hand
         const goal = this.lookAt ? this.body.worldToLocal(this.lookAt.clone().setY(this.lookAt.y + (both ? .12 : .45))) : V(0, shoulder - .28 - k.bend * .3, z0 + .5);
         goal.x += sd * .10; const from = p['arm' + s], d = goal.clone().sub(from); goal.copy(from).addScaledVector(d.normalize(), Math.min(goal.distanceTo(from) || 9, len.arm + len.fore - .02));
-        if (!this.grip && (both ? free(s) : s === 'R')) use(Math.min(1, k.reach * (both ? 1 : 1.4)), goal, V(sd * .7, -.7, -.3), both ? -sd * .3 : 0, both ? .15 : .1);
+        if (!this.grip && (both ? free(s) : s === (this.held ? 'L' : 'R'))) use(Math.min(1, k.reach * (both ? 1 : 1.4)), goal, V(sd * .7, -.7, -.3), both ? -sd * .3 : 0, both ? .15 : .1);
       }
+      if (k.held > .002 && s === 'R') use(k.held, V(-.13, shoulder - .12, z0 + .34), V(-.7, -1, -.1), -1.35, .5);
       if (k.grip > .002 && this.grip) { const goal = this.body.worldToLocal(this.grip.clone()); if ((goal.x > 0) === (s === 'L')) { goal.add(p['arm' + s].clone().sub(goal).setLength(.085)); use(k.grip, goal, V(sd * .5, -1, 0), -sd * .4, 1.45); } }
       if (k.carry > .002) use(k.carry, s === 'R' ? V(-.02, p.chest.y + .02, z0 + .30) : V(.05, p.chest.y - .10, z0 + .28), V(sd * .8, -.8, -.2), sd * 1.5, 1, .1);
       const Tw = x => Q().setFromAxisAngle(Y, x);
       this._set('arm' + s, a.clone().multiply(f.arm)); this._set('fore' + s, b.clone().multiply(Tw(twist * .55)).multiply(f.fore));
       const hb = b.clone().multiply(Tw(twist)).multiply(turn(0, 0, sd * (.06 + bendHand))); this._set('hand' + s, hb.clone().multiply(f.hand));
       if (s === 'R' && this.phone) { this.phone.position.copy(p.fingR); this.phone.quaternion.copy(hb); }
+      if (s === 'R' && this.held) { this.held.position.copy(p.fingR); this.held.quaternion.copy(hb).multiply(turn(0, 0, -.9)); }
       const fb = hb.clone().multiply(turn(0, 0, -sd * curl * .8)); this._set('fing' + s, fb.multiply(f.hand));
       this._set('tips' + s, hb.clone().multiply(turn(0, 0, -sd * curl * 2.0)).multiply(f.hand));
       this._set('thumb' + s, hb.clone().multiply(turn(-.1 - curl * .2, 0, -sd * curl * .35)).multiply(f.hand));
