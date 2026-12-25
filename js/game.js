@@ -26,6 +26,8 @@ import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { nightfall, now, lampsOn } from './night.js';
 import { MAYBE } from './life/lines.js';
+import { record } from './record.js';
+import { hide } from './keepsakes.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare, quai, toits };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
@@ -51,7 +53,7 @@ export class Game {
     this.attempt = FIRST_ATTEMPT;
     try { this.attempt = Math.max(FIRST_ATTEMPT, +localStorage.getItem('minuit-attempt') || 0); } catch { }
   }
-  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set(), mischief: new Set() }; }
+  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set(), mischief: new Set(), spotted: 0, by: [], moans: 0 }; }
   // Every time he is brought home, that attempt is over.
   failed() { this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
 
@@ -91,6 +93,7 @@ export class Game {
     if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
   }
   load(id, opts = {}) {
+    record.note(this);
     if (this.mode === 'mirror') this.ui.mirror(false);
     this.fromTitle = false; this.ui.cut(false);
     this.cat.root.removeFromParent();
@@ -101,6 +104,7 @@ export class Game {
     const L = LEVELS[id].build(this);
     L.hour = now.day ? null : now; lampsOn(L, this.low);
     this.level = L; this.levelId = id;
+    if (!opts.backdrop && !opts.scene) hide(this, L, id, record.has('found'));
     L.scene.add(this.cat.root);
     const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0; this.cat.model?.hour?.(L.hour?.coat);   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
@@ -132,7 +136,7 @@ export class Game {
   start(watch = false, plan = this.plan.id) {
     this.plan = attempt(plan);
     if (watch) { this.player.stance = null; this.ui.stance?.('Stance'); }
-    this.watch = watch; this.stats = this.freshStats();
+    record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch;   // watching doesn't go in the record
     this.ui.watch(watch);
     this.input.enabled = !watch;
     this.next(this.plan.levels[0], true);
@@ -179,6 +183,8 @@ export class Game {
   judge(key) {
     this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.posePlay('scorn', 2.6);
   }
+  // Something of his own, found.
+  keep(id) { this.say('find:' + id, { now: true }); this.sound('chime'); this.posePlay('tilt', 3); if (!this.watch) record.find(id); }
   // A place in a level where there is something to judge.
   judgeSpot(key, x, z, r = .6, y = 0) {
     return { pos: new THREE.Vector3(x, y, z), r, label: JUDGE[key][0], once: true, used: this.stats.judged.has(key), judge: true, fn: () => this.judge(key) };
@@ -186,7 +192,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow(); this.level.life?.heard();
+    this.meow(); this.stats.moans++; this.level.life?.heard();
     this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
   }
   remark(en) {
@@ -359,7 +365,7 @@ export class Game {
 
   caught(h) {
     if (this.mode === 'caught' || this.switching) return;
-    this.mode = 'caught'; this.stats.caught++;
+    this.mode = 'caught'; this.stats.caught++; this.stats.spotted++; this.stats.by.push(h.look.name);
     this.level.mischief?.unmask();   // no box in the photo
     this.input.enabled = false; this.ui.prompt(null);
     const shot = this.level.found?.(h);   // a level can get people into place for the photo, and say where it is taken from
@@ -452,7 +458,8 @@ export class Game {
     this.sound('win');
     this.mode = 'end'; this.input.enabled = true; this.ui.cut(false);
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
-    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
+    record.note(this); const gained = record.finish(this.plan, { secs, spotted: S.spotted, attempt: this.attempt, watched: S.watched });
+    this.ui.end({ gained, photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
       mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0 });
     this.failed();
   }
@@ -463,6 +470,7 @@ export class Game {
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
     const L = this.level; if (!L || this.loading) return;
+    if ((this.noted = (this.noted || 0) + dt) > .7) { this.noted = 0; record.note(this); }
     this.audio?.scape?.update(dt, this);
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
