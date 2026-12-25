@@ -4,8 +4,8 @@ import { Soundscape } from './soundscape.js';
 
 // Which recordings stand for a sound: [name, loudness, speed, seconds later]
 const TAKES = {
-  meow: [['meow', .5, () => .92 + Math.random() * .2]], clink: [['cup', .5, 1], ['cup', .35, 1.12, .4]], crunch: [['eat', .5, 1.15], ['eat', .5, 1.3, .8]], scratch: [0, .13, .27, .4, .55].map((w, i) => ['scratch', .4, .8 + i * .05, w]),
-  handle: [['latch', .7, 1]], creak: [['open', .6, .9], ['creak', .35, .8, .25]], slam: [['close', .9, .9], ['thud', .6, .7, .02]], bigdoor: [['latch', .7, .7], ['creak', .5, .6, .3], ['thud', .5, .55, 1.3]], ding: [['ding', .45, 1]],
+  meow: [['meow', .5, () => .92 + Math.random() * .2]], grumble: [['meow', .3, () => .56 + Math.random() * .12]], clink: [['cup', .5, 1], ['cup', .35, 1.12, .4]], crunch: [['eat', .5, 1.15], ['eat', .5, 1.3, .8]], scratch: [0, .13, .27, .4, .55].map((w, i) => ['scratch', .4, .8 + i * .05, w]),
+  handle: [['latch', .7, 1]], keys: [['latch', .3, 1.9], ['latch', .25, 2.2, .12], ['latch', .2, 2.05, .25]], creak: [['open', .6, .9], ['creak', .35, .8, .25]], slam: [['close', .9, .9], ['thud', .6, .7, .02]], bigdoor: [['latch', .7, .7], ['creak', .5, .6, .3], ['thud', .5, .55, 1.3]], ding: [['ding', .45, 1]],
   tap: [0, .22, .44].map(w => ['glass', .5, () => 1.1 + Math.random() * .1, w]), pad: [['soft', .4, 1.2], ['soft', .3, 1.35, .06]], thump: [['land', .55, 1.1], ['soft', .4, 1, .07]],
 };
 export class Audio {
@@ -54,6 +54,7 @@ export class Audio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .06); g.gain.setValueAtTime(.3, t + .4); g.gain.exponentialRampToValueAtTime(.0001, t + .62);
     o.connect(f1).connect(f2).connect(g).connect(this.sfx); o.start(t); vib.start(t); o.stop(t + .7); vib.stop(t + .7);
   }
+  grumble() { this.tone(230, .5, 'sawtooth', .05, .08, 0, 130); this.noise(.45, 420, 3, 'bandpass', .08, .08); }   // low, short and going down at the end
   purr() { // about 25 little pulses a second, louder breathing in than out
     const c = this.ctx, t = this.t, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), d = c.createGain(), e = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 2; o.type = 'sawtooth'; o.frequency.value = 25; d.gain.value = .5; g.gain.value = .5; o.connect(d).connect(g.gain);
     e.gain.setValueAtTime(0, t); for (let i = 0; i < 4; i++) { e.gain.linearRampToValueAtTime(.55, t + i * 1.5 + .5); e.gain.linearRampToValueAtTime(.12, t + i * 1.5 + .75); e.gain.linearRampToValueAtTime(.38, t + i * 1.5 + 1.1); e.gain.linearRampToValueAtTime(.08, t + i * 1.5 + 1.5); } e.gain.linearRampToValueAtTime(0, t + 6.4); s.connect(f).connect(g).connect(e).connect(this.sfx); s.start(t); o.start(t); s.stop(t + 6.5); o.stop(t + 6.5);
@@ -62,6 +63,7 @@ export class Audio {
   crunch() { for (let i = 0; i < 6; i++) this.noise(.04, 2500 + Math.random() * 2000, 1, 'bandpass', .25, .002, i * .18 + Math.random() * .05); }
   coo() { for (let i = 0; i < 3; i++) this.tone(430, .22, 'sine', .08, .05, i * .35, 380); }
   scratch() { for (let i = 0; i < 8; i++) this.noise(.06, 3500, 1.5, 'bandpass', .18, .01, i * .11); }
+  keys() { for (let i = 0; i < 4; i++) this.tone(3200 + i * 370, .09, 'sine', .06, .002, i * .07); }
   handle() { this.noise(.05, 2200, 4, 'bandpass', .4); this.noise(.06, 900, 3, 'bandpass', .3, .002, .12); }
   creak() { this.tone(180, .9, 'sawtooth', .05, .2, 0, 120); this.noise(.8, 400, 8, 'bandpass', .06, .2); }
   slam() { this.noise(.35, 140, 1, 'lowpass', .7, .002); this.tone(70, .3, 'sine', .4, .002); }

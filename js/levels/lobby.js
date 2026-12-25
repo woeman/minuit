@@ -102,7 +102,7 @@ export function build(game) {
   // Letterboxes on the west wall, each with a name.
   const lb = new THREE.Group(); lb.position.set(X0 + .02, 0, 4.3); lb.rotation.y = Math.PI / 2; g.add(lb);
   rbox(2.0, 1.04, .2, .008, dark, 0, .98, .1, lb); run(2.06, [[0, 0], [.02, .005], [.03, .03], [.06, .04], [.06, .06], [0, .07]], dark, 0, 2.02, .2, lb); rbox(2.06, .05, .24, .01, dark, 0, .95, .11, lb);
-  const names = ['MOREL', 'GARNIER', 'DUBOIS', 'T. LAURENT', 'PETIT', 'ROUX', 'LEFÈVRE', 'BLANC', 'GIRARD', 'FAURE', 'ANDRÉ', 'MERCIER', 'LAMBERT', 'BONNET', 'FONTAINE', 'ROUSSEAU', 'VINCENT', 'MULLER', 'HENRY', 'NICOLAS', 'PERRIN', 'MORIN', 'GAUTIER', 'DUVAL'];
+  const names = ['MOREL', 'GARNIER', 'DUBOIS', 'LAURENT et PÉPIN', 'PETIT', 'ROUX', 'LEFÈVRE', 'BLANC', 'GIRARD', 'FAURE', 'ANDRÉ', 'MERCIER', 'LAMBERT', 'BONNET', 'FONTAINE', 'ROUSSEAU', 'VINCENT', 'MULLER', 'HENRY', 'NICOLAS', 'PERRIN', 'MORIN', 'GAUTIER', 'DUVAL'];
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
     const x = -.8 + i * .32, y = 1.05 + j * .235; rbox(.302, .218, .016, .004, M.darkWood('#e6cbb0'), x, y, .206, lb); put(frameGeo(.27, .186, [[0, 0], [.003, .004], [.01, .004], [.014, 0]]), dark, x, y + .109, .2145, lb, false);
     rbox(.17, .026, .006, .002, brass, x, y + .15, .214, lb); box(.14, .009, .002, plain('#0c0a08'), x, y + .158, .2205, lb); put(new THREE.PlaneGeometry(.12, .026), plain('#ffffff', { map: drawing('nom' + (i * 4 + j), 240, 52, (c) => { c.fillStyle = '#efe7d3'; c.fillRect(0, 0, 240, 52); c.fillStyle = '#26221d'; c.font = '600 28px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(names[i * 4 + j], 120, 27, 220); }), roughness: .6 }), x - .05, y + .055, .2145, lb, false); const k = cyl(.009, .009, .006, brass, x + .1, y + .05, .216, lb, 14); k.rotation.x = Math.PI / 2;
@@ -178,12 +178,13 @@ export function build(game) {
   concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55;
   const resident = new Human(PEOPLE.resident); resident.root.visible = false; resident.range = 5.5;
   const postman = new Human(PEOPLE.postman); postman.root.visible = false; postman.range = 5.5;
-  for (const h of [concierge, resident, postman]) scene.add(h.root);
+  const owner = new Human(PEOPLE.owner); owner.root.visible = false; owner.range = 6;   // of all the halls in Paris
+  for (const h of [concierge, resident, postman, owner]) scene.add(h.root);
 
   const level = {
     id: 'lobby', scene, world, blockers, camOpts: { ceiling: C, floor: 0 },
     spawn: { x: -1.0, y: 0, z: 9.0, rot: 180 },
-    objective: UI.objHall, humans: [concierge, resident, postman], flags: {},
+    objective: UI.objHall, humans: [concierge, resident, postman, owner], owner, flags: {},
     light: { exposure: 1.15, sun: SUN, sky: 1.4, lamps, box: [[-3.2, 0, -5], [3.2, C, 14]], cell: .15, probes: [{ pos: [0, 1.7, 3.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [-.2, 1.7, 8.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [2.4, 1.8, 5.2], min: [LX, 0, lz0], max: [X1, LC, lz1] }, { pos: [0, 2.5, -3] }] },
   };
 
@@ -198,7 +199,7 @@ export function build(game) {
     cyc += dt;
     const period = 13, reading = cyc % period < 5.5;
     concierge.blind = reading;
-    level.readingLeft = reading ? 5.5 - cyc % period : 0;
+    level.readingLeft = reading ? 5.5 - cyc % period : 0; level.watchingLeft = reading ? 0 : period - cyc % period;
     concierge.scanAmp = reading ? 0 : .75;
     concierge.head.rotation.x = reading ? .55 : 0;
     if (Math.abs(cyc % period - .1) < dt && Math.random() < .5) game.say('read', { quiet: true });
@@ -207,20 +208,27 @@ export function build(game) {
   // Comings and goings, on a loop.
   const S = [
     { t: 10, fn: () => { resident.root.visible = true; resident.active = true; resident.root.position.set(1.4, 0, 9.6); resident.yaw = Math.PI;
-      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); setTimeout(() => game.say('byeBack'), 1500); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
+      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); game.say('byeBack'); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
     { t: 31, fn: () => { postman.root.visible = true; postman.active = true; postman.root.position.set(-.55, 0, -3.2); postman.yaw = 0; openDoor(4.2);
       postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => game.say('post') }, { x: -.6, z: 1.5 }, { x: -2.2, z: 4.3, face: -90, wait: 6 }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
+    { t: 58, fn: () => { owner.root.visible = true; owner.active = true; owner.carry = null; owner.reach = 0; owner.walk = 1.25; owner.root.position.set(-.55, 0, -3.2); owner.yaw = 0; openDoor(4.2);
+      owner.setPath([{ x: -.55, z: -.9, wait: .5 }, { x: -.4, z: 1.6, fn: () => game.say('hallT1') }, { x: .95, z: 3.9, face: 70, wait: 7, fn: () => { game.say('hallT2'); concierge.lookAt = owner.root.position.clone(); concierge.keepLook = true; } }, { x: -2.05, z: 4.3, face: -90, wait: 3.5, fn: () => { game.say('hallT3'); concierge.lookAt = null; concierge.keepLook = false; } }, { x: -.55, z: 1.2, fn: () => openDoor(5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { owner.root.visible = false; owner.active = false; } }]); } },
   ];
-  const LOOP = 58;
+  const LOOP = 92;
+  // carried in off the street and set down at the foot of the stairs
+  level.returned = { from: [-.3, 4.6], line: 'backHome', cam: [-.35, 1.0, 10.35] };
+  level.spots = [['boxes', -2.35, 4.4], ['lift', 1.2, 9.3], ['loge', 1.45, 4.4], ['pram', 1.75, 8.0]].map(([k, x, z]) => game.judgeSpot(k, x, z));
   level.t = 0;
   let si = 0;
 
   level.update = (dt) => {
-    level.t += dt; beam.tick(level.t);
+    beam.tick(game.time);
+    const live = game.mode === 'cut' ? 0 : dt;   // nobody comes or goes until Pépin can move
+    level.t += live;
     const lt = level.t % LOOP;
     if (si < S.length && lt >= S[si].t) { S[si].fn(); si++; }
-    if (lt < dt) si = 0;
-    conciergeTick(dt);
+    if (lt < live) si = 0;
+    conciergeTick(live);
     for (const h of level.humans) h.update(dt);
     // the door swings open, waits, then closes on its spring
     if (door.target === 1 && level.t > door.holdUntil) { door.target = 0; game.say('closing', { only: () => game.player.pos.z < 4 }); }
@@ -238,15 +246,15 @@ export function build(game) {
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
     { t: .6, fn: () => game.say('hall1') },
-    { t: 3.6, fn: () => { game.say('hall2'); } },
-    { t: 5.8, fn: () => game.endIntro() },
+    { t: 3.6, hush: true, fn: () => { game.say('hall2'); } },
+    { t: 5.8, hush: true, fn: () => game.endIntro() },
   ];
 
   // Watch-me-play: first a careless walk down the middle (and a lost-and-found photo), then the patient way,
   // from hiding place to hiding place while Madame Lefèvre reads her post.
   const reading = (s = 2.6) => g => g.level.readingLeft > s;
   level.autopilot = [
-    { wait: .5 }, { until: g => !g.level.humans[0].blind }, { go: [0, 6.5] }, { go: [.2, 4.6] }, { wait: 8 },
+    { wait: .5 }, { until: g => g.level.watchingLeft > 6.5 }, { go: [0, 6.5] }, { go: [.2, 4.6] }, { wait: 8 },
   ];
   level.autopilotRetry = [
     { wait: .4 },

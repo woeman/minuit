@@ -5,7 +5,7 @@ import { Input } from '../js/input.js';
 const log = [];
 let pendingCaught = null, ended = null;
 const ui = {
-  say(l) { if (l) log.push(`  "${l.fr}"`); }, objective(o) { if (o) log.push(`  [${o[0]}]`); }, prompt() { }, meter() { }, door() { },
+  say(l) { if (l) log.push(`  ${l.who}: ${l.text}${l.sub ? `  (${l.sub})` : ''}`); }, objective(o) { if (o) log.push(`  [${o}]`); }, prompt() { }, meter() { }, door() { },
   fade(v, d, cb) { if (cb) setTimeout(cb, 0); }, cut() { }, watch() { }, level(id) { log.push(`== level ${id} at ${G.time.toFixed(1)}s`); },
   mirror(on) { log.push(`  mirror ${on}`); }, mirrorPose() { },
   caught(info, done) { log.push(`  !! caught by ${info.who} (${G.levelId}) at ${G.time.toFixed(1)}s`); pendingCaught = done; },
@@ -17,7 +17,7 @@ await new Promise(r => setTimeout(r, 5));
 const dt = 1 / 30;
 let t = 0, lastLevel = null, stuck = 0, lastPos = null;
 const posLog = [];
-while (t < 400 && !ended) {
+while (t < 700 && !ended) {
   G.update(dt); t += dt;
   if (pendingCaught) { const d = pendingCaught; pendingCaught = null; d(); }
   await null;

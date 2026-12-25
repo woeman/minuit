@@ -1,4 +1,5 @@
-// Level 1: the apartment. Théo leaves for work; Pépin works out how to open the front door.
+// Level 1: the apartment. Théo leaves for work, calling Pépin a cabbage; Pépin works out how to open the front door,
+// and finds Théo on the other side of it. It is also where every escape ends (level.homecoming).
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import L from '../../data/apartment.js';
@@ -8,6 +9,7 @@ import { Human, PEOPLE } from '../human.js';
 import { lights, shaft } from './common.js';
 import { sky } from '../town.js';
 import { HOME_MODELS } from '../props.js';
+import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
 
 export const MODELS = [...HOME_MODELS];
@@ -57,12 +59,14 @@ export function build(game) {
 
   // Things to do around the flat.
   const it = tags.items;
+  // home, in a frame, on the record cabinet
+  if (it.recordCabinet) { const d = dalesPicture(.17, { frame: true }); d.position.set(it.recordCabinet.x + .08, .7, it.recordCabinet.z + .34); d.rotation.set(-.12, -Math.PI / 2 - .25, 0, 'YXZ'); scene.add(d); }
   const ct = it.coffeeTable, glass = ct?.tag?.glass;
   const spots = [];
   const spot = (x, y, z, r, label, fn, once = true) => spots.push({ pos: new THREE.Vector3(x, y, z), r, label, fn, once, used: false });
   if (glass) {
     const gp = new THREE.Vector3(); glass.getWorldPosition(gp);
-    spot(gp.x, .43, gp.z, .45, 'Pousser le verre', () => {
+    spot(gp.x, .43, gp.z, .45, 'Shove t\u2019glass off', () => {
       game.say('glass');
       const t0 = game.time, start = glass.position.clone();
       game.anim(t => { // tip over the edge and fall
@@ -73,17 +77,19 @@ export function build(game) {
       game.sound('clink');
     });
   }
-  if (it.bowls) spot(it.bowls.x, 0, it.bowls.z, .5, 'Manger', () => { game.say('bowl'); game.posePlay('loaf', 2.5); game.sound('crunch'); });
+  if (it.bowls) spot(it.bowls.x, 0, it.bowls.z, .5, 'Eat, under protest', () => { game.say('bowl'); game.posePlay('loaf', 2.5); game.sound('crunch'); });
   spot(1.6, 0, .45, .7, 'Regarder dehors', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
   spot(4.4, 0, .45, .7, 'Regarder dehors', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
-  if (it.bed) spot(it.bed.x, .6, it.bed.z, 1.1, 'Faire une sieste', () => { game.say('bed'); game.posePlay('curl', 4); game.sound('purr'); });
-  if (it.sofa) spot(it.sofa.x - .5, 0, it.sofa.z, .7, 'Faire ses griffes', () => { game.say('scratch'); game.posePlay('stretch', 2); game.sound('scratch'); });
-  if (it.recordCabinet) spot(it.recordCabinet.x, .7, it.recordCabinet.z, .6, 'Sentir les disques', () => { game.say('record'); game.posePlay('tilt', 2.5); });
-  if (mirrorSpot) spots.push({ pos: mirrorSpot.clone(), r: .45, label: 'Se regarder dans le miroir', fn: () => { game.say('mirror'); game.enterMirror(); }, once: false, used: false });
+  if (it.bed) spot(it.bed.x, .6, it.bed.z, 1.1, 'Have a kip', () => { game.say('bed'); game.posePlay('curl', 4); game.sound('purr'); });
+  if (it.sofa) spot(it.sofa.x - .5, 0, it.sofa.z, .7, 'Scratch t\u2019settee', () => { game.say('scratch'); game.posePlay('stretch', 2); game.sound('scratch'); });
+  if (it.recordCabinet) spot(it.recordCabinet.x, .7, it.recordCabinet.z, .6, 'Look at t\u2019picture', () => { game.say('record'); game.posePlay('tilt', 2.5); });
+  // French things to turn his nose up at
+  spots.push(...[['fire', .75, 2.3], ['books', 1.7, 4.0], ['guitar', 5.35, 2.95], ['tree', 5.1, .95], ['fridge', 2.85, 7.05], ['toilet', 8.0, 6.9], ['bath', 9.85, 6.4], ['brolly', 6.05, 7.3], ['coats', 6.7, 7.2]].map(([k, x, z]) => game.judgeSpot(k, x, z)));
+  if (mirrorSpot) spots.push({ pos: mirrorSpot.clone(), r: .45, label: 'Look in t\u2019mirror', fn: () => { game.say('mirror'); game.enterMirror(); }, once: false, used: false });
   // the front door: too high from the floor, reachable from the console
   const handleW = new THREE.Vector3(); front.handle.getWorldPosition(handleW);
-  spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Miauler à la porte', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true });
-  spots.push({ pos: new THREE.Vector3(Math.min(handleW.x - .15, 4.75), .84, handleW.z - .2), r: .35, label: 'Sauter sur la poignée', fn: () => openDoor(), once: true, used: false, key: 'handle' });
+  spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Complain at t\u2019door', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true });
+  spots.push({ pos: new THREE.Vector3(Math.min(handleW.x - .15, 4.75), .84, handleW.z - .2), r: .35, label: 'Jump for t\u2019handle', fn: () => openDoor(), once: true, used: false, key: 'handle' });
   level.spots = spots;
 
   function openDoor() {
@@ -92,7 +98,7 @@ export function build(game) {
     const hangAt = new THREE.Vector3(handleW.x - .05, .6, handleW.z - .17);
     P.yaw = 0;
     P.jumpTo(hangAt, () => {
-      P.hang = 1; P.locked = true; P.yaw = 0;
+      P.hang = 1; P.locked = true; P.yaw = 0; level.flags.hanging = true;
       game.sound('handle');
       const t0 = game.time;
       game.anim(() => {
@@ -100,38 +106,74 @@ export function build(game) {
         front.handle.rotation.z = -Math.min(1, k * 3) * .6 * front.op.inSign;
         if (k > .3) setDoor(Math.min(.45, (k - .3) / .7 * .45));
         if (k >= 1) {
-          P.hang = 0; front.col.on = false; front.handle.rotation.z = 0;
+          P.hang = 0; level.flags.hanging = false; doorTarget.v = .45; front.col.on = false; front.handle.rotation.z = 0;
           // drop down beside the door
-          P.jumpTo(new THREE.Vector3(handleW.x - .02, 0, handleW.z - .35), () => { P.locked = false; P.yaw = 0; });
-          game.say('doorOpen'); game.objective(UI.objHall); level.flags.open = true;
-          game.sound('creak');
+          P.jumpTo(new THREE.Vector3(handleW.x - .02, 0, handleW.z - .35), () => { P.yaw = 0; });
+          game.say('doorOpen'); game.sound('creak');
+          game.cutscene(caughtAtTheDoor(), true);
         }
         return k < 1;
       });
     });
   }
 
+  // He has the door open. So does Théo, from the other side. Up he goes, back he goes, and down on the mat;
+  // but Théo is late, and a man who forgets his keys can forget a door.
+  const caughtAtTheDoor = () => [
+    { t: 0, fn: () => game.camShot([4.75, .34, 5.75], [5.4, .75, 8.4], { slide: [.05, .1, .1] }) },
+    { t: 1.6, hush: true, fn: () => {
+      owner.root.visible = true; owner.carry = null; owner.reach = 0; owner.walk = 1.2; owner.faceTo = Math.PI; owner.yaw = Math.PI; owner.root.position.set(5.4, 0, 9.3);
+      owner.setPath([{ x: 5.4, z: 8.2 }]); owner.lookAt = game.player.pos.clone(); doorTarget.v = 1;
+      game.camShot([4.75, .36, 5.8], [5.4, .92, 8.5], { slide: [.05, .1, .1] });
+    } },
+    { t: 2.5, fn: () => game.say('forgot') },
+    { t: 5.0, fn: () => { owner.reach = 1; owner.crouch = .25; } },
+    { t: 5.6, hush: true, fn: () => {
+      owner.reach = 0; owner.crouch = 0; owner.carry = true; owner.lookAt = null; game.carry(owner); owner.walk = .8; owner.setPath([{ x: 5.38, z: 7.05 }]);
+      game.camShot([5.75, 1.28, 5.7], [5.4, 1.24, 7.1], { slide: [0, 0, 0] }); game.say('daddy');
+    } },
+    { t: 8.4, hush: true, fn: () => { owner.carry = null; owner.reach = .8; game.putDown(5.1, 0, 6.35, 150); game.player.posed = game.player.locked = true; game.cat.setPose('scorn', 6); game.camShot([6.7, .85, 4.95], [5.15, .8, 7.1]); } },
+    { t: 9.3, fn: () => { owner.reach = .55; owner.lookAt = new THREE.Vector3(4.6, .9, 7.8); owner.setPath([{ x: 4.95, z: 7.3, face: -40 }]); } },
+    { t: 10.4, fn: () => game.sound('keys') },
+    { t: 10.9, fn: () => { owner.reach = 0; owner.lookAt = null; game.say('leave4'); owner.setPath([{ x: 5.4, z: 7.5 }, { x: 5.4, z: 8.7 }, { x: 5.4, z: 9.7 }]); owner.walk = 1.4; } },
+    { t: 13.4, fn: () => { doorTarget.v = .42; owner.root.visible = false; game.sound('creak'); } },
+    { t: 14.2, hush: true, fn: () => {
+      owner.setPath([]); owner.root.visible = false; owner.carry = null; doorTarget.v = .42; level.flags.open = true; game.player.posed = game.player.locked = false;
+      game.say('ajar'); game.objective(UI.objLeave); game.endIntro();
+    } },
+  ];
+
   // Intro: Théo grabs his things and goes.
   level.intro = [
-    { t: 0, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); owner.setPath([{ x: 5.35, z: 6.2 }, { x: 5.35, z: 6.6, face: 180, wait: 3.8 }]); owner.lookAt = null; } },
+    { t: 0, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); owner.setPath([{ x: 5.35, z: 6.2 }, { x: 5.35, z: 6.6, face: 180 }]); owner.lookAt = null; } },
     { t: 1.2, fn: () => game.say('leave1') },
-    { t: 2.2, fn: () => { owner.lookAt = game.player.pos.clone(); } },
-    { t: 3.4, fn: () => game.say('leave2') },
-    { t: 5.4, fn: () => { owner.lookAt = null; owner.setPath([{ x: 5.4, z: 7.45, face: 0 }]); } },
+    { t: 1.8, fn: () => { owner.lookAt = game.player.pos.clone(); } },
+    { t: 3.0, fn: () => { game.camShot([5.5, .42, 4.72], [4.92, .3, 5.8]); game.player.posed = true; game.cat.setPose('scorn', 4); } },
+    { t: 3.3, hush: true, fn: () => { game.camShot([6.6, 1.35, 4.95], [5.2, .9, 7.4]); } },
+    { t: 3.4, hush: true, fn: () => game.say('leave2') },
+    { t: 5.4, hush: true, fn: () => { owner.lookAt = null; owner.setPath([{ x: 5.3, z: 6.95, face: 0 }]); } },
     { t: 6.6, fn: () => { game.say('leave3'); game.sound('handle'); doorTarget.v = 1; } },
     { t: 7.4, fn: () => owner.setPath([{ x: 5.4, z: 8.4 }, { x: 5.4, z: 9.4 }]) },
     { t: 9.0, fn: () => { doorTarget.v = 0; } },
     { t: 9.8, fn: () => { game.sound('slam'); owner.root.visible = false; } },
-    { t: 10.6, fn: () => { game.say('think1'); game.endIntro(); } },
-    { t: 14.5, fn: () => game.say('think2') },
+    { t: 10.6, hush: true, fn: () => { owner.root.visible = false; setDoor(doorTarget.v = 0); game.player.posed = false; game.say('plan'); game.say('hint'); game.endIntro(); } },
+  ];
+
+  // The end of every escape: the two of them on the sofa, and only one of them pleased about it.
+  level.homecoming = [
+    { t: 0, fn: () => {
+      const s = it.sofa, P = game.player;
+      owner.carry = null; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
+      P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
+      owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
+    } },
+    { t: 1.4, fn: () => { game.say('coda1'); owner.reach = .55; } },
+    { t: 3.4, hush: true, fn: () => game.finish() },
   ];
 
   level.update = (dt) => {
     owner.update(dt); for (const s of shafts) s.tick(game.time);
-    if (!level.flags.open) {
-      const k = front.open + (doorTarget.v - front.open) * Math.min(1, dt * 3);
-      if (Math.abs(doorTarget.v - front.open) > .001) setDoor(k);
-    }
+    if (!level.flags.hanging && Math.abs(doorTarget.v - front.open) > .001) setDoor(front.open + (doorTarget.v - front.open) * Math.min(1, dt * 3));
     // the mirror only reflects when Pépin is near, to keep phones smooth
     if (reflector) reflector.visible = game.mode === 'mirror' || game.camera.position.distanceTo(mirrorSpot) < 3.2 && game.camera.position.z > mirrorSpot.z - .2;
     // out of the door

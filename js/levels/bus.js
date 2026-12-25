@@ -1,4 +1,4 @@
-// Level 4: on the bus. Pépin hides under a seat while Paris and the river go past.
+// Level 4: on the bus. Pépin hides under a seat, Théo sits on it, and Paris and the river go past: the wrong way.
 import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
@@ -43,7 +43,9 @@ export function build(game) {
   const stander = new Human(PEOPLE.student); stander.root.position.set(-1.08, 0, .24); stander.yaw = stander.faceTo = Math.PI / 2 + .25;
   stander.grip = new THREE.Vector3(-.75, 1.42, .02);   // holds the pole
   const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(4.13, 0, -.62); driver.yaw = driver.faceTo = Math.PI / 2;
-  for (const h of [mother, child, stander, driver]) scene.add(h.root);
+  // forty seats, and he picks the one with Pépin under it
+  const owner = new Human(PEOPLE.owner); owner.look = { ...PEOPLE.owner, hands: null, phone: true }; owner.root.visible = false;
+  for (const h of [mother, child, stander, driver, owner]) scene.add(h.root);
 
   // Paris going past: building fronts on the left, the river and the far bank on the right.
   const town = new THREE.Group(); town.userData.dynamic = town.userData.bake = true; g.add(town); // everything that slides at the bus's own speed
@@ -79,14 +81,15 @@ export function build(game) {
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
-    objective: UI.objBus, humans: [], people: [mother, child, stander, driver], flags: { ride: true }, cinematic: true,
+    objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
     light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
-  let t = 0, speed = 9;
+  let t = 0, speed = 9, braking = 0;
   level.update = (dt) => {
     t += dt;
     // the city slides past; buildings wrap round
-    const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
+    if (level.flags.stopping) braking += dt;
+    const k = Math.max(0, 1 - braking / 3);
     const v = speed * k; level.speed = v;
     town.position.x -= v * dt;
     for (const [list, wrap] of [[fronts, 110], [trees, 132], [posts, 132]]) for (const f of list) { f.position.x -= v * dt; if (f.position.x < -wrap / 2) f.position.x += wrap; }
@@ -94,18 +97,23 @@ export function build(game) {
     if (rip) rip.offset.set(t * .012, t * .02);
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
-    for (const h of [mother, child, stander, driver]) h.update(dt);
+    for (const h of [mother, child, stander, driver, owner]) h.update(dt);
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };
+  const low = () => game.camShot([1.98, .25, -.34], [2.36, .16, .7]), river = new THREE.Vector3(10, 1, 20);
+  const sitDown = () => { owner.root.visible = true; owner.seat = .49; owner.crouch = .5; owner.root.position.set(2.42, 0, .72); owner.yaw = owner.faceTo = Math.PI / 2; owner.first = true; };
   level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); game.say('aboard'); } },
-    { t: 4.2, fn: () => game.camShot([-1.8, 1.4, .4], [3, 1.2, -6], { slide: [.6, 0, 0] }) },
-    { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.42, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([1.3, 1.12, .66], [.6, .78, -.72]); } },
-    { t: 9.5, fn: () => { mother.lookAt = new THREE.Vector3(10, 1, 20); game.say('kid2'); } },
-    { t: 12.2, fn: () => { child.reach = 0; child.lookAt = new THREE.Vector3(10, 1, 20); game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
-    { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); } },
-    { t: 20.5, fn: () => game.say('smell') },
-    { t: 24.5, fn: () => { game.player.posed = false; game.next('office'); } },
+    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); game.say('aboard'); } },
+    { t: 3.6, hush: true, fn: () => { sitDown(); game.sound('thump'); game.cat.setPose('sulk', 5); } },
+    { t: 4.8, fn: () => game.say('shoes') },
+    { t: 6.4, hush: true, fn: () => { owner.lookAt = new THREE.Vector3(1.4, 1.1, -.72); owner.head.rotation.x = .4; mother.lookAt = new THREE.Vector3(2.42, 1.1, .72); game.camShot([3.5, 1.35, -.35], [1.95, .95, .3]); game.say('myCat'); } },
+    { t: 9.0, hush: true, fn: () => { game.camShot([2.75, 1.18, -.12], [1.35, 1.05, -.72]); game.say('aww'); } },
+    { t: 11.0, hush: true, fn: () => { child.lookAt = new THREE.Vector3(2.42, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([1.3, 1.12, .66], [.6, .78, -.72]); } },
+    { t: 13.0, hush: true, fn: () => { mother.lookAt = river; game.say('kid2'); } },
+    { t: 14.6, fn: () => { child.reach = 0; child.lookAt = river; game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
+    { t: 18.0, hush: true, fn: () => { game.say('stop'); game.sound('ding'); low(); } },
+    { t: 20.0, hush: true, fn: () => { level.flags.stopping = true; game.say('myStop'); owner.lookAt = null; owner.head.rotation.x = 0; owner.crouch = 0; owner.walk = 1; owner.setPath([{ x: 2.35, z: .1 }, { x: .4, z: .05 }]); } },
+    { t: 23.4, hush: true, fn: () => { game.player.posed = false; game.next('office'); } },
   ];
   level.autopilot = [{ wait: 60 }];
   return level;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
-import { LINES, WHO } from './lines.js';
+import { LINES, WHO, JUDGE, MOANS } from './lines.js';
 import { speak } from './human.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
@@ -16,7 +16,8 @@ import { settle, wantModels, quality } from './assets.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office };
 export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
-const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS' };
+const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
+const FIRST_ATTEMPT = 47;   // he has been at this a while
 
 export class Game {
   constructor({ renderer = null, ui, audio = null, input, low = false, aspect = 16 / 9 }) {
@@ -30,9 +31,16 @@ export class Game {
     this.player.onSound = n => this.sound(n);
     this.time = 0; this.mode = 'title'; this.watch = false;
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
-    this.stats = { caught: 0, start: 0, things: new Set() };
+    this.stats = this.freshStats();
     this.huhSaid = new Set();
+    this.turns = new Map();   // whose turn it is among the ad libs for each line
+    this.packs = new Map();   // shuffled moans still to come
+    this.attempt = FIRST_ATTEMPT;
+    try { this.attempt = Math.max(FIRST_ATTEMPT, +localStorage.getItem('minuit-attempt') || 0); } catch { }
   }
+  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set() }; }
+  // Every time he is brought home, that attempt is over.
+  failed() { this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
 
   loadLook() {
     // Looks saved before he was modelled on the real Pépin keep their accessories, not the old coat and eye colours.
@@ -63,7 +71,7 @@ export class Game {
   load(id, opts = {}) {
     this.cat.root.removeFromParent();
     if (this.level) this.dispose(this.level.scene);
-    this.carrying = false;
+    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null);
     const L = LEVELS[id].build(this);
     this.level = L; this.levelId = id;
     L.scene.add(this.cat.root);
@@ -78,6 +86,8 @@ export class Game {
     this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
     this.cut = null;
     if (opts.backdrop) { this.mode = 'title'; this.input.enabled = false; }
+    else if (opts.scene) this.cutscene(L[opts.scene], false);
+    else if (opts.returned && L.returned) this.cutscene(this.broughtBack(L), true);
     else if (L.intro) this.cutscene(L.intro, true); else this.mode = 'play';
     this.ui.level(id);
     return L;
@@ -92,36 +102,78 @@ export class Game {
   }
 
   start(watch = false) {
-    this.watch = watch; this.stats = { caught: 0, start: this.time, things: new Set() };
+    this.watch = watch; this.stats = this.freshStats();
     this.ui.watch(watch);
     this.input.enabled = !watch;
     this.next('home', true);
   }
 
-  next(id, instant = false) {
+  next(id, instant = false, opts = {}) {
     if (this.switching) return;
     this.switching = true;
     this.ui.fade(1, instant ? 0 : .5, () => {
-      this.open(id, {}, () => { this.switching = false; this.ui.fade(0, .6); });
+      this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .6); });
     });
   }
 
   // ---------- talking ----------
   say(key, opts = {}) {
     const line = typeof key === 'string' ? LINES[key] : key;
-    if (!line) return;
+    if (!line || this.hush) return;
     if (opts.only && !opts.only()) return;
-    if (opts.quiet && (this.lineT > 0 || this.lineQ.length)) return;
+    if (opts.quiet && this.talking) return;
+    if (line.called) this.stats.called.add(line.called);
     this.lineQ.push(line);
+    // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
+    if (line.back && this.lineQ.length < 5) for (const en of this.retort(line.back, line.inOrder)) this.lineQ.push({ who: 'pepin', en });
     if (this.lineT <= 0) this._nextLine();
+  }
+  get talking() { return this.lineT > 0 || this.lineQ.length > 0; }
+  // The next ad lib from a list. They take turns, starting somewhere different each time the game is opened.
+  retort(list, inOrder) {
+    const i = this.turns.get(list) ?? (inOrder ? 0 : Math.floor(Math.random() * list.length));
+    this.turns.set(list, (i + 1) % list.length);
+    return [].concat(list[i]);
+  }
+  // Pépin gives his opinion of something French nearby.
+  judge(key) {
+    this.say('judge:' + key); this.stats.judged.add(key); this.posePlay('scorn', 2.6);
+  }
+  // A place in a level where there is something to judge.
+  judgeSpot(key, x, z, r = .6, y = 0) {
+    return { pos: new THREE.Vector3(x, y, z), r, label: JUDGE[key][0], once: true, used: this.stats.judged.has(key), judge: true, fn: () => this.judge(key) };
+  }
+  // M: a meow to everyone else, and another complaint about French from him, every single time.
+  // He talks over himself, but lets a person finish: he needs something to complain about.
+  moan() {
+    this.meow();
+    const line = { who: 'pepin', en: this.deal(), moan: true };
+    this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
+    if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine();
+  }
+  // The next moan from the shuffled pack; the ones about this place come up more often while he is here.
+  deal() {
+    const from = (id) => {
+      const all = MOANS[id]; let pack = this.packs.get(id);
+      if (!pack?.length) {
+        pack = all.slice(); for (let i = pack.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pack[i], pack[j]] = [pack[j], pack[i]]; }
+        if (pack.at(-1) === this.lastMoan) pack.unshift(pack.pop());
+        this.packs.set(id, pack);
+      }
+      return pack.pop();
+    };
+    return this.lastMoan = from(MOANS[this.levelId] && Math.random() < .25 ? this.levelId : 'any');
   }
   _nextLine() {
     const l = this.lineQ.shift();
+    this.speaker = l ? l.who : null;
     if (!l) { this.ui.say(null); return; }
-    this.ui.say({ who: WHO[l.who] || l.who, fr: l.fr, en: l.en, cat: l.who === 'pepin' });
-    speak(l.who, .4 + l.fr.length * .055);
-    this.lineT = Math.max(2.2, l.fr.length * .055 + 1);
-    if (l.who === 'pepin' && Math.random() < .35) this.meow(true);
+    // people: French, with an English subtitle. Pépin: his own words, as they come.
+    const cat = l.who === 'pepin', text = cat ? l.en : l.fr;
+    this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat });
+    speak(l.who, .4 + text.length * .055);
+    this.lineT = Math.max(1.9, text.length * .05 + 1);
+    if (cat && Math.random() < .5) this.sound('grumble');
   }
   objective(o) { this.ui.objective(o); }
   sound(n) { this.audio?.play(n); }
@@ -145,8 +197,10 @@ export class Game {
   }
   skipCut() {
     if (!this.cut) return;
-    // run the rest of the steps at once
+    // run the rest of the steps at once, without anyone saying their piece
+    this.hush = true; this.lineQ = []; this.lineT = 0; this._nextLine();
     while (this.cut && this.cut.i < this.cut.steps.length) { const s = this.cut.steps[this.cut.i++]; s.fn(); }
+    this.hush = false;
     if (this.cut && !this.cut.ended && this.mode === 'cut') this.endIntro();
   }
   camShot(pos, target, o = {}) {
@@ -191,7 +245,7 @@ export class Game {
     const n = MIRROR_POSES.length; this.mirror.pose = ((i % n) + n) % n;
     const [key] = MIRROR_POSES[this.mirror.pose];
     this.cat.setPose(key, 5); this.stats.things.add('mirror:' + key);
-    if (key === 'meow') this.sound('meow');
+    if (key === 'meow') this.moan();
     if (key === 'curl' || key === 'loaf') this.sound('purr');
     this.ui.mirrorPose(this.mirror.pose);
   }
@@ -234,23 +288,31 @@ export class Game {
     this.mode = 'caught'; this.stats.caught++;
     this.input.enabled = false;
     h.lookAt = this.player.pos.clone();
-    // a photo of the moment, from just behind the person who noticed
+    const own = h.id === 'owner', line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
+    if (line.called) this.stats.called.add(line.called);
+    // Théo picks him up and takes a photo of the two of them; anyone else takes one
+    // of the moment, from just behind them
     const P = this.player.pos, E = h.eye;
     const dir = new THREE.Vector3().subVectors(P, E).setY(0).normalize();
     const cam = new THREE.PerspectiveCamera(48, 4 / 3, .03, 200);
-    cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, .55, P.z - dir.z * 1.3 - dir.x * .35);
-    cam.lookAt(P.x, .18, P.z);
+    if (own) {
+      const o = h.root.position, f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw));
+      h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; this.carry(h); h.update(0); this.cat.update(0);
+      cam.position.set(o.x + f.x * 1.4 + f.z * .35, 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, 1.42, o.z + f.z * .1);
+    } else {
+      cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, .55, P.z - dir.z * 1.3 - dir.x * .35);
+      cam.lookAt(P.x, .18, P.z);
+    }
     const photo = this.snapshot(cam, 640, 480);
-    const line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
     this.sound('caught');
-    this.ui.say(null); this.lineQ = []; this.lineT = 0;
-    this.ui.caught({ photo, who: h.look.name, line, count: this.stats.caught }, () => {
+    this.ui.say(null); this.lineQ = []; this.lineT = 0; this.speaker = null;
+    this.failed();
+    this.ui.caught({ photo, who: h.look.name, own, line, mutter: this.retort(line.back)[0], count: this.stats.caught }, () => {
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
       const id = this.levelId;
-      this.open(id, {}, () => {
+      this.open(id, { returned: true }, () => {
         if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
-        if (id === 'lobby') this.say('backHome');
       });
     });
   }
@@ -260,22 +322,51 @@ export class Game {
     return this.look.photo(this.level.scene, cam, w, h);
   }
 
+  // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
+  wince(dt) {
+    if (!this.speaker || this.speaker === 'pepin') return;
+    const p = this.cat.pose, k = Math.min(1, dt * 22);
+    p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
+  }
+
   // ---------- the ending ----------
   carry(owner) {
     const c = this.cat.root;
     c.removeFromParent(); owner.chest.add(c);
-    this.player.posed = true; this.player.locked = true; this.cat.setPose('carried', 3);
+    this.player.posed = true; this.player.locked = true; this.cat.setPose('disgust', 3);
     this.carrying = true; this._inArms();
   }
+  // Back on the floor, at a place in the level.
+  putDown(x, y, z, rot) {
+    this.carrying = false; this.level.scene.add(this.cat.root);
+    const P = this.player; P.posed = P.locked = false; P.place(x, y, z, rot);
+  }
+  // Every capture ends the same way: Théo carries him back to where he started, delighted, and Pépin is not.
+  broughtBack(L) {
+    const R = L.returned, S = L.spawn, o = L.owner, [fx, fz] = R.from, a = Math.atan2(S.x - fx, S.z - fz);
+    const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55];
+    return [
+      { t: 0, fn: () => {
+        o.root.visible = true; o.blind = true; o.root.position.set(fx, 0, fz); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
+        o.setPath([{ x: at[0], z: at[1] }]); this.carry(o); this.cat.setPose('disgust', 20);
+        this.camShot(R.cam, [at[0] - dx * .3, 1.12, at[1] - dz * .3], { slide: [0, 0, 0] });
+      } },
+      { t: .7, fn: () => this.say(R.line) },
+      { t: 4.4, hush: true, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, .55, S.z], { slide: [0, 0, 0] }); } },
+      { t: 5.2, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
+      { t: 6.6, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
+    ];
+  }
   // The player moves Pépin's root every frame; in Théo's arms it belongs to Théo's chest instead.
-  _inArms() { if (this.carrying) { const c = this.cat.root; c.position.set(-.03, .05, .23); c.rotation.set(0, -Math.PI / 2 + .45, 0); } }
+  _inArms() { if (this.carrying) { const c = this.cat.root; c.position.set(.03, .02, .22); c.rotation.set(0, -Math.PI / 2 + .45, 0); } }
   finish() {
     const cam = this.camera.clone();
     const photo = this.snapshot(cam, 800, 600);
     this.sound('win');
     this.mode = 'end'; this.input.enabled = true;
-    const secs = Math.round(this.time - this.stats.start);
-    this.ui.end({ photo, caught: this.stats.caught, secs, things: this.stats.things.size });
+    const secs = Math.round(this.time - this.stats.start), S = this.stats;
+    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
+    this.failed();
   }
 
   // ---------- every frame ----------
@@ -289,8 +380,13 @@ export class Game {
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }
     if (this.cut) {
+      // a step marked hush waits until everyone has finished talking, however long the ad libs were
       const C = this.cut; C.t += dt;
-      while (C.i < C.steps.length && C.steps[C.i].t <= C.t) C.steps[C.i++].fn();
+      while (C.i < C.steps.length && C.steps[C.i].t <= C.t) {
+        const s = C.steps[C.i];
+        if (s.hush && this.talking) { C.t = s.t; break; }
+        C.i++; s.fn();
+      }
       if (C.i >= C.steps.length && (C.ended || !C.intro)) this.cut = null;
     }
     if (this.mode === 'caught') { L.update?.(dt * .1); this.cat.update(dt * .2, {}); return; }
@@ -305,6 +401,7 @@ export class Game {
       if (!this.watch) {
         if (I.hit('arrowright', 'd')) this.setMirrorPose(this.mirror.pose + 1);
         if (I.hit('arrowleft', 'a', 'q')) this.setMirrorPose(this.mirror.pose - 1);
+        if (I.meow) this.setMirrorPose(MIRROR_POSES.findIndex(p => p[0] === 'meow'));
         if (I.hit('v')) this.setMirrorView();
         if (I.hit('escape', 'e')) this.exitMirror();
       } else {
@@ -313,7 +410,8 @@ export class Game {
         if (ctrl.act || this.autopilot?.steps[this.autopilot.i]?.fn) { /* the route exits the mirror itself */ }
       }
     }
-    if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.meow();
+    if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.moan();
+    this.wince(dt);
 
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     this._inArms();
@@ -332,7 +430,7 @@ export class Game {
         const d = Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
         if (d < s.r && d < best) { best = d; near = s; }
       }
-      if (near && ctrl.act) { near.used = true; this.stats.things.add(near.label); near.fn(); near = null; }
+      if (near && ctrl.act) { near.used = true; if (!near.judge) this.stats.things.add(near.label); near.fn(); near = null; }
     }
     this.ui.prompt(this.watch ? null : near ? near.label : null);
     this.ui.door(L.doorRing || 0);

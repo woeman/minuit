@@ -288,7 +288,7 @@ export class Human {
         if (!this.grip && (both || s === 'R')) use(Math.min(1, k.reach * (both ? 1 : 1.4)), goal, V(sd * .7, -.7, -.3), both ? -sd * .3 : 0, both ? .15 : .1);
       }
       if (k.grip > .002 && this.grip) { const goal = this.body.worldToLocal(this.grip.clone()); if ((goal.x > 0) === (s === 'L')) { goal.add(p['arm' + s].clone().sub(goal).setLength(.085)); use(k.grip, goal, V(sd * .5, -1, 0), -sd * .4, 1.45); } }
-      if (k.carry > .002) use(k.carry, s === 'R' ? V(.06, p.chest.y + .03, z0 + .27) : V(-.02, p.chest.y - .09, z0 + .27), V(sd * .8, -.8, -.2), sd * 1.5, .5, .25);
+      if (k.carry > .002) use(k.carry, s === 'R' ? V(-.02, p.chest.y + .02, z0 + .30) : V(.05, p.chest.y - .10, z0 + .28), V(sd * .8, -.8, -.2), sd * 1.5, 1, .1);
       const Tw = x => Q().setFromAxisAngle(Y, x);
       this._set('arm' + s, a.clone().multiply(f.arm)); this._set('fore' + s, b.clone().multiply(Tw(twist * .55)).multiply(f.fore));
       const hb = b.clone().multiply(Tw(twist)).multiply(turn(0, 0, sd * (.06 + bendHand))); this._set('hand' + s, hb.clone().multiply(f.hand));
