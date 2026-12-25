@@ -13,6 +13,7 @@ import { sky } from '../town.js';
 import { HOME_MODELS } from '../props.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { homeLive } from '../live-levels.js';
 import { Mischief } from '../mischief.js';
 import * as Props from '../mischief-props.js';
 import { postcard } from '../coach.js';
@@ -171,7 +172,7 @@ export function build(game) {
   // The end of every escape: the two of them on the sofa, and only one of them pleased about it.
   level.homecoming = [
     { t: 0, fn: () => {
-      crimes.restore();
+      crimes.restore(); level.flags.fire = true;
       const s = it.sofa, P = game.player;
       owner.carry = null; owner.look = { ...owner.look, hands: null }; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
@@ -188,9 +189,10 @@ export function build(game) {
     game.anim(() => { card.getWorldPosition(eye); return owner.held === card; });
   };
 
+  const lit = homeLive(game, level, [.2, .2, 2.3]);   // the fire, once he is back
   const free = g => !g.player.locked && !g.player.arc;
   level.update = (dt) => {
-    owner.update(dt); for (const s of shafts) s.tick(game.time); crimes.update(dt);
+    owner.update(dt); for (const s of shafts) s.tick(game.time); crimes.update(dt); lit(dt);
     if (!level.flags.hanging && Math.abs(doorTarget.v - front.open) > .001) setDoor(front.open + (doorTarget.v - front.open) * Math.min(1, dt * 3));
     // the mirror only reflects when Pépin is near, to keep phones smooth
     if (reflector) reflector.visible = game.mode === 'mirror' || game.camera.position.distanceTo(mirrorSpot) < 3.2 && game.camera.position.z > mirrorSpot.z - .2;

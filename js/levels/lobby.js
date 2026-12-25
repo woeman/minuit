@@ -10,6 +10,7 @@ import { run, railing } from '../town.js';
 import { M } from '../materials.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
+import { lobbyLive } from '../live-levels.js';
 import { Mischief } from '../mischief.js';
 import * as Props from '../mischief-props.js';
 
@@ -165,7 +166,7 @@ export function build(game) {
   world.add([.65, 0, 9.65], [2.15, 2.5, 11.15], 'lift');
 
   // Sconces and a hanging lantern. Their light is part of art/light/lobby.bin.
-  const lamps = [], glow = plain('#fff0d8', { emissive: '#ffca86', emissiveIntensity: 3.2, side: THREE.DoubleSide, roughness: .5 });
+  const lamps = [], glow = plain('#fff0d8', { emissive: '#ffca86', emissiveIntensity: 3.2, side: THREE.DoubleSide, roughness: .5 }); glow.userData.dims = true;
   for (const [x, z] of [[-2.9, 2.5], [-2.9, 8.5], [2.9, 8.5], [2.9, 1.2]]) {
     const s = Math.sign(x), G = at(new THREE.Group(), s * 2.94, 2.3, z, g, -s * Math.PI / 2); turned([[0, 0], [.06, 0], [.055, .015], [.02, .025], [0, .027]], brass, 0, 0, 0, G, 24).rotation.x = Math.PI / 2; tube([[0, 0, .01], [0, -.05, .08], [0, .0, .14], [0, .05, .14]], .009, brass, G, 18, 8); turned([[0, 0], [.035, .0], [.04, .014], [0, .016]], brass, 0, .05, .14, G, 20); lathe(curve([[.03, 0], [.07, .03], [.085, .09], [.075, .13], [.1, .17]], 16), glow, 0, .066, .14, G, 32);
     lamps.push({ pos: [s * 2.78, 2.46, z], color: [1, .86, .7], power: 5.5, r: .1 });
@@ -231,6 +232,7 @@ export function build(game) {
   level.t = 0;
   let si = 0;
 
+  const lit = lobbyLive(game, level, { concierge });   // the light that goes out by itself
   level.update = (dt) => {
     beam.tick(game.time);
     const live = game.mode === 'cut' ? 0 : dt;   // nobody comes or goes until Pépin can move
@@ -240,7 +242,7 @@ export function build(game) {
     if (lt < live) si = 0;
     conciergeTick(live);
     crimes.update(dt);
-    for (const h of level.humans) h.update(dt);
+    for (const h of level.humans) h.update(dt); lit(dt);
     // the door swings open, waits, then closes on its spring
     if (door.target === 1 && !door.warned && level.t > door.holdUntil - 1.3) { door.warned = true; game.say('closing', { now: true, only: () => game.player.pos.z < 4 }); }
     if (door.target === 1 && level.t > door.holdUntil) door.target = 0;

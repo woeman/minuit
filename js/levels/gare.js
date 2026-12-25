@@ -13,6 +13,7 @@ import { roof, ironColumn, departures, stationClock, photoBooth, sandwichStand, 
 import { drawing } from '../props.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { gareLive } from '../live-levels.js';
 
 export const MODELS = [];
 const HALL = 10, TRACK = -6, GATE = -4.4, END = -62;      // the hall is z -6..10; the platforms run away to -62
@@ -126,10 +127,11 @@ export function build(game) {
   level.finale = climb;
 
   let t = 0; const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } }; let call = 0;
+  const lit = gareLive(game, level, { trolley: T, booth });   // the trolley's lamp, the photo booth
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos; sun.follow(p.x, Math.max(-22, p.z - 2)); for (const b of beams) b.tick(t);
     ride.grace = Math.max(0, (ride.grace || 0) - dt); porter.blind = ride.grace > 0 || ride.rest || !!level.flags.ending || ride.on; agent.blind = !!level.flags.ending || ride.on; commuter.blind = resident.blind = ride.on || !!level.flags.ending;
-    for (const h of level.people) h.update(dt); push(); ride.spot.pos.set(T.position.x, p.y < .2 ? p.y : 0, T.position.z);
+    for (const h of level.people) h.update(dt); push(); lit(dt); ride.spot.pos.set(T.position.x, p.y < .2 ? p.y : 0, T.position.z);
     if (level.flags.away != null) { const v = Math.min(9, (level.flags.away += dt) * 1.1); london.position.z -= v * dt; }
     if (game.mode !== 'play' || level.flags.ending) return;
     if (ride.on) {

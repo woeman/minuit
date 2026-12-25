@@ -10,6 +10,7 @@ import { surface, plain, metric } from '../assets.js';
 import { M, rng } from '../materials.js';
 import { metroCar, shellSeats, vending, gates, board, lettering } from '../rail.js';
 import { UI } from '../lines.js';
+import { metroLive } from '../live-levels.js';
 
 export const MODELS = [];
 
@@ -102,7 +103,7 @@ export function build(game) {
   // hung from the roof: which way is out, and which way is north
   const hung = (text, w, x, y, z, ry, bg, fg = '#fff') => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry; g.add(q); rbox(w, .3, .1, .015, dark, 0, -.15, 0, q); for (const s of [0, 1]) board(w - .04, .26, lettering(text, w, .28, { bg, fg, edge: null, size: .66 }), 0, 0, s ? -.052 : .052, q, { ry: s ? Math.PI : 0, glow: .75 }); for (const s of [-1, 1]) cyl(.012, .012, 1.6, steel, s * w * .4, .14, 0, q, 8); };
   hung('SORTIE', 1.3, -9.9, 2.62, -2.0, Math.PI / 2, '#1c3f7c'); hung('Direction GARE DU NORD  →', 3.2, -5.6, 2.7, -2.2, Math.PI, '#f1efe6', '#1d2a3a'); hung('Direction GARE DU NORD  →', 3.2, 5, 2.7, -2.2, Math.PI, '#f1efe6', '#1d2a3a');
-  const lamps = [], tube1 = plain('#fffaf0', { emissive: '#fff3df', emissiveIntensity: 9 }), rail = plain('#e2dfd4', { roughness: .4 });
+  const lamps = [], tube1 = plain('#fffaf0', { emissive: '#fff3df', emissiveIntensity: 9 }), rail = plain('#e2dfd4', { roughness: .4 }); tube1.userData.dims = true;
   for (const s of [1, -1]) { const z = s > 0 ? -2.75 : -10.45, y = 3.75; box(31, .09, .2, rail, 0, y + .05, z, g).castShadow = false; for (let i = 0; i < 12; i++) { const x = -14.3 + i * 2.6; const t = cyl(.022, .022, 2.2, tube1, x, 0, z, g, 10); t.rotation.z = Math.PI / 2; t.position.set(x, y, z); t.castShadow = false; if (i % 2 === 0) lamps.push({ pos: [x + 1.3, y - .1, z], color: [1, .95, .86], power: 15, r: .22 }); } for (let x = -14; x < 15; x += 4) cyl(.01, .01, .9, steel, x, y + .1, z, g, 6); }
   for (const z of [1.6, 4.6]) { rbox(.9, .05, .2, .02, rail, CX, CH - .05, z, g).castShadow = false; box(.84, .015, .14, tube1, CX, CH - .065, z, g); lamps.push({ pos: [CX, CH - .2, z], color: [1, .95, .86], power: 6, r: .14 }); }
 
@@ -201,6 +202,7 @@ export function build(game) {
 
   let t = 0;
   const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } };
+  const lit = metroLive(game, level, { near, far, state, other });   // headlamps, sparks
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos; sun.follow(p.x, p.z - 1.2);
     nearRun(dt); farRun(dt); riders(dt);
@@ -208,7 +210,7 @@ export function build(game) {
     near.a.userData.doors(state.doors); near.b.userData.doors(-state.doors); far.a.userData.doors(other.doors); far.b.userData.doors(-other.doors);
     student.blind = student.crouch > 0 || !!level.flags.ending;
     const v = .5 + .5 * Math.sin(t * 2.9); box1.userData.squeeze(v); box1.position.set(BX, .82, -1.0); box1.rotation.set(.12, Math.PI, Math.sin(t * 1.45) * .04);
-    for (const h of level.people) h.update(dt);
+    for (const h of level.people) h.update(dt); lit(dt);
     if (game.mode === 'play' && !level.flags.ending) {
       once('gate', p.z < 5.2, () => game.say('metroGate', { quiet: true }));
       once('busk', p.x > -9.4 && p.z < 0, () => game.say('metroBusk', { quiet: true }));

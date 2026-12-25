@@ -100,12 +100,7 @@ const adverts = i => drawing('advert' + i % 6, 1024, 152, (c) => { const P = [['
 
 // The whole bus as seen from the street. setDoors(0..1) opens both doors.
 export function bus(o = {}) { const s = shell(o), c = cabin(); c.position.y = FLOOR; s.add(c); if (now.lamps) headlights(s); return s; }
-// After dark: the glow of its lamps, the lit cabin, and the light they throw on the road ahead.
+// After dark: the glow of its lamps and the lit cabin. The light they throw ahead is a real one: headlamps() in live-levels.js.
 function headlights(s) {
   s.userData.glow = [...[-1, 1].map(q => ({ at: [q * .83, .74, L / 2 + .02], color: [1, .84, .58], k: .55 })), { at: [0, 2.0, 2.5], color: [1, .8, .55], k: .12 }, { at: [0, 2.0, -2.5], color: [1, .8, .55], k: .12 }];
-  const g = new THREE.PlaneGeometry(6.4, 13); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
-    fragmentShader: 'varying vec2 u; void main(){ float z = 1. - u.y, x = ( u.x - .5 ) * 2., w = .22 + .75 * z, k = exp( -pow( abs( abs( x ) - .26 ) / ( w * .55 ), 2. ) ) * smoothstep( 0., .06, z ) * pow( 1. - z, 1.4 ) * smoothstep( 1., .7, abs( x ) ); gl_FragColor = vec4( vec3( 1., .86, .62 ) * k * 5., 1. ); }' }));
-  m.position.set(0, .012, L / 2 + 6.4); m.rotation.y = 0; m.renderOrder = 1; m.raycast = () => { }; s.add(m);
 }

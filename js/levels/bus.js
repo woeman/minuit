@@ -9,6 +9,7 @@ import { box, rbox, drawing } from '../props.js';
 import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
+import { busLive } from '../live-levels.js';
 import { Ride, ROUTE, CRIMES_HERE, furnish } from './bus-ride.js';
 
 export const MODELS = [];
@@ -84,6 +85,7 @@ export function build(game) {
   const ride = level.ride = new Ride(game, level, { owner, mother, child, stander, seat: hisSeat });
   level.found = h => ride.found(h);
   let t = 0;
+  const lit = busLive(game, level, { posts, fronts });   // the street going by, along the seats
   level.update = (dt) => {
     t += dt;
     ride.update(dt);
@@ -95,7 +97,7 @@ export function build(game) {
     if (rip) rip.offset.set(t * .012, t * .02);
     // a little sway
     g.position.y = Math.sin(t * 7) * .004 * Math.min(1, v / 4 + .2);
-    for (const h of [mother, child, stander, driver, owner]) h.update(dt);
+    for (const h of [mother, child, stander, driver, owner]) h.update(dt); lit(dt);
     // he can always moan, whoever is talking
     if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };

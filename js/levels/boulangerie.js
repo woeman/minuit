@@ -11,6 +11,7 @@ import { M, rng } from '../materials.js';
 import { vitrine, breadWall, oven, breadRack, flour, worktable, hamper, van, loaf } from '../bread.js';
 import { board, lettering } from '../rail.js';
 import { UI } from '../lines.js';
+import { breadLive } from '../live-levels.js';
 
 export const MODELS = [];
 const X0 = -4.1, X1 = 4.1, MID = 5, BACK = 10.2, H = 3.3;       // the shop is z 0..5, the bakehouse 5..10.2
@@ -159,13 +160,14 @@ export function build(game) {
   level.finale = pack;
 
   let t = 0; const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } };
+  const lit = breadLive(game, level, { truck });   // the ovens, the sign, the van's headlamps
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos; sun.follow(Math.max(-3, Math.min(3, p.x)), Math.max(0, Math.min(7.5, p.z))); for (const b of beams) b.tick(t);
     const near = [first, second].some(h => h.root.visible && Math.abs(h.root.position.x - DOOR) < .6 && h.root.position.z > -1.25 && h.root.position.z < 1.5), was = state.door;
     state.door = Math.max(0, Math.min(1, state.door + (near ? 1.6 : -.75) * dt)); if (!was && state.door) game.sound('ding'); door.rotation.y = -state.door * 1.5; doorBox.on = state.door < .35 && Math.abs(p.z) > .2;
     if (level.flags.van != null) { level.flags.van += dt; truck.position.x += 4.4 * dt; truck.userData.roll(4.4 * dt); }
     for (const h of [first, second]) h.blind = !!level.flags.ending || h.root.position.z < .3;   // out in the street nobody looks at a cat
-    for (const h of level.people) h.update(dt);
+    for (const h of level.people) h.update(dt); lit(dt);
     if (game.mode !== 'play' || level.flags.ending) return;
     once('in', p.z > .4, () => { game.objective(UI.objBread2); });
     once('tin', p.y > 1.2 && p.z > 5, () => game.say('tin', { quiet: true }));
