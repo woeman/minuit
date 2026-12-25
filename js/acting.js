@@ -143,7 +143,12 @@ const SAID = {
   kidCat: 'delighted point@.1 cheer@.5', mumCat: 'stern wag@0 offer@.55', blackCat: 'shocked start@0 toss@.5', postCat: 'jolly coucou@0 ask@.5',
   maybeS: 'puzzled crane@0', maybeE: 'puzzled scratch@.1', maybeO: 'fond crane@0 shake@.35 heart@.55', maybeR: 'cross sniff@.1 bof@.5', maybeP: 'puzzled brow@0', rainThem: 'shocked huff@.3',
   // the bus
-  myCat: 'proud offer@.02 heart@.55', aww: 'tender heart@.05', kid1: 'delighted start@0', kid2: 'fond shake@0 offer@.45', myStop: 'polite start@0 bow@.45',
+  myCat: 'proud offer@.02 heart@.55', aww: 'tender heart@.05', myStop: 'polite start@0 bow@.45',
+  spot1: 'delighted start@0 point@.3', spot2: 'delighted start@0 point@.35', spot3: 'jolly point@.1',
+  mum1: 'tender shake@.05', mum2: 'weary eyeroll@.1 brow@.6', mum3: 'stern wag@.15', seine: 'fond point@.05',
+  tickle: 'puzzled crane@0 brow@.5', coffee: 'shocked start@0 shake@.4', back: 'cross start@0 crane@.4', oups: 'shocked start@0',
+  smell1: 'puzzled sniff@0 brow@.6', smell2: 'scornful crane@0 brow@.55', smell3: 'shocked start@0 shake@.4',
+  bell2: 'cross nod@0 huff@.5', bell3: 'cross wag@.3', bell4: 'shocked start@0 shrug@.4', trip1: 'shocked start@.4', trip2: 'puzzled brow@.1 shake@.5',
   // the office
   what: 'shocked gasp@0 shrug@.6', ines: 'delighted gasp@0 heart@.5', poster: 'proud nod@.1 sigh@.6', home: 'tender smack@.55',
   // the Métro
@@ -156,6 +161,9 @@ const SAID = {
   // the Gare du Nord
   garePorter: 'cross toss@.05 toss@.5', garePass: 'stern offer@0 nod@.5 wave@.68', gareKid1: 'delighted point@0', gareKid2: 'fond nod@0 ask@.5',
   gareT1: 'puzzled scratch@0 ask@.5', gareT2: 'shocked gasp@0 shrug@.42', gareT3: 'tender shake@.2 toss@.5', codaGare: 'dreamy heart@.1 finger@.55',
+  // the rooftops: the student is up to his neck in a hatch, so he does it all with his face
+  moonMan: 'dreamy sigh@.1 nod@.65', moonMan2: 'dreamy brow@.1 nod@.6', hatchMum: 'warm nod@.25 eyeroll@.6', hatchRent: 'scornful huff@.15 shake@.6',
+  toitsT1: 'proud finger@.05 shake@.4 nod@.8', toitsT2: 'delighted gasp@0 heart@.45', toitsT3: 'dreamy crane@0 brow@.4', backToits: 'tender shake@.15 smack@.6', codaToits: 'proud nod@.15 finger@.4',
   // the coach to Liverpool
   waitGo: 'fond finger@.02 coucou@.6', waitCoffee: 'polite offer@.05 nod@.7', waitGone: 'shocked gasp@0 shrug@.5',
   fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
