@@ -27,6 +27,7 @@ import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { nightfall, now, lampsOn } from './night.js';
 import { Stealth, NOISE } from './stealth.js';
+import { MimeTricks } from './mime-tricks.js';
 import { Lure } from './lure.js';
 import { Hiding } from './hiding.js';
 import { record } from './record.js';
@@ -120,7 +121,7 @@ export class Game {
     this.rig.fixed = null; this.rig.snap(this.player);
     Object.assign(this.rig, { minD: .45, maxD: 2.6 });
     this.huhSaid.clear();
-    this.senses.reset(); this.lure.reset(); this.ui.den?.(false);
+    this.senses.reset(); this.lure.reset(); this.ui.den?.(false); this.tricks = L.mimes?.length ? new MimeTricks(this, L) : null;
     this.ui.objective(L.objective);
     this.ui.meter(0);
     this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
@@ -362,6 +363,11 @@ export class Game {
 
   // ---------- stealth ----------
   // Who sees and hears him: stealth.js. The mimes: mime.js.
+  // The way he is being asked to go, in the world: { x, z } of length 1, or null.
+  _heading(c) {
+    if (c.world) return c.world; const l = Math.hypot(c.x || 0, c.y || 0); if (l < .2) return null;
+    const s = Math.sin(this.rig.yaw), k = Math.cos(this.rig.yaw); return { x: (c.x * k - c.y * s) / l, z: (-c.x * s - c.y * k) / l };
+  }
   stealth(dt) { this.senses.update(dt); }
   chased(m) { this.senses.chased(m); }
   shaken(m) { this.senses.shaken(m); }
@@ -510,7 +516,8 @@ export class Game {
     // controls: the player's, or the autopilot's in watch mode
     let ctrl = { x: 0, y: 0 };
     const auto = this.watch && this.autopilot && (this.mode === 'play' || this.mode === 'mirror');
-    if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
+    if (auto && this.tricks?.holding) ctrl = this.tricks.steer(ctrl);
+    else if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
     else if (auto) ctrl = this.autopilot.update(dt, this);
     else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: I.sneak, act: I.act }; }
     if (this.mode === 'mirror') {
@@ -538,11 +545,11 @@ export class Game {
     this._inArms();
     L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
     const live = this.mode === 'play' && !L.cinematic && !this.switching;
-    this.senses.mimes(dt, live); if (live) this.stealth(dt); L.lesson?.update(dt, live);
+    this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
 
     // things to do nearby
     let near = null;
-    if (this.mode === 'play' && !this.player.locked && !this.player.arc) {
+    if (this.mode === 'play' && !this.player.locked && !this.player.arc && !this.tricks?.holding) {
       const P = this.player.pos;
       let best = 1e9;
       for (const s of L.spots || []) {
@@ -554,7 +561,8 @@ export class Game {
       }
       if (near && ctrl.act) { near.used = true; if (!near.judge) this.stats.things.add(near.label); near.fn(); near = null; }
     }
-    this.ui.prompt(this.watch ? null : near ? near.label : null);
+    const hint = this.mode === 'play' && this.tricks?.hint;
+    this.ui.prompt(this.watch ? null : hint || (near ? near.label : null), !!hint);
     this.ui.door(L.doorRing || 0);
 
     // camera
