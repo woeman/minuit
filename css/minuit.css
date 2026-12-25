@@ -61,6 +61,7 @@ body.cut #lesson { opacity: 0; pointer-events: none; }
 #doorRing span { display: block; font-size: 12px; color: var(--muted); }
 #prompt { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; background: rgba(20, 22, 28, .62); border: 1px solid rgba(242, 233, 216, .3); border-radius: 999px; font-weight: 500; opacity: 0; transition: opacity .2s; white-space: nowrap; }
 #prompt.on { opacity: 1; }
+#prompt.plain { padding-left: 16px; } #prompt.plain kbd { display: none; }
 #prompt kbd { background: var(--cream); color: var(--ink); border: 0; font-size: 13px; padding: 2px 8px; }
 #subs { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(760px, 92vw); text-align: center; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 10px rgba(0, 0, 0, .85), 0 0 2px #000; }
 #subs.on { opacity: 1; }

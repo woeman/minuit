@@ -61,7 +61,7 @@ export class Mime {
     const { h, game } = this, P = game.player.pos, W = this.level.world;
     if (!h.root.visible) return;
     if (!live) { if (this.state === 'perform' && !h.path.length) { this.idle = (this.idle || 0) + dt; this._act(this.idle, 1e9); } else if (h.path.length && this.state === 'hunt') h.setPath([]); return; }
-    if (this.held) { h.setPath([]); return; }   // busy with a trick: whoever set it moves him, and clears it
+    if (this.held) { if (this.held !== 'walk') h.setPath([]); return; }   // busy with a trick (mime-tricks.js), which moves him and clears it
     this.t += dt; if (this.tired > 0) this.tired -= dt;
     this._makeRoom(dt);
     const beat = this.beat;
