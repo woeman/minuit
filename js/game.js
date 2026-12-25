@@ -5,6 +5,7 @@ import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO, JUDGE, MOANS } from './lines.js';
+import { CRIMES } from './mischief-lines.js';
 import { speak } from './human.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
@@ -38,7 +39,7 @@ export class Game {
     this.attempt = FIRST_ATTEMPT;
     try { this.attempt = Math.max(FIRST_ATTEMPT, +localStorage.getItem('minuit-attempt') || 0); } catch { }
   }
-  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set() }; }
+  freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set(), mischief: new Set() }; }
   // Every time he is brought home, that attempt is over.
   failed() { this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
 
@@ -147,7 +148,7 @@ export class Game {
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
     this.meow();
-    const line = { who: 'pepin', en: this.deal(), moan: true };
+    const line = { who: 'pepin', en: this.level.mischief?.muffled() || this.deal(), moan: true };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
     if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine();
   }
@@ -286,6 +287,7 @@ export class Game {
   caught(h) {
     if (this.mode === 'caught') return;
     this.mode = 'caught'; this.stats.caught++;
+    this.level.mischief?.unmask();   // no box in the photo
     this.input.enabled = false;
     h.lookAt = this.player.pos.clone();
     const own = h.id === 'owner', line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
@@ -365,7 +367,8 @@ export class Game {
     this.sound('win');
     this.mode = 'end'; this.input.enabled = true;
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
-    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
+    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length,
+      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0) });
     this.failed();
   }
 
@@ -424,10 +427,10 @@ export class Game {
       const P = this.player.pos;
       let best = 1e9;
       for (const s of L.spots || []) {
-        if (s.once && s.used) continue;
+        if (s.once && s.used || s.when && !s.when()) continue;
         if (s.floorOnly && P.y > .05) continue;
-        if (Math.abs(s.pos.y - P.y) > .3) continue;
-        const d = Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
+        if (!s.here && Math.abs(s.pos.y - P.y) > .3) continue;
+        const d = s.here ? 8 : Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
         if (d < s.r && d < best) { best = d; near = s; }
       }
       if (near && ctrl.act) { near.used = true; if (!near.judge) this.stats.things.add(near.label); near.fn(); near = null; }

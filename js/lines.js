@@ -6,6 +6,8 @@
 // back:   what Pépin mutters about it afterwards. Each entry is one ad lib (a list is said line by line); they take turns,
 //         starting anywhere, or with the first one if the line is inOrder.
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
+import { MISCHIEF_LINES } from './mischief-lines.js';
+
 export const WHO = {
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
@@ -53,11 +55,9 @@ export const LINES = {
   ] },
   ajar: P('\u2026He\u2019s not shut it. Went back for his keys, and he\u2019s not shut it.'),
   // things in the flat
-  glass: P('Whoops. \u2018Verre\u2019, that were. Now it\u2019s bits.'),
   bowl: P('\u2018Croquettes.\u2019 Dinner, wi\u2019 delusions.'),
   window: P('Pigeons. Even they coo wi\u2019 an accent.'),
   bed: P('\u2018Faire dodo\u2019, he calls this. It\u2019s a kip.'),
-  scratch: P('\u2018Canapé.\u2019 It\u2019s a settee. It\u2019s an old settee, now.'),
   record: P('Him wi\u2019 his jazz. But that picture\u2026 That\u2019s home, is that.'),
   mirror: P('Look at that. Face like a wet weekend in Whitby.'),
   // ---------- the building's hall ----------
@@ -215,6 +215,8 @@ export const JUDGE = {
   bstop: ['Read the bus stop', '\u2018Arrêt.\u2019 Wi\u2019 a little hat on t\u2019E. It\u2019s a letter. It doesn\u2019t get cold.'],
 };
 for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
+
+Object.assign(LINES, MISCHIEF_LINES);
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.

@@ -112,6 +112,7 @@ const ui = {
       [`${m}:${String(s).padStart(2, '0')}`, 'at large, and still in France'],
       [info.caught, info.caught === 1 ? 'other time carried home' : 'other times carried home'],
       [`${info.judged}/${info.toJudge}`, 'French things judged'],
+      info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
       info.called.length && [info.called.length, 'names he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   },

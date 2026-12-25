@@ -21,7 +21,7 @@ export class Player {
 
   place(x, y, z, rotDeg = 0) {
     this.pos.set(x, y, z); this.yaw = rotDeg * Math.PI / 180; this.vy = 0; this.arc = null; this.speed = 0;
-    this.suspension.reset(); this.jumpAsk = 0;
+    this.suspension.reset(); this.jumpAsk = 0; this.cover = null;
     this.sync(0);
   }
 
@@ -48,7 +48,7 @@ export class Player {
       }
     } else if (!this.locked) {
       this.sneaking = !!ctrl.sneak;
-      const top = (this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
+      const top = (this.cover ? .42 : this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
       const want = mag * top;
       this.speed += (want - this.speed) * clamp(dt * 7, 0, 1);
       if (mag > .05) {
@@ -80,7 +80,8 @@ export class Player {
     }
     const moving = this.speed > .05 && !this.arc;
     this.idle = moving || this.arc || !this.grounded ? 0 : this.idle + dt;
-    this.hidden = !!world.hiddenAt(p.x, p.y, p.z) && (this.sneaking || this.speed < .15);
+    // cover: something he is wearing (mischief.js), which only fools anyone while it keeps still
+    this.hidden = this.cover ? this.speed < .06 : !!world.hiddenAt(p.x, p.y, p.z) && (this.sneaking || this.speed < .15);
     this.sync(dt, turn);
   }
 

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import APARTMENT from '../data/apartment.js';
 
-const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0 };
+const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0, smash: 2, china: 2, clang: 2, card: 2, rip: 0 };
 // How long each place rings, how dull it sounds, how loud the city is, and what else is there: [sound, x, y, z, loudness, seconds between, or 0 for a loop]
 const PLACES = {
   home: { ring: .45, wet: .16, city: .035, muffle: 420, things: [['clock', .8, 1.3, 2.2, .16, 0], ['bird', 3, 2, -6, .10, 9], ['dog', -9, -8, -14, .06, 47], ['bell', 8, -12, -8, .05, 38]] },
