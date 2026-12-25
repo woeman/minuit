@@ -15,6 +15,7 @@ import { Cilla } from '../cilla.js';
 import { Life } from '../life/index.js';
 import { seeOff } from '../life/marcel.js';
 import { UI } from '../lines.js';
+import { quayLive } from '../live-levels.js';
 
 export const MODELS = ['planter.box-long'];
 const ROAD = -.06, WEST = -12, EAST = 15;                       // where he can go
@@ -183,9 +184,10 @@ export function build(game) {
 
   // ---------- every frame ----------
   let t = 0, seen = {}; const once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } };
+  const lit = quayLive(game, level, { coach: C });   // light off the river
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos; sunlight.follow(Math.max(-9, Math.min(11, p.x)), Math.max(-3, Math.min(4, p.z)));
-    if (rip) rip.offset.x = t * .004; for (const h of level.people) h.update(dt); kitty.update(dt); life.update(dt);
+    if (rip) rip.offset.x = t * .004; for (const h of level.people) h.update(dt); kitty.update(dt); life.update(dt); lit(dt);
     if (game.mode !== 'play' || F.ending) return;
     if (!level.freed) {
       const d = Math.hypot(p.x - HOME.x, p.z - HOME.z); once('stuck', t > 40 && d > 1.5, () => game.say('stuck', { quiet: true })); latch.used = Math.hypot(waitress.root.position.x - HOME.x, waitress.root.position.z - HOME.z) < 1.4;

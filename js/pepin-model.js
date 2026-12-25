@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import DATA from './pepin-mesh.js';
 import LOD from './pepin-lod.js';
 import { speed } from './speed.js';
+import { liveU, keyU, lights } from './live.js';
 import { BONES, HEAD_SCALE, MAX_FUR, placeBones } from './pepin-rig.js';
 import { Outfit } from './outfits.js';
 
@@ -171,8 +172,9 @@ void RE_Direct_Fur(const in IncidentLight l, const in vec3 p, const in vec3 n, c
 `;
 
 function hook(mat, uniforms, vert, frag) {
+  mat.defines = { ...mat.defines, MINUIT_LIVE: lights(), MINUIT_KEY: '' };
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms);
+    Object.assign(s.uniforms, uniforms, liveU, keyU);
     for (const [k, v] of vert) s.vertexShader = s.vertexShader.replace(k, v);
     for (const [k, v] of frag) s.fragmentShader = s.fragmentShader.replace(k, v);
   };

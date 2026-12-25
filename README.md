@@ -56,6 +56,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/shapes.js` | Shape helpers: soft-edged boxes, turned legs, mouldings, cloth, pillows. |
 | `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
 | `js/night.js` | **What time it is in each place**: the sky, the sun or moon, lit windows, street lamps, mist and how Pépin's coat catches it, one entry for each level. |
+| `js/live.js`, `js/live-levels.js` | **Lights that move**: how they are drawn, and which ones each place has. |
 | `js/mist.js` | The mist with its halos and sunbeams, and the reflections in wet ground. Drawn only at the two best picture settings; phones get painted streaks and halos instead. |
 | `js/speed.js` | Keeps it smooth: a ladder of picture settings, from everything to the lightest, that the game climbs or steps down by watching how fast the device draws. Also what is made ready while a level loads. |
 | `js/shadows.js` | Shadows of things that never move are drawn once and kept. |
@@ -104,6 +105,15 @@ To give a new level its hour:
 4. Work out its bounced light, as below.
 
 Clocks use `clock('its-id')`, so they follow. A level that isn't in the list gets plain daylight.
+
+## Lights that move
+
+Headlights, the hall's light on its timer, the concierge's torch, lightning, neon, sparks, fireworks and firelight are added on top of the worked-out light while the game runs, so changing them needs no new bake.
+
+- Each place has one function in `js/live-levels.js`. It puts its lamps in `level.live` with `lamp({ ... })` and gives back what to do every frame. The top of `js/live.js` says what each number means.
+- Six lamps are drawn at once on computers and three on phones: the ones that matter most from where the camera is. Two throw shadows, on computers only.
+- Anything that glows by itself and should go dark with the room's lamps needs `userData.dims = true` on its material.
+- Flashes and flicker are left out or softened for people whose device asks for less motion (`calm`).
 
 ## Changing the light
 

@@ -6,11 +6,12 @@ import { Flock } from './pigeons.js';
 import { Marcel } from './marcel.js';
 import { Crowd } from './crowd.js';
 import { RainSound } from './sound.js';
+import { Lightning } from '../live.js';
 
 export class Life {
   constructor(game, level, o) {
     this.game = game; this.level = level; level.life = this; this.said = {}; this.ups = 0;
-    if (o.weather) { const w = this.weather = level.weather = new Weather(game, level.scene, o.weather); w.level = level; this.noise = new RainSound(game, w); }
+    if (o.weather) { const w = this.weather = level.weather = new Weather(game, level.scene, o.weather); w.level = level; this.noise = new RainSound(game, w); this.storm = new Lightning(level, o.storm); this.bolt = 0; }
     if (o.flock) {
       const f = this.flock = new Flock(game, level, o.flock);
       f.onUp = (n, at) => { if (this.t - (this.clapped ?? -9) > .12) { this.clapped = this.t; game.sound(n > 3 ? 'flutters' : 'flutter'); } this.crowd?.turnHeads(at.clone().add(new THREE.Vector3(0, 2.2, 0)), 10, 2.6); };
@@ -34,7 +35,10 @@ export class Life {
     if (W) {
       if (!W.surveyed && G.renderer && !G.loading && G.levelId === this.level.id) W.survey(G.renderer);
       W.update(dt); this.noise.update(dt);
-      if (W.rain > .3) { if (!this.thunder) { this.thunder = true; G.sound('thunder'); } this.once('rainOn'); if (this.said.rainOn && this.level.humans?.some(h => h.id === 'commuter' && h.root.visible)) this.once('rainThem'); }
+      if (W.rain > .3) { this.once('rainOn'); if (this.said.rainOn && this.level.humans?.some(h => h.id === 'commuter' && h.root.visible)) this.once('rainThem'); }
+      // lightning, with its thunder a moment behind it, and further behind each time as the storm goes off
+      this.storm.update(dt, G.player.pos); if (this.clap > 0 && (this.clap -= dt) <= 0) G.sound('thunder');
+      if (W.rain > .3 && G.mode === 'play' && (this.bolt -= dt) <= 0) { this.storm.strike(); this.clap = .7 + .5 * (this.bolts = (this.bolts || 0) + 1); this.bolt = 9 + Math.random() * 9; }
       if (this.said.rainOn && W.rain < .02) this.once('rainOff'); if (W.kind === 'clearing') this.once('wetFeet'); if (W.kind === 'gusty' && W.gust > .5 && this.t > 8) this.once('gusty');
     }
     this.flock?.update(dt); this.crowd?.update(dt); this.marcel?.update(dt);
