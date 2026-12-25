@@ -1,0 +1,102 @@
+/* The record of his escapes: a map on old paper, a case of medals, the things he has found and a ledger. And the note a medal arrives on. */
+#record { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left)); background: rgba(17, 19, 28, .9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#record header { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding-bottom: 14px; }
+#record h2 { margin: 0; font: 600 italic 38px/1 var(--display); }
+#record .tabs { display: flex; gap: 6px; }
+#record .tabs button, #bRecordOut { padding: 8px 16px; font-size: 15px; }
+#record .tabs button.sel { background: var(--cream); color: var(--ink); }
+#bRecordOut { margin-left: auto; }
+#record .body { flex: 1; overflow-y: auto; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+#record .body > div { max-width: 1240px; margin: 0 auto; }
+#record h3 { margin: 0; font: 600 23px/1.1 var(--display); }
+#record .his { margin: 0; font: italic 600 18px/1.3 var(--display); color: #c7b8ff; text-wrap: pretty; }
+#record .body > div > .his { font-size: 22px; margin: 4px 0 18px; }
+#record ul { list-style: none; margin: 0; padding: 0; }
+#record small { font: 400 13px var(--ui); color: var(--muted); }
+
+/* paw marks: one for each thing an escape has to offer */
+.paws { display: inline-flex; gap: 3px; }
+.paws svg, .marks svg { display: block; width: 14px; height: 14px; fill: currentColor; }
+.paws i { opacity: .28; } .paws i.on { opacity: 1; }
+.plans .paws { margin-left: 9px; vertical-align: -2px; }
+
+/* the map */
+.desk { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 28px; align-items: start; }
+.sheet { position: relative; height: min(760px, calc(100vh - 160px)); min-height: 380px; aspect-ratio: 1; background: #e6d8b8; box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
+.sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 33%, rgba(80, 55, 20, .16) 33.2%, rgba(255, 250, 230, .2) 33.5%, transparent 34.5%, transparent 66%, rgba(80, 55, 20, .16) 66.2%, rgba(255, 250, 230, .2) 66.5%, transparent 67.5%), linear-gradient(transparent 49.7%, rgba(80, 55, 20, .16) 50%, rgba(255, 250, 230, .2) 50.3%, transparent 51.2%); box-shadow: inset 0 0 70px rgba(96, 64, 22, .35); }
+.sheet svg { display: block; width: 100%; height: 100%; }
+.sheet .paper { fill: #e6d8b8; } .sheet .city { fill: #efe5cb; stroke: #a08a62; stroke-width: 3; stroke-dasharray: 14 6 3 6; }
+.sheet .street { fill: none; stroke: #cdb98f; stroke-width: 4; } .sheet .park { fill: #b9c295; opacity: .75; }
+.sheet .bank { fill: none; stroke: #6f8d92; stroke-width: 21; } .sheet .water { fill: none; stroke: #a9c3c1; stroke-width: 17; } .sheet .moat { fill: #a9c3c1; stroke: #6f8d92; stroke-width: 18; paint-order: stroke; } .sheet .isle { fill: #efe5cb; stroke: #a08a62; stroke-width: 1.5; }
+.sheet .moat { stroke: #a9c3c1; } .sheet .canal { fill: none; stroke: #a9c3c1; stroke-width: 6; }
+.sheet .sights path { fill: #efe5cb; stroke: #6b5636; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sheet .north path { fill: none; stroke: #24402f; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .sheet .north text { font: italic 700 30px var(--display); fill: #24402f; }
+.sheet .road { cursor: pointer; } .sheet .road path, .sheet .end { fill: none; stroke-linecap: round; }
+.sheet .hit { stroke: transparent; stroke-width: 34; }
+.sheet .way { stroke: #8a7a5c; stroke-width: 4; stroke-dasharray: 1 11; } .sheet .end { stroke: #8a7a5c; stroke-width: 3; }
+.sheet .been .way { stroke: #a5302a; stroke-width: 5; stroke-dasharray: 13 10; } .sheet .cross { stroke: #a5302a; stroke-width: 6; }
+.sheet .road text { font: 600 27px var(--display); fill: #5c4c30; paint-order: stroke; stroke: #efe5cb; stroke-width: 7; stroke-linejoin: round; } .sheet .been text { fill: #8a211d; }
+.sheet .sel .way { stroke-width: 8; } .sheet .sel text { font-size: 33px; font-weight: 700; }
+.sheet .flat circle { fill: #1f1c18; } .sheet .flat path { fill: none; stroke: #f0e6c8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.roads { display: grid; gap: 6px; margin-bottom: 22px; }
+.roads button { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; text-align: left; border-radius: 10px; }
+.roads button[aria-checked="true"] { background: var(--brass); color: #1b1712; border-color: var(--brass); }
+.roads .paws svg { width: 16px; height: 16px; }
+#recPlan { display: flex; gap: 20px; align-items: flex-start; }
+#recPlan .polaroid { flex: none; width: 190px; transform: rotate(-2deg); } #recPlan .polaroid .date { font-size: 15px; bottom: 9px; }
+#recPlan .what { flex: 1; } #recPlan .his { margin: 4px 0 10px; }
+.facts { margin: 0 0 12px; font-size: 14px; color: var(--muted); } .facts b { color: var(--cream); font-weight: 600; }
+#record .marks { display: grid; gap: 7px; margin-bottom: 18px; font-size: 15px; } .marks li { display: flex; align-items: center; gap: 9px; color: var(--muted); } .marks svg { width: 17px; height: 17px; opacity: .4; } .marks li.on { color: var(--cream); } .marks li.on svg { opacity: 1; color: var(--brass); } .marks b { font-weight: 500; margin-left: auto; }
+
+/* medals */
+.medal { display: block; width: 74px; flex: none; }
+.medal .ribbon { opacity: .22; filter: grayscale(1); } .medal .bar, .medal .disc, .medal .loop { fill: #2a2d38; stroke: #565a69; stroke-width: 1; } .medal .loop { fill: none; } .medal .rim { fill: none; stroke: #454957; }
+.medal .glyph { fill: none; stroke: #6d7183; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .medal .cut { display: none; }
+.medal.won { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .45)); } .medal.won .ribbon { opacity: 1; filter: none; }
+.medal.won .bar, .medal.won .disc { fill: url(#mBrass); stroke: #6b4b17; } .medal.won .loop { stroke: #b98f3c; stroke-width: 2; } .medal.won .rim { stroke: #8a6423; stroke-width: 1.2; }
+.medal.won .glyph { stroke: #4c3208; stroke-width: 1.7; } .medal.won .cut { display: block; fill: none; stroke: #ffefbe; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transform: translate(.6px, .8px); }
+.case { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 26px 28px; }
+.case li { display: flex; gap: 16px; align-items: flex-start; } .case li > div { flex: 1; padding-top: 6px; } .case p { margin: 3px 0 7px; font-size: 14px; color: var(--muted); } .case li:not(.won) h3 { color: var(--muted); }
+.case .bar { height: 5px; border-radius: 3px; background: rgba(242, 233, 216, .14); overflow: hidden; } .case .bar i { display: block; height: 100%; background: var(--brass); }
+
+/* bits of home */
+.finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.finds .pic { display: grid; place-items: center; height: 170px; margin-bottom: 12px; background: radial-gradient(ellipse at 50% 38%, #4a4438, #24232a 72%); }
+.finds .pic img { max-width: 86%; height: 160px; object-fit: contain; } .finds li:not(.on) .pic img { filter: brightness(0); opacity: .5; }
+.finds .card { height: 124px !important; aspect-ratio: 3 / 2; transform: rotate(-3deg); box-shadow: 0 6px 16px rgba(0, 0, 0, .5); } .finds i.card { background: rgba(0, 0, 0, .5); box-shadow: none; }
+.finds li:not(.on) h3 { color: var(--muted); } .finds .his { margin-top: 6px !important; }
+
+/* the ledger */
+#recLedger { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 34px 40px; }
+#recLedger { padding-top: 6px; } #recLedger .wide { grid-column: 1 / -1; } #recLedger h3 { display: flex; justify-content: space-between; align-items: baseline; } #recLedger h3 span { font: 500 14px var(--ui); color: var(--muted); }
+#recLedger section > .his { margin: 4px 0 14px; } #recSaid { min-height: 1.3em; }
+#recLedger .row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 7px 0; align-items: baseline; } #recLedger .row > b { font-weight: 500; }
+#recLedger .row > div { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; } #recLedger .row button { padding: 5px 13px; min-height: 36px; font-size: 14px; } #recLedger .row button.sel { background: #c7b8ff; color: var(--ink); } #recLedger i { font-style: normal; font-size: 14px; color: var(--muted); }
+.names { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; } .names b { font: 600 20px var(--display); }
+#recLedger table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 15px; } #recLedger td { padding: 5px 0; border-bottom: 1px dotted rgba(242, 233, 216, .22); } #recLedger td + td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #recLedger .sum td { border: 0; padding-top: 9px; font-weight: 600; color: var(--brass); }
+
+/* a medal, won */
+#won { position: absolute; z-index: 7; pointer-events: none; left: 50%; top: max(18px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 14px; background: rgba(17, 19, 28, .82); border: 1px solid rgba(201, 162, 76, .5); border-radius: 14px; opacity: 0; transform: translate(-50%, -24px); transition: opacity .4s, transform .4s; }
+#won.on { opacity: 1; transform: translate(-50%, 0); } #won .medal { width: 42px; } #won b, #gains b { display: block; font: 600 21px/1.1 var(--display); } #won span { font-size: 13px; color: var(--muted); }
+body.watching #won { display: none; }
+#bRecord small { margin-left: 8px; font: 500 14px var(--ui); color: var(--brass); } #bRecord i { font-style: normal; }
+#gains { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 16px; } #gains:empty { display: none; }
+#gains li { display: flex; align-items: center; gap: 11px; } #gains .medal { width: 44px; } #gains span { font: italic 600 15px/1.2 var(--display); color: #c7b8ff; }
+
+@media (max-width: 820px) {
+  #record { padding-left: 16px; padding-right: 16px; }
+  #record header { gap: 10px; padding-bottom: 10px; } #record h2 { font-size: 30px; } #record .tabs { order: 3; width: 100%; gap: 4px; } #record .tabs button { flex: 1; padding: 6px 4px; min-height: 40px; font-size: 13.5px; white-space: nowrap; }
+  #record .body > div > .his { font-size: 19px; margin-bottom: 12px; }
+}
+@media (max-width: 820px) and (orientation: portrait) {
+  .desk { grid-template-columns: 1fr; gap: 18px; } .sheet { height: auto; min-height: 0; } #recPlan .polaroid { width: 132px; }
+  .finds { grid-template-columns: 1fr 1fr; gap: 20px 14px; } .finds .pic { height: 120px; } .finds .pic img { height: 112px; } .finds .card { height: 84px !important; } #record .finds .his { font-size: 16px; }
+  .case { gap: 20px; } #recLedger .row { grid-template-columns: 1fr; gap: 5px; }
+  #won { top: 74px; width: max-content; max-width: 90vw; }
+}
+@media (max-height: 480px) { #record header { padding-bottom: 8px; } #record h2 { font-size: 26px; } .sheet { min-height: 380px; } .finds .pic { height: 130px; } .finds .pic img { height: 120px; } #record .body > div > .his { font-size: 17px; margin: 0 0 8px; } #record .tabs { order: 0; width: auto; } }
+/* on a small sheet the names on the map have to be bigger to be read */
+@media (max-width: 820px), (max-height: 480px) { .sheet .road text { font-size: 38px; stroke-width: 9; } .sheet .sel text { font-size: 42px; } .sheet .north text { font-size: 38px; } }
+@media (max-width: 720px) and (orientation: portrait) { #end .polaroid img { max-height: 26vh; } #end #gains { grid-template-columns: 1fr 1fr; gap: 8px 12px; } #gains .medal { width: 34px; } #gains b { font-size: 18px; } #gains span { display: none; } }
+@media (max-height: 460px) { #end .card { align-items: start; } #end #gains { margin-bottom: 10px; } #gains .medal { width: 32px; } }
+@media (max-width: 380px) { #title nav button { padding: 12px 13px; font-size: 15px; } #bRecord small { margin-left: 6px; font-size: 13px; } }

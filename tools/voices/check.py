@@ -15,7 +15,7 @@ def plain(s):
     for k, v in YORKS.items(): s = re.sub(rf"(?<!\w){re.escape(k)}", v + (' ' if v else ''), s)
     return re.sub(r'[^a-z0-9]+', '', ''.join(c for c in unicodedata.normalize('NFD', s) if not unicodedata.combining(c)))
 for l in json.load(open(a.lines)):
-    if zlib.crc32(l['key'].encode()) % n != i or (a.who and a.who != l['who']): continue
+    if not os.path.exists(os.path.join(a.out, l['key'] + '.mp3')) or zlib.crc32(l['key'].encode()) % n != i or (a.who and a.who != l['who']): continue
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(a.out, l['key'] + '.mp3'), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     cat = l['who'] == 'pepin'
     s, _ = m.transcribe(np.frombuffer(pcm, np.float32), language='en' if cat else 'fr', beam_size=2, condition_on_previous_text=False); got = ' '.join(x.text.strip() for x in s)

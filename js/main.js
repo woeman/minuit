@@ -7,6 +7,9 @@ import { ATTEMPTS, attempt, after } from './attempts.js';
 import { Speed, PICKS, speed } from './speed.js';
 import { setupMirror } from './mirror.js';
 import { describe } from './album.js';
+import { setupRecord, clock, paws } from './record-ui.js';
+import { record } from './record.js';
+import { JUDGE } from './lines.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -110,32 +113,34 @@ const ui = {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
     $('#end img').src = info.photo || ''; M.home(info);
     choosePlan(after(info.plan).id); $('#bNext').textContent = `Next: ${after(info.plan).name}`;
-    const m = Math.floor(info.secs / 60), s = info.secs % 60;
     $('#end h2').textContent = `Attempt no. ${info.attempt}: carried home`;
     $('#stats').innerHTML = [
-      [`${m}:${String(s).padStart(2, '0')}`, 'at large, and still in France'],
+      [clock(info.secs), 'at large, and still in France'],
       [info.caught, info.caught === 1 ? 'other time carried home' : 'other times carried home'],
-      [`${info.judged}/${info.toJudge}`, 'French things judged'],
+      [`${info.judged}/${info.toJudge}`, `French things judged, and ${record.has('judged').size} of ${Object.keys(JUDGE).length} all told`],
       info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
       info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
       info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
       info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+    $('#gains').innerHTML = R.gains(info.gained || []);
   },
 };
 speed.low = low;   // before anyone loads their pictures
 const G = new Game({ renderer, ui, audio, input, low, aspect: innerWidth / innerHeight });
 const M = setupMirror(G), frame = M.frame;
+const R = setupRecord({ play: (id) => { choosePlan(id); startGame(false); }, back: (from) => { show(from); if (from === '#title') showAttempt(); }, mirror: (tab) => openMirror(tab), sound: (n) => audio.play(n), watching: () => G.watch });
+const openRecord = (from, id, tab) => { audio.start(); show('#record'); R.open(from, id, tab); };
 window.minuit = G; // handy for testing in the console
 
 // ---------- menus ----------
-function show(id) { for (const s of ['#title', '#end', '#pause']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) { for (const s of ['#title', '#end', '#pause', '#record']) $(s).classList.toggle('hidden', s !== id); }
 // Which way out he tries next. It moves on by itself each time he is carried home.
 let plan = 'bus';
 try { plan = attempt(localStorage.getItem('minuit-plan')).id; } catch { }
 function choosePlan(id) {
   plan = id; try { localStorage.setItem('minuit-plan', id); } catch { }
-  $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.textContent = a.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
+  $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.innerHTML = a.name + paws(a); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
 }
 choosePlan(plan);
 function startGame(watch, id = plan) {
@@ -147,6 +152,8 @@ function startGame(watch, id = plan) {
 $('#bPlay').onclick = () => startGame(false);
 $('#bWatch').onclick = () => startGame(true);
 $('#bMirror').onclick = () => openMirror();
+$('#bRecord').onclick = () => openRecord('#title', plan);
+$('#bEndRecord').onclick = () => openRecord('#end', G.plan.id);
 $('#bEndMirror').onclick = () => openMirror();
 $('#bReplay').onclick = () => startGame(false, G.plan.id);
 $('#bNext').onclick = () => startGame(false);
@@ -163,22 +170,22 @@ $('#bSubs').onclick = () => { prefs.en = !prefs.en; savePrefs(); document.body.c
 $('#bMusic').onclick = () => { audio.start(); prefs.music = audio.toggleMusic(); savePrefs(); $('#bMusic').classList.toggle('off', !prefs.music); };
 $('#bVoice').onclick = () => { prefs.voices = audio.toggleVoices(); savePrefs(); $('#bVoice').classList.toggle('off', !prefs.voices); };
 
-function openMirror() {
+function openMirror(tab) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
   G.watch = false; ui.watch(false); input.enabled = true;
-  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') return G.open('home', { backdrop: true }, atMirror);
-  atMirror();
+  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') return G.open('home', { backdrop: true }, () => atMirror(tab));
+  atMirror(tab);
 }
-function atMirror() {
+function atMirror(tab) {
   G.level.owner.root.visible = false;
   G.fromTitle = true; input.enabled = true;
   G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
   G.enterMirror();
-  G.setMirrorPose(0);
+  G.setMirrorPose(0); if (tab) M.setTab(tab);
 }
 let paused = false;
-const showAttempt = () => { $('#title .no').textContent = G.attempt; };
+const showAttempt = () => { record.note(G); $('#title .no').textContent = G.attempt; $('#bRecord small').innerHTML = R.tally(); choosePlan(plan); };
 function toTitle() {
   pause(false); G.cancelNext();
   showAttempt();

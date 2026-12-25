@@ -11,6 +11,14 @@ character (about 20 credits per 1,000), so build.sh never touches it. To record 
 Voice settings: voice_id BaOSOFEajuOD7eIEjbbS, language_code en, stability .3, similarity_boost .75. Every line has its own
 [furious]; change it by hand in the script where he should be moved, sly or homesick instead (and turn its "!" back to ".").
 Keep RAW: it is the part that was paid for. The language cassette (speaker `tape`) is the same man, calmer, cut the same way.
+
+Cilla is Creative Claw's speech/gemini-3.8-flash-tts, voice_id leda, about eleven of her lines at a time with a blank line between
+them, spelled as she says them (norra, gerroff, tha'), and in extras.style:
+    A mouthy young working-class woman from Bootle, Liverpool, with an extremely thick, authentic Scouse accent. Thin, whiny, nasal,
+    adenoidal voice, pitch swooping up and down. Harsh throaty 'ch' for every k and ck at the end of words, t's softened to an s or h,
+    'girl' said as 'gairl'. Fast, cheeky and indignant. Never posh, never neutral British. Each paragraph is a separate line: leave a
+    full second of silence between paragraphs.
+Cut and finish them the same way, from a WORK/name.json that lists the lines in order: [{ key, who, text, say }], say being the spelling sent.
 """
 import difflib, json, os, re, subprocess, sys, unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -18,11 +26,12 @@ from concurrent.futures import ThreadPoolExecutor
 HEAD, NEXT, ROOM = '[furious, ranting fast, gruff, very broad Yorkshire accent] ', '\n\n[pause] [furious]\n\n', 2300
 # Will's choice: two and a half semitones down, with the boom taken out.
 TONE = {'pepin': f'rubberband=pitch={2 ** (-2.5 / 12):.5f}:formant=preserved:pitchq=quality,highpass=f=150,equalizer=f=280:t=q:w=0.8:g=-7,equalizer=f=500:t=q:w=1.2:g=-2,equalizer=f=2600:t=q:w=1:g=2.5',
+        'cilla': 'highpass=f=80',                      # Will liked her as she came
         'tape': 'highpass=f=420,lowpass=f=3400,tremolo=f=4:d=.12'}
 
 # He has the accent already, so spellings in js/dialect.js that only show how a vowel sounds go back to normal for him; read
 # aloud as they are, they come out as other words. Real dialect words (nowt, sithee, clemmed) stay.
-PLAIN = dict(p.split('=') for p in '''feeace=face pleeace=place neeam=name neeams=names seeam=same nooa=no sooa=so gooa=go gooas=goes gooin’=goin’
+PLAIN = dict(p.split('=') for p in '''feeace=face afooar=afore pleeace=place neeam=name neeams=names seeam=same nooa=no sooa=so gooa=go gooas=goes gooin’=goin’
 awn=own shaw=show fahve=five tahme=time tahmes=times lahke=like lahfe=life lahve=live mahnd=mind nahce=nice whahle=while quaht=quite quahet=quiet whaht=white
 sahde=side ahtsahde=ahtside prahce=price twahce=twice booil=boil eyg=egg pah=pie eearth=earth appil=apple citeh=city pooaster=poster frahnce=France drap=drop
 pooark=pork fust=first wust=worst hauf=half hauf’s=half’s ’auf=’alf ’auf’s=’alf’s tawk=talk tawkin’=talkin’ wawk=walk laffs=laughs laff=laugh laffin’=laughin’ pleease=please
@@ -112,7 +121,8 @@ def cut(model, base, raw):
     import numpy as np
     lines = json.load(open(base + '.json')); x = pcm(base + '.mp3', RATE); end = len(x) / RATE; gaps = pauses(x); heard = listen(model, base + '.mp3')
     want, ends = '', []
-    for l in lines: want += letters(say(l['text'])); ends.append(len(want))
+    text = lambda l: l.get('say') or say(l['text'])
+    for l in lines: want += letters(text(l)); ends.append(len(want))
     got, when = '', []
     for w, s, e, _ in heard: when += [s + (e - s) * (k + .5) / len(w) for k in range(len(w))]; got += w
     at, t = zip(*[(0, 0), *((i, when[j]) for i, j in match(want, got)), (len(want), end)]); due = [float(np.interp(e - .5, at, t)) for e in ends[:-1]]
@@ -131,8 +141,8 @@ def cut(model, base, raw):
     for l, s, e in zip(lines, [0] + [c[1] for c in cuts], [c[0] for c in cuts] + [end]):
         s, e = max(0, s - .05), min(end, e + .12)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', f'{raw}/{l["key"]}.flac'], input=x[int(s * RATE):int(e * RATE)].tobytes(), check=True)
-        said = ' '.join(w[3] for w in heard if s - .1 <= (w[1] + w[2]) / 2 <= e); a = letters(say(l['text'])); same = difflib.SequenceMatcher(None, a, letters(said), False).ratio(); pace = len(a) / (e - s)
-        if same < .72 or not 4 < pace < 17: print(f'{base} {same:.2f} {e - s:.1f}s {say(l["text"])}\n     heard: {said}', flush=True)
+        said = ' '.join(w[3] for w in heard if s - .1 <= (w[1] + w[2]) / 2 <= e); a = letters(text(l)); same = difflib.SequenceMatcher(None, a, letters(said), False).ratio(); pace = len(a) / (e - s)
+        if same < .72 or not 4 < pace < 17: print(f'{base} {same:.2f} {e - s:.1f}s {text(l)}\n     heard: {said}', flush=True)
 
 def finish(lines, raw, out):
     import numpy as np

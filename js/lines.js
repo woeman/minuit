@@ -13,6 +13,7 @@ import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpoo
 import { MISCHIEF_LINES } from './mischief-lines.js';
 import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
+import { FIND_LINES } from './lines-keepsakes.js';
 
 export const WHO = {
   ...MORE.WHO, ...COACH.WHO, ...ROOFS.WHO,
@@ -49,7 +50,7 @@ export const LINES = {
   doorOpen: P('Open. Ta-ra, Paris. I\u2019ll not write.'),
   // the first of many
   forgot: { who: 'owner', fr: 'Oh\u00a0! Mon lapin\u00a0! J\u2019ai oublié mes clés\u00a0!', en: 'Oh! Sweetie! I forgot my keys!', called: 'rabbit', back: [
-    ['Oh, for\u2014 it\u2019s him.', 'Rabbit, now. That\u2019s two animals and a vegetable.'],
+    ['Oh, for heaven\u2019s\u2014 it\u2019s him.', 'Rabbit, now. That\u2019s two animals and a vegetable.'],
     ['You have got to be joking.', '\u2018Lapin.\u2019 Rabbit. Does he know what a cat is?'],
   ] },
   daddy: { who: 'owner', fr: 'Oh, il voulait venir avec papa\u00a0!', en: 'Aw, he wanted to come with Daddy!', back: [
@@ -229,6 +230,7 @@ export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE
 Object.assign(LINES, MISCHIEF_LINES);
 Object.assign(LINES, BUS_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
+Object.assign(LINES, FIND_LINES);     // lost bits of Yorkshire
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.

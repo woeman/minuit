@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&family=Oswald:wght@600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="css/minuit.css">
 <link rel="stylesheet" href="css/mirror.css">
+<link rel="stylesheet" href="css/record.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -40,6 +41,7 @@
     <div id="watchBadge"><span>▶</span><button id="bTake">Take over</button></div>
     <button id="skip"><kbd>Space</kbd> Skip</button>
   </div>
+  <div id="won" role="status"></div>
 
   <!-- touch controls -->
   <div id="touch" class="hidden">
@@ -64,6 +66,7 @@
       <button id="bPlay" class="big">Play</button>
       <button id="bWatch">Watch me play</button>
       <button id="bMirror">The mirror</button>
+      <button id="bRecord">The record <small></small></button>
     </nav>
     <p class="keys"><kbd>W A S D</kbd> walk · <kbd>I J K L</kbd> camera · <kbd>U O</kbd> zoom · <kbd>Space</kbd> jump · <kbd>C</kbd> sneak · <kbd>E</kbd> do it · <kbd>M</kbd> have a moan · <kbd>F</kbd> change stance</p>
     <p class="note">Prototype. Everyone in it speaks French, except the cat, who wishes they wouldn’t.</p>
@@ -138,8 +141,26 @@
         <h2>Carried home</h2>
         <p class="sub">Yorkshire remains some way off.</p>
         <ul id="stats"></ul>
-        <nav><button id="bNext" class="big">Next plan</button><button id="bReplay">Try again</button><button id="bEndMirror">The mirror</button><button id="bMenu">Menu</button></nav>
+        <ul id="gains"></ul>
+        <nav><button id="bNext" class="big">Next plan</button><button id="bReplay">Try again</button><button id="bEndRecord">The record</button><button id="bEndMirror">The mirror</button><button id="bMenu">Menu</button></nav>
       </div>
+    </div>
+  </section>
+
+  <!-- the record of his escapes -->
+  <section id="record" class="hidden" aria-label="The record">
+    <header>
+      <h2>The record</h2>
+      <div class="tabs" role="tablist">
+        <button data-tab="map" role="tab">Escapes</button>
+        <button data-tab="medals" role="tab">Medals</button>
+        <button data-tab="finds" role="tab">Bits of home</button>
+        <button data-tab="ledger" role="tab">Ledger</button>
+      </div>
+      <button id="bRecordOut">Back</button>
+    </header>
+    <div class="body">
+      <div id="recMap"></div><div id="recMedals"></div><div id="recFinds"></div><div id="recLedger"></div>
     </div>
   </section>
 

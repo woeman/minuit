@@ -29,8 +29,7 @@ CAST = {
     'coachman': dict(voice=7, speed=.98, semi=-1.5),
 }
 STRANGER = dict(voice=7, speed=1.0, semi=0)               # anyone not listed yet
-NOT_HERE = {'pepin', 'tape',                             # paid recordings of a real Yorkshire voice: see pepin.py
-            'cilla'}                                      # needs a Scouse voice, not a French one: captions only until she has it
+NOT_HERE = {'pepin', 'cilla', 'tape'}                    # paid recordings with proper accents: see pepin.py
 
 class People:
     def __init__(self, d):

@@ -6,7 +6,7 @@
 // Turns of phrase, before single words. $1 and so on are the bits in brackets.
 const PHRASES = [
   [/\bwhat did he just call me\b/gi, 'what’s ’e just call us'], [/\bI’m nobody’s\b/g, 'I’s nobody’s'], [/\bI said\b/g, 'I sez'], [/\bI’m off home\b/g, 'I’m bahn yam'],
-  [/\b(he|she)’s there\b(?=[.!])/gi, '$1’s ower yonder'], [/\bstood right there\b/gi, 'stood reyt theer an’ all'], [/\b(it|he|she|that) (?:is not|isn’t|’s not)\b/gi, '$1 in’t'], [/\bit’s not\b/gi, 'it in’t'], [/\bit’s\b(?! (?:got|been|gone|had|taken|took|come|made|only|never))/gi, '’tis'],
+  [/\b(he|she)’s there\b(?=[.!])/gi, '$1’s ower yonder'], [/\bstood right there\b/gi, 'stood reyt theer an’ all'], [/\b(it|he|she|that) (?:is not|isn’t|’s not)\b/gi, '$1 in’t'], [/\bit’s not\b(?! worked)/gi, 'it in’t'], [/\bit’s\b(?! (?:got|been|gone|had|taken|took|come|made|only|never|not worked))/gi, '’tis'],
   [/\bto have a lie-down\b/gi, 'to ’ev a lig-dahn'], [/(?<!even )\bhad to\b/gi, 'wor forced to'], [/\ball day long\b/gi, 'all t’lahve-lang day'], [/\bcheeky beggar\b/gi, 'cheeky gert beggar'], [/\bI am\b/g, 'I is'],
   [/\b(of|to|at|for|with|on|behind|tell|pleases|told) you\b(?!’)/gi, '$1 thee'], [/\byou(?=[.!?,]|$)/gi, 'thee'], [/\byou say yourself\b/gi, 'tha says thissen'],
   [/\blook at (?:that|it)\b(?=[.!])/gi, 'sithee, look at yon'], [/\b(better|more|worse|other|rather) than\b/gi, '$1 nor'], [/\bthat (poster|picture|scarf|dog|cat|hat|door|bus)\b(?!’)/gi, 'yon $1'], [/\bthem shoes\b/gi, 'yon shoes'],
