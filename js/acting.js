@@ -118,6 +118,9 @@ export const MOVES = {
   glassBox: { secs: 6.0, hands: 'both', from: 'palm', to: 'side', h: [.5, 1, 5.3, 1, 6, 0], mix: [1.3, 0, 1.9, 1, 2.7, 1, 3.3, 0, 4.0, 0, 4.6, 1], shake: [[.5, 0, .7, .02, 1.2, 0, 2.0, 0, 2.2, .02, 2.6, 0, 3.4, .0, 3.6, .02, 4.0, 0], 3, 'z'], turn: [1.3, 0, 2.0, .3, 2.6, -.3, 3.3, 0, 4.7, .3, 5.3, 0], wide: [.5, .8, 5.5, 0], browIn: [.5, 1, 5.5, 0], open: [.5, .15, 5.4, 0] },
   brolly: { secs: 6.2, hands: 'both', from: 'brolly', h: [.5, 1, 5.4, 1, 6.2, 0], shake: [[.5, 0, .8, .05, 5.2, .05, 5.6, 0], .8, 'x'], lean: [.8, .22, 1.8, .12, 2.6, .26, 3.7, .12, 4.6, .24, 6, 0], squint: [.6, .8, 5.6, 0], tilt: [.8, .12, 2.2, -.1, 3.8, .12, 5.8, 0], pout: [.6, .8, 5.6, 0] },
   pull: { secs: 6.4, hands: 'one', from: 'strap', h: [.4, 1, 5.8, 1, 6.4, 0], shake: [[.4, 0, .8, .02, 5.4, .02, 5.8, 0], .7, 'x'], tilt: [.8, .1, 2.4, -.08, 4.0, .1, 6, 0], lean: [.8, .06, 2.4, -.05, 4.0, .07, 6, 0], pout: [.6, .4, 5.8, 0] },   // a strap to hang on to
+  boxUp: { secs: 1.5, hands: 'both', from: 'palm', to: 'side', h: [.15, 1, 1.2, 1, 1.5, 0], mix: [.3, 0, .5, 1, .7, 1, .9, 0], shake: [[.2, 0, .3, .03, .55, .03, 1.1, .03, 1.2, 0], 4, 'z'], lean: [.2, .08, 1.2, .08, 1.5, 0], turn: [.3, 0, .5, .25, .7, -.25, .9, 0] },   // four walls, quickly
+  lasso: { secs: 1.9, hands: 'one', from: 'high', to: 'aim', h: [.2, 1, 1.6, 1, 1.9, 0], mix: [.92, 0, 1.1, 1], shake: [[.2, 0, .3, .07, .9, .07, 1.0, 0], 2.1, 'x'], lean: [.3, -.10, .9, -.12, 1.1, .16, 1.9, 0], twist: [.3, -.12, .9, -.15, 1.1, .2, 1.9, 0], pout: [.2, .5, .9, .5, 1.1, 0] },
+  topple: { secs: 2.4, hands: 'both', from: 'high', h: [.12, 1, .9, 1, 1.6, 0], shake: [[.1, 0, .2, .07, .9, .07, 1.2, 0], 2.4, 'y'], lean: [.15, -.38, .5, -.30, .9, .22, 1.3, -.06, 2.4, 0], wide: [.1, 1, 1.6, 0], open: [.1, .4, 1.2, 0], browUpL: [.1, 1, 1.8, 0], browUpR: [.1, 1, 1.8, 0] },
   shade: { secs: 3.4, hands: 'one', from: 'shade', h: [.3, 1, 2.9, 1, 3.4, 0], lean: [.4, .10, 2.9, .10, 3.4, 0], squint: [.3, .5, 3.0, 0] },
   listen: { secs: 1.8, hands: 'one', from: 'ear', h: [.2, 1, 1.4, 1, 1.8, 0], tilt: [.25, -.16, 1.4, -.16, 1.8, 0], lean: [.25, .08, 1.8, 0], wide: [.2, 1, 1.5, 0], browUpL: [.2, 1, 1.6, 0], browUpR: [.2, 1, 1.6, 0] },
   weep: { secs: 2.6, hands: 'both', from: 'brow', h: [.4, 1, 2.0, 1, 2.6, 0], shake: [[.4, 0, .6, .012, 1.9, .012, 2.1, 0], 3, 'x'], nod: [.4, .25, 2.0, .25, 2.6, 0], browIn: [.3, 1, 2.4, 0], frown: [.3, 1, 2.4, 0], clav: [.5, .4, .8, 0, 1.1, .4, 1.4, 0, 1.7, .4, 2.4, 0] },
@@ -192,7 +195,7 @@ const SAID = {
   fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
   backQuai: 'tender smack@.6', codaQuai: 'puzzled brow@.2',
   // the mimes, who never say a word
-  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
+  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimetteBox: 'gleeful glassBox@0', mimetteRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
 };
 const names = new Map(Object.entries(LINES).map(([k, l]) => [l, k]));
 const read = (s) => { const [face, ...m] = s.split(' '); return { face, moves: m.map(x => { const [n, t] = x.split('@'); return [n, +t]; }) }; };

@@ -92,6 +92,16 @@ export class Audio {
   caught() { this.tone(392, .5, 'triangle', .2); this.tone(311, .7, 'triangle', .2, .01, .35); this.tone(233, 1.2, 'triangle', .2, .01, .7); }
   // a mime has seen him: two plucked strings, a long way apart
   spotted() { [[196, 0], [277, .02], [588, .13], [831, .15]].forEach(([f, w]) => this.tone(f, .55, 'sawtooth', .045, .004, w, f * .985)); this.noise(.12, 2400, 1.5, 'bandpass', .12); }
+  // the mimes' tricks (mime-tricks.js): knocking on nothing, and a rope of it
+  boxUp() { for (let i = 0; i < 4; i++) { this.tone(520 + i * 90, .09, 'sine', .11, .003, .1 + i * .26); this.noise(.04, 1500 + i * 200, 5, 'bandpass', .2, .002, .1 + i * .26); } }
+  boxShut() { this.tone(210, .35, 'sine', .28, .003, 0, 140); this.tone(1320, .7, 'sine', .06, .003); this.noise(.09, 700, 3, 'bandpass', .3, .002); }
+  boxThud() { this.tone(165, .22, 'sine', .3, .002, 0, 110); this.tone(980, .3, 'sine', .05, .002); this.noise(.06, 480, 3, 'bandpass', .25, .002); }
+  boxLoose() { this.noise(.05, 2300, 5, 'bandpass', .25, .002); this.noise(.05, 1700, 5, 'bandpass', .2, .002, .11); }
+  twirl() { for (let i = 0; i < 4; i++) this.noise(.16, 620 + i * 90, 2.5, 'bandpass', .14, .07, i * .23); }
+  swish() { const n = this.noise(.3, 700, 2, 'bandpass', .3, .05); n.f.frequency.exponentialRampToValueAtTime(2600, n.t + .3); }
+  taut() { this.tone(120, .3, 'triangle', .25, .003, 0, 210); this.noise(.2, 900, 4, 'bandpass', .15, .02); }
+  haul() { this.tone(95, .35, 'sawtooth', .035, .08, 0, 125); this.noise(.3, 420, 5, 'bandpass', .1, .08); }
+  snap() { this.noise(.05, 2600, 1, 'highpass', .45, .001); this.tone(420, .5, 'triangle', .2, .002, 0, 70); }
   chime() { [784, 1175].forEach((f, i) => this.tone(f, .5, 'triangle', .1, .01, i * .11)); }
   medal() { [523, 784, 988].forEach((f, i) => this.tone(f, .55, 'triangle', .1, .01, i * .12)); }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .6, 'triangle', .14, .01, i * .14)); }

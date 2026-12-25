@@ -106,7 +106,7 @@ export class World {
   // Is this point inside something? tall: only count things that reach at least this high, and leave out thin poles.
   inside(p, tall = -1e9) {
     for (const b of this.boxes) {
-      if (!b.on || b.max[1] < tall || tall > -1e9 && b.max[0] - b.min[0] < .5 && b.max[2] - b.min[2] < .5) continue;
+      if (!b.on || b.clear || b.max[1] < tall || tall > -1e9 && b.max[0] - b.min[0] < .5 && b.max[2] - b.min[2] < .5) continue;
       if (p.x > b.min[0] - .04 && p.x < b.max[0] + .04 && p.z > b.min[2] - .04 && p.z < b.max[2] + .04 && p.y > b.min[1] - .04 && p.y < b.max[1] + .04) return b;
     }
     return null;
