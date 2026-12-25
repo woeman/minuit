@@ -38,6 +38,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/town.js`, `js/vehicle.js` | Building fronts, shops, trees and street furniture; the 38 bus, inside and out. |
 | `js/shapes.js` | Shape helpers: soft-edged boxes, turned legs, mouldings, cloth, pillows. |
 | `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
+| `js/speed.js` | Keeps it smooth: a ladder of picture settings, from everything to the lightest, that the game climbs or steps down by watching how fast the device draws. Also what is made ready while a level loads. |
+| `js/shadows.js` | Shadows of things that never move are drawn once and kept. |
 | `js/levels/` | The building's hall, the street and bus, and the workplace. |
 | `js/lines.js` | Every line in the game: the French with its subtitle and what Pépin mutters about it, the things he can judge, and the moans behind the meow button. Add an ad lib to a list there and it is in the game. |
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
@@ -47,6 +49,15 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
 | `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+
+## Keeping it smooth
+
+The pause menu shows the frames a second, and has a choice of picture: automatic, best looking or smoothest. Add `?speed` to the address to watch the frame rate and the step in use, and `?quality=0` (everything) to `?quality=5` (lightest) to hold one step.
+
+- Extras in a level should thin out with `game.ease`, which goes from 0 (show everything) to 1 (show the least).
+- Shapes that never move are joined and their shadows kept. Anything that moves needs `userData.dynamic = true` on its group.
+- `tools/speed.cjs` counts how much each level asks of the graphics card, and `tools/speed-check.mjs` tests the stepping.
+- After rebuilding Pépin's shape, run `tools/build-pepin-lod.mjs` too.
 
 ## Changing the light
 

@@ -1,16 +1,18 @@
 // Keeps the game smooth. A ladder of picture settings runs from everything to the lightest, and the game climbs
 // or steps down it by watching how fast the device really draws. Nothing on the ladder needs a level to be reloaded.
 // Shaders, picture sizes and models that are fixed at start-up follow quality.low in assets.js instead.
+import * as THREE from 'three';
 
+// Timed on a Mac: his long single hairs cost most for what they show, so they thin out first and the tufts that make him fluffy last.
 // scale: sharpness. layers, tufts, hairs: Pépin's fur. ease: 0 to 1, how much the extras in a level thin out (game.ease).
 // shadow, mirror: drawn afresh every so many frames. cap: frames a second, where a steady 30 beats an uneven 40.
 export const LADDER = [
   { scale: 1, layers: 18, tufts: 23000, hairs: 32000, ease: 0, shadow: 1, mirror: 1 },
-  { scale: .9, layers: 10, tufts: 15000, hairs: 16000, ease: .3, shadow: 1, mirror: 1 },
-  { scale: .86, layers: 10, tufts: 10500, hairs: 9000, ease: .6, shadow: 2, mirror: 2 },
-  { scale: .72, layers: 10, tufts: 9000, hairs: 7000, ease: .8, shadow: 2, mirror: 2 },
-  { scale: .6, layers: 6, tufts: 7500, hairs: 4500, ease: 1, shadow: 2, mirror: 3 },
-  { scale: .52, layers: 6, tufts: 6500, hairs: 3500, ease: 1, shadow: 2, mirror: 3, cap: 30 },
+  { scale: .9, layers: 10, tufts: 15000, hairs: 12000, ease: .3, shadow: 1, mirror: 1 },
+  { scale: .86, layers: 10, tufts: 10500, hairs: 7000, ease: .6, shadow: 2, mirror: 2 },
+  { scale: .72, layers: 10, tufts: 9000, hairs: 5000, ease: .8, shadow: 2, mirror: 2 },
+  { scale: .6, layers: 6, tufts: 7500, hairs: 3500, ease: 1, shadow: 2, mirror: 3 },
+  { scale: .52, layers: 6, tufts: 6500, hairs: 3000, ease: 1, shadow: 2, mirror: 3, cap: 30 },
 ];
 const LAST = LADDER.length - 1;
 export const speed = { step: 0, now: LADDER[0], low: false };   // what is in use; the fur, shadows and mirror read this
@@ -91,15 +93,31 @@ export async function everyoneHere(level) {
   for (let t = 0; t < 6000 && all.some(h => !h.model); t += 50) await pause(50);
 }
 // Builds every shader and hands over every picture while the screen is still dark, so nothing stutters into view later.
-export async function getReady(renderer, scene, camera, target, low) {
+// targets: everything the level is drawn into, null for the screen itself. draw() makes one whole picture.
+export async function getReady(renderer, scene, camera, targets, low, draw) {
   const now = picturesOf(scene);
   if (low) for (const t of inScene) if (!now.has(t)) t.dispose();              // only the graphics card's copy; it is sent again if needed
   inScene.clear(); for (const t of now) inScene.add(t);
   let n = 0; for (const t of now) { try { renderer.initTexture(t); } catch { } if (++n % 6 === 0) await pause(0); }
-  const was = renderer.getRenderTarget(); renderer.setRenderTarget(target);
-  let built; try { built = renderer.compileAsync(scene, camera); } catch (e) { console.warn('Minuit:', e.message); }
+  const was = renderer.getRenderTarget(), built = [];
+  for (const t of targets) { renderer.setRenderTarget(t); try { built.push(renderer.compileAsync(scene, camera)); } catch (e) { console.warn('Minuit:', e.message); } }
   renderer.setRenderTarget(was);
-  await Promise.race([built, pause(15000)]);
+  await Promise.race([Promise.all(built), pause(15000)]);
+  renderer.shadowMap.needsUpdate = true; draw();
+}
+
+// Once a level's shapes are joined, thousands of empty holders are left behind. Nothing in them can move, so stop working out where they are.
+export function rest(scene) {
+  const update = THREE.Object3D.prototype.updateMatrixWorld;
+  const empty = (o) => { // is there nothing here that could be seen or moved?
+    if (o.userData.dynamic) return false;
+    let all = !(o.isMesh || o.isLight || o.isPoints || o.isLine || o.isCamera || o.isBone); const idle = [];
+    for (const c of o.children) if (empty(c)) idle.push(c); else all = false;
+    // if something is hung on one later, it wakes up again
+    if (!all) for (const c of idle) { const n = c.children.length; c.updateMatrixWorld = function (force) { if (this.children.length !== n) { delete this.updateMatrixWorld; update.call(this, force); } }; }
+    return all;
+  };
+  empty(scene);
 }
 
 // Teeth and lashes are thousands of triangles that nobody can see across a room.
