@@ -4,7 +4,8 @@ import * as THREE from 'three';
 
 export const SPINE_AT = [.08, .3, .5, .7, .92];   // where the spine bones sit along the back
 export const TAIL_BONES = 9;
-export const HEAD_SCALE = 1.14;
+export const HEAD_SCALE = 1.32;      // a big round head: most of what makes him sweet
+export const MAX_FUR = .07;           // the length, in metres, that 255 means in the mesh data
 
 export const BONES = [
   ...SPINE_AT.map((_, i) => 'spine' + i), 'neck0', 'neck1', 'head', 'jaw', 'earl', 'earr',
