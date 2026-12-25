@@ -4,9 +4,11 @@
 // Each of the first lot has a meter from 0 to 1. Seeing him fills it, faster up close, slower if he sneaks. Hearing him
 // fills it a little over half way and turns their heads. It takes its time to go down again. At 1, staff have got him
 // and a mime comes after him (mime.js). h.catcher says who they are, and h.lured (seconds) keeps a noise from counting
-// against him with somebody who has been called over on purpose. While a mime's trick holds him (game.tricks.holding) nobody's meter fills. The eye at the top of the screen (gauge.js) shows the worst of them.
+// against him with somebody who has been called over on purpose. While a mime's trick holds him (game.tricks.holding)
+// nobody's meter fills. The eye at the top of the screen (gauge.js) shows the worst of them. How sharp they all are is up to the player (nerve.js).
 import * as THREE from 'three';
 import { MAYBE } from './life/lines.js';
+import { nerve } from './nerve.js';
 import { CHASED, SHAKEN, IGNORED } from './lines-mimes.js';
 
 // How far off he can be heard, in metres. Sneaking is silent.
@@ -29,6 +31,7 @@ export class Stealth {
   mimes(dt, live) { for (const h of this.game.level.humans || []) if (h.mime) h.mime.update(dt, live); }
 
   update(dt) {
+    nerve.use(this.game.watch); const N = nerve.now;
     const g = this.game, L = g.level, P = g.player, W = L.world, held = g.tricks?.holding, truce = L.truce?.() || held || L.life?.marcel?.busy || !this.out, ease = L.lesson?.ease ?? 1, most = ease < .5 ? .9 : 1; this.t += dt;
     if (!this.out && Math.hypot(P.pos.x - L.spawn.x, P.pos.z - L.spawn.z) > 1) this.out = true;   // he is left alone until he sets off
     if (this.air && !P.arc && !P.sneaking) this.noise(NOISE.land); this.air = !!P.arc;
@@ -40,17 +43,17 @@ export class Stealth {
       if (!h.catcher) { this._shrug(h, v, dt); continue; }
       const m = h.mime; if (m) m.sees = v > 0;
       // seeing
-      if (v > 0) { h.meter = Math.min(most, h.meter + v * dt * 1.05 * ease * (P.sprinting ? 1.3 : 1)); h.calm = 0; }
+      if (v > 0) { h.meter = Math.min(most, h.meter + v * dt * 1.05 * N.see * ease * (P.sprinting ? 1.3 : 1)); h.calm = 0; }
       // hearing, less well through a wall
       if (sound && !truce && !(m && h.blind)) {
-        const e = h.eye, at = sound.at.clone(); at.y += .2; const d = Math.hypot(e.x - at.x, e.z - at.z), r = sound.r * (W.lineClear(e, at) ? 1 : .55);
+        const e = h.eye, at = sound.at.clone(); at.y += .2; const d = Math.hypot(e.x - at.x, e.z - at.z), r = sound.r * N.hear * (W.lineClear(e, at) ? 1 : .55);
         if (d < r) {
           if (h.meter < HEARD && !(h.lured > 0)) h.meter = Math.min(HEARD, h.meter + (burst || dt * 1.3) * (.35 + 1 - d / r)); h.calm = Math.min(h.calm, .4); heard = true;
           if (h.meter > NOTICED) { h.alarm = 2.5; if (m) m.hear(sound.at); }
         }
       }
       h.calm = (h.calm ?? 9) + dt; if (h.alarm > 0) h.alarm -= dt; if (h.lured > 0) h.lured -= dt;
-      if (h.calm > HOLD && !m?.hunting) h.meter = Math.max(0, h.meter - dt * (P.hidden ? .6 : .24));
+      if (h.calm > HOLD && !m?.hunting) h.meter = Math.max(0, h.meter - dt * (P.hidden ? .6 : .24) * N.drain);
       if (h.meter > NOTICED) {
         if (!m || v > 0) h.lookAt = P.pos.clone();
         if (!g.huhSaid.has(h)) { g.huhSaid.add(h); if (MAYBE[h.id]) g.say(MAYBE[h.id], { quiet: true }); }
