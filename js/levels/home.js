@@ -167,7 +167,7 @@ export function build(game) {
     { t: 7.4, fn: () => owner.setPath([{ x: 5.4, z: 8.4 }, { x: 5.4, z: 9.4 }]) },
     { t: 9.0, fn: () => { doorTarget.v = 0; } },
     { t: 9.8, fn: () => { game.sound('slam'); owner.root.visible = false; } },
-    { t: 10.6, hush: true, fn: () => { owner.root.visible = false; setDoor(doorTarget.v = 0); game.player.posed = false; game.say('plan'); game.say('hint'); game.endIntro(); } },
+    { t: 10.6, hush: true, fn: () => { owner.root.visible = false; setDoor(doorTarget.v = 0); game.player.place(4.95, 0, 5.6, 8); game.player.posed = false; game.say('plan'); game.say('hint'); game.endIntro(); } },
   ];
 
   // The end of every escape: the two of them on the sofa, and only one of them pleased about it.

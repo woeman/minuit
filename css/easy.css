@@ -1,0 +1,38 @@
+/* finding your feet: the title kept short, where next (js/guide.js), and the havoc tally (js/havoc.js) */
+#bPlay small { margin-left: 8px; font: 500 14px var(--ui); opacity: .65; }
+#title nav .big { font-size: 22px; padding-top: 16px; padding-bottom: 16px; }
+#bMore { align-self: flex-start; margin: 18px 0 0; padding: 8px 4px; background: none; border: 0; color: var(--cream); font: 500 15px var(--ui); text-decoration: underline; text-underline-offset: 4px; opacity: .85; cursor: pointer; }
+#more { display: none; margin-top: 14px; }
+#title.more #more { display: block; }
+#title .note { margin-top: 26px; }
+/* pale walls behind the words in the corner */
+#objective { padding: 6px 14px 8px 10px; margin: -6px 0 0 -10px; border-radius: 10px; background: linear-gradient(90deg, rgba(14, 15, 20, .55), rgba(14, 15, 20, .3) 75%, transparent); }
+body.watching #bHelp, body.duelling #bHelp, body.mirroring #bHelp { display: none; }
+#nudge { position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 100px); transform: translate(-50%, -8px); max-width: min(420px, calc(100vw - 40px)); box-sizing: border-box; padding: 9px 18px; border-radius: 999px; background: rgba(14, 15, 20, .82); color: var(--cream); font: 500 16px/1.35 var(--ui); text-align: center; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+#nudge.on { opacity: 1; transform: translate(-50%, 0); }
+#lesson.on ~ #nudge, body.cut #nudge, body.duelling #nudge, body.watching #nudge { opacity: 0; }
+#havoc { position: absolute; right: max(16px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 58px); text-align: right; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); opacity: 0; transition: opacity .4s; pointer-events: none; }
+#havoc.on { opacity: 1; animation: havoc .35s cubic-bezier(.2, 1.6, .4, 1); }
+#havoc b { display: block; font: 600 22px/1.15 var(--display); color: #ffcf7a; }
+#havoc span { font: 500 13px var(--ui); color: var(--cream); }
+body.watching #havoc { display: none; }
+@keyframes havoc { from { transform: scale(1.25); } }
+#havocEnd { margin: 0 0 12px; font: 500 15px var(--ui); color: var(--muted); }
+#havocEnd:empty { display: none; }
+#havocEnd b { display: block; font: 600 italic 26px/1.1 var(--display); color: var(--brass); }
+.how summary { cursor: pointer; padding: 8px 0; font: 500 14px var(--ui); }
+.how dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font: 400 14px var(--ui); }
+.how dd { margin: 0; opacity: .85; }
+.how p { margin: 0; font: 400 14px/1.45 var(--ui); }
+body.touch .keysOnly, body.pad .keysOnly, body:not(.pad) .padOnly, body:not(.touch) .touchOnly, body.pad .touchOnly { display: none; }
+body.pad #touch { display: none; }
+@media (max-height: 480px) {
+  #title nav .big { font-size: 18px; padding-top: 12px; padding-bottom: 12px; } #bMore { margin-top: 8px; } #more { margin-top: 6px; } #title .note { margin-top: 10px; }
+  /* down the left, over the thumb, so he can be seen */
+  #nudge, #lesson { left: max(16px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 66px); width: 264px; transform: none; text-align: left; border-radius: 12px; padding: 9px 13px; font-size: 15px; } #nudge { width: auto; max-width: 264px; } #lesson.on, #nudge.on { transform: none; } #lesson div { margin-top: 2px; }
+  /* between the thumbs, not under them */
+  body.touch:not(.cut):not(.mirroring) #subs { width: calc(100vw - 420px); left: calc(50% - 25px); bottom: 14px; } body.touch:not(.cut):not(.mirroring) #subs .fr { font-size: 19px; }
+}
+@media (max-width: 420px) { #nudge, #lesson { top: 168px; } #havoc b { font-size: 18px; } #havoc { top: 124px; } }
+/* a tall phone: the words go under the buttons, not behind them */
+@media (max-width: 560px) and (orientation: portrait) { #objective { top: calc(max(12px, env(safe-area-inset-top)) + 58px); } #objective span { max-width: 34vw; } }
