@@ -40,7 +40,7 @@ export class Marcel {
 
   stare() {
     const G = this.game, P = G.player; if (this.state !== 'face') return;
-    this.state = 'stare'; this.t = 0; this.asked = this.patted = this.dared = false; P.locked = true; P.speed = 0; P.yaw = Math.atan2(this.p.x - P.pos.x, this.p.z - P.pos.z); P.posed = true; G.cat.setPose('statue', 5); this.cat.setPose('statue', 5);
+    G.lure?.off(); this.state = 'stare'; this.t = 0; this.asked = this.patted = this.dared = false; P.locked = true; P.speed = 0; P.yaw = Math.atan2(this.p.x - P.pos.x, this.p.z - P.pos.z); P.posed = true; G.cat.setPose('statue', 5); this.cat.setPose('statue', 5);
     // the two of them nose to nose, seen from the side the duel is seen from
     const a = P.pos, b = this.p, y = this.duel.y, m = a.clone().lerp(b, .5), d = b.clone().sub(a).setY(0), far = Math.max(1.0, d.length() * .95 + .4, (d.length() / 2 + .36) / (Math.tan(G.camera.fov * Math.PI / 360) * G.camera.aspect)), W = this.level.world, side = Math.atan2(-d.z, d.x);
     let n = null; for (const k of [0, .3, -.3, .6, -.6, .9, -.9]) for (const s of [Math.PI, 0]) { const q = new THREE.Vector3(Math.sin(side + s + k), 0, Math.cos(side + s + k)), at = m.clone().addScaledVector(q, far).setY(y + .3); if (!n && q.z * this.duel.view > -.05 && !W.blocked(at.x, at.z, y + .1, .16, .5) && W.lineClear(at, m.clone().setY(y + .25))) n = q; }

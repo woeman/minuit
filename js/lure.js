@@ -81,6 +81,8 @@ export class Lure {
     return pts;
   }
   path(j, pts) { j.path = pts; j.h.setPath(pts); }
+  // Something else is going on: everybody back to work.
+  off() { for (const j of [...this.jobs]) if (j.phase !== 'back') this.go(j, 'back'); }
   done(j, put = true) {
     this.jobs.splice(this.jobs.indexOf(j), 1); const { h, was } = j; if (!put) return;
     Object.assign(h, { path: was.path, pi: was.pi, wait: was.wait, loop: was.loop, faceTo: was.faceTo ?? was.yaw, scanAmp: was.scanAmp, scanRate: was.scanRate, crouch: was.crouch, reach: was.reach, eyeUp: was.eyeUp }); h.lookAt = null;

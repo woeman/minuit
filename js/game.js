@@ -200,7 +200,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow(); this.stats.moans++; this.level.life?.heard(); this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow);
+    this.meow(); this.stats.moans++; this.level.life?.heard(); if (!this.duel) { this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow); }   // in a duel it is only for Marcel
     this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
   }
   remark(en) {
