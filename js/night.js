@@ -107,8 +107,9 @@ const DOME = /* glsl */`varying vec3 d; uniform sampler2D paint; uniform vec3 su
   }`;
 let quad = null;
 const paint = (renderer, U, target) => {
-  quad ||= { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: PAINT, depthTest: false, depthWrite: false })), c: new THREE.Camera() };
-  quad.m.frustumCulled = false; quad.m.material.uniforms = U; const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(quad.m, quad.c); renderer.setRenderTarget(was);
+  quad ||= { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: PAINT, uniforms: Object.fromEntries(['sun', 'top', 'low', 'glow', 'disc', 'cloud'].map(k => [k, { value: null }])), depthTest: false, depthWrite: false })), c: new THREE.Camera() };
+  quad.m.frustumCulled = false; const m = quad.m.material; for (const k in m.uniforms) m.uniforms[k].value = U[k].value; m.uniformsNeedUpdate = true;   // same holders every time: three.js keeps the first set it is given
+  const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(quad.m, quad.c); renderer.setRenderTarget(was);
 };
 export function nightSky(scene, H, low) {
   const S = H.sky, U = { sun: { value: new V3(...H.dir).normalize() }, top: { value: lin(S.top, S.k) }, low: { value: lin(S.low, S.k) }, glow: { value: lin(S.glow, S.gk) }, disc: { value: lin(S.disc, S.dk) }, cloud: { value: S.cloud },
