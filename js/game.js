@@ -13,6 +13,7 @@ import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
 import { Look } from './look.js';
 import { settle, wantModels, quality } from './assets.js';
+import { everyoneHere, getReady, rest } from './speed.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office };
 export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
@@ -62,10 +63,14 @@ export class Game {
     const [gi] = await Promise.all([this.look.light(id), settle()]);
     if (my !== this.opening) return;
     this.load(id, opts);
-    await settle();
+    await settle(); if (!opts.backdrop) await everyoneHere(this.level);
     if (my !== this.opening) return;
     this.cat.root.userData.fur = this.cat.root.userData.dynamic = true; this.level.hideFromProbes = [this.cat.root];
     this.look.dress(this.level, gi);
+    rest(this.level.scene);
+    const glass = this.level.reflector?.getRenderTarget(), draw = () => { this.look.frame(this.level, this.player, this.camera); this.look.render(this.level.scene, this.camera); };
+    await getReady(this.renderer, this.level.scene, this.camera, [this.look.post?.main || null, ...glass ? [glass] : []], this.low, draw);
+    if (my !== this.opening) return;
     this.loading = false;
     then?.();
     const after = LEVELS[ORDER[ORDER.indexOf(id) + 1]];           // fetch the next part while this one is played

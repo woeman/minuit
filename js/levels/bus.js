@@ -4,7 +4,7 @@ import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples } from './common.js';
 import { box, rbox, drawing } from '../props.js';
-import { put, sheet, turned } from '../shapes.js';
+import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 
@@ -67,7 +67,9 @@ export function build(game) {
   // the far bank: a quay wall, trees and more fronts; it slides more slowly the further it is
   const far = new THREE.Group(); far.userData.dynamic = true; g.add(far);
   put(metric(new THREE.BoxGeometry(1100, 5.6, 2)), stone, 0, -2.6, 133, far, false); flat(1100, 40, paving, 0, .2, 153, far);
-  for (let i = 0; i < 30; i++) { const f = kinds[(i * 3) % 5].clone(); f.position.set(-160 + i * 11, .2, 152); f.rotation.y = Math.PI; f.scale.setScalar(1.05); for (const m of [...f.children]) if (m.material?.color?.getHex() < 0x202020) m.removeFromParent(); /* no ironwork at this distance */ far.add(f); if (i % 2 || i % 3) { const t = planes[i % 4].clone(); t.position.set(-160 + i * 11, .2, 137 + (i % 3)); t.scale.setScalar(1.5); far.add(t); } }
+  const rows = [0, 1, 2, 3, 4, 5].map(() => { const r = new THREE.Group(); far.add(r); return r; });   // five fronts each, joined up below
+  for (let i = 0; i < 30; i++) { const f = kinds[(i * 3) % 5].clone(); f.userData.dynamic = false; f.position.set(-160 + i * 11, .2, 152); f.rotation.y = Math.PI; f.scale.setScalar(1.05); for (const m of [...f.children]) if (m.material?.color?.getHex() < 0x202020) m.removeFromParent(); /* no ironwork at this distance */ rows[i / 5 | 0].add(f); if (i % 2 || i % 3) { const t = planes[i % 4].clone(); t.position.set(-160 + i * 11, .2, 137 + (i % 3)); t.scale.setScalar(1.5); for (const m of [...t.children]) if (!m.castShadow && m.material.normalMap && !m.material.alphaTest) m.removeFromParent(); /* nor twigs */ far.add(t); } }
+  for (const r of [...rows, ...fronts]) fuse(r, true);
   far.traverse(o => { o.castShadow = false; });
   const tower = eiffel(); tower.position.set(170, 0, 420); tower.scale.setScalar(.72); tower.userData.dynamic = true; g.add(tower);
   // a stone bridge across the river
