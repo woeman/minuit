@@ -33,7 +33,7 @@ const finite = (G) => G.level.life.flock.birds.every(b => [b.p.x, b.p.y, b.p.z, 
   check(m.near > .8 && !m.h.root.visible, `nobody walks between them (closest ${m.near?.toFixed(2)} m), and she catches her bus after`);
 }
 { // Marcel: ignored
-  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.95, 0, -1.3, 60); run(G, 3); G.player.place(-3, 0, -.5, 60); run(G, 1); check(heard('marcelTell') || G.lineQ.some(l => l === STREET_LINES.marcelTell), 'ignored, he tells everybody');
+  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.95, 0, -1.3, 60); run(G, 3); G.player.place(-3, 0, -.5, 60); run(G, 1); check(heard('marcelTell') || G.lineQ.some(l => l.fr === STREET_LINES.marcelTell.fr), 'ignored, he tells everybody');
 }
 { // caught in the middle of a stare
   const G = make(), M = G.level.life.marcel; G.player.place(1.95, 0, -1.3, 60); run(G, 1.5); M.spot.fn(); run(G, .5); G.caught(G.level.humans[0]); poster(); run(G, 30); check(G.mode === 'play' && !G.player.locked && !G.player.posed && G.level.life.marcel !== M, 'caught in the middle of it: he is let go as usual');
