@@ -91,7 +91,8 @@ export function build(game) {
   const SCOPE = new V3(1.9, .75, -13.3), aim = Math.atan2(moon.x, moon.z); { const t = telescope(); t.position.copy(SCOPE); t.rotation.y = aim + Math.PI; g.add(t); const c = SCOPE.clone().add(new V3(Math.sin(aim) * .5, 0, Math.cos(aim) * .5)); world.add([c.x - .3, .75, c.z - .3], [c.x + .3, 1.6, c.z + .3], 'telescope'); }
   // C: the steep one, with the student's hatch
   cope(-19.1, -18.7, 1.2, L, R, -3).leap = true; under(g, { line: tilt[1], z0: -28.2, z1: -18.7, ground: GROUND, seed: 11 }); sides(slopeAt(L, -20), slopeAt(R, -20), -28.2, -18.7, 13); world.add([.55, GROUND, -27.8], [.65, 1.82, -19.1], 'ridge');
-  const HOLE = new V3(-1.5, slopeAt(-1.5, -23.6), -23.6); hatch(g, HOLE.x, HOLE.y, HOLE.z); world.add([-1.95, -1, -24.05], [-1.05, HOLE.y + .22, -23.15], 'hatch'); warm.push([-1.5, HOLE.y + .5, -23.6, '#ffa550', 1.4]);
+  const HOLE = new V3(-1.5, slopeAt(-1.5, -23.6), -23.6), HOLE2 = new V3(-1.5, HOLE.y, -25.9);
+  for (const h of [HOLE, HOLE2]) { hatch(g, h.x, h.y, h.z); world.add([-1.95, -1, h.z - .45], [-1.05, h.y + .22, h.z + .45], 'hatch'); warm.push([-1.5, h.y + .5, h.z, '#ffa550', h === HOLE ? 1.4 : 1.1]); }
   stack(g, 3.5, -.1, -21.3, .5, 2.4, 1.3, 1); solid([3.25, -1, -21.95], [3.75, 2.3, -20.65], 'wall'); stack(g, 3.6, -.2, -26.6, .5, 2.2, 1.0, 1); solid([3.35, -1, -27.1], [3.85, 2, -26.1], 'wall'); cope(-28.2, -27.8, 1.3, L, R, -3);
   ladder(g, 1.15, 1.35, -31.25, -28); world.add([.95, 1.27, -31.25], [1.35, 1.35, -28], 'ladder');
   // D: flat zinc, and the wall with the voice behind it
@@ -106,11 +107,13 @@ export function build(game) {
   const person = (p, x, y, z, face, o = {}) => { const h = new Human(p); h.root.position.set(x, y, z); h.yaw = h.faceTo = face; Object.assign(h, o); scene.add(h.root); return h; };
   const garnier = person(PEOPLE.resident, SCOPE.x - Math.sin(aim) * .36, .75, SCOPE.z - Math.cos(aim) * .36, aim, { range: 6.5, caughtLine: 'caughtTM' });
   const student = person(PEOPLE.student, HOLE.x, 0, HOLE.z, Math.PI / 2, { range: 5, caughtLine: 'caughtTH', scanAmp: .8, scanRate: .9 });
+  // Whatever Monsieur Garnier does, the mime behind him does too, at a telescope of his own that isn't there. The student has one as well.
+  const mime = person(PEOPLE.mime, SCOPE.x + .75, .75, SCOPE.z + 1.05, aim, { range: 6.5, lines: ['mimeBox', 'mimeRope'] }), mimette = person(PEOPLE.mimette, HOLE2.x, 0, HOLE2.z, Math.PI / 2, { range: 5, scanAmp: .8, scanRate: .9, lines: ['mimeWall', 'mimeWeep'] });
   const HERE = [.1, -38.5], LOOK = Math.atan2(TOWER.x, TOWER.z - HERE[1]), owner = person(PEOPLE.owner, HERE[0], E, HERE[1], LOOK, { blind: true }); owner.root.visible = false;
 
   const level = {
     id: 'toits', heights: true, scene, world, blockers, camOpts: { floor: -30 }, spawn: { x: .8, y: 1, z: .9, rot: 180 },
-    objective: UI.objToits, humans: [garnier, student], people: [garnier, student, owner], owner, flags: {},
+    objective: UI.objToits, humans: [garnier, student, mime, mimette], people: [garnier, student, mime, mimette, owner], owner, flags: {},
     light: { exposure: HOUR.exposure, adapt: HOUR.adapt, lift: .08, probes: [{ pos: [.8, 3.2, -4] }, { pos: [.8, 3.4, -13] }, { pos: [.6, 4, -24] }, { pos: [.6, 4, -36] }],
       volume: () => skylight({ min: [-16, -21, -46], max: [7, 6, 7], cell: 1, up: HOUR.up, down: HOUR.down, street: 19, lamps: warm }) },
   };
@@ -129,12 +132,13 @@ export function build(game) {
     hatchT.t += dt; if (hatchT.t > 5) { hatchT.t = 0; hatchT.down = !hatchT.down; } if (alarm > 0) { alarm -= dt; hatchT.down = false; hatchT.t = 0; }
     student.head.rotation.x = hatchT.down ? .55 : 0; student.eyeUp = alarm > 0 ? .55 : 0; student.scanAmp = hatchT.down ? 0 : .8;
     garnier.blind = watch.peep || watch.t < .5 || !!level.flags.ending; student.blind = hatchT.down || !!level.flags.ending;
+    for (const [m, o] of [[mime, garnier], [mimette, student]]) { m.crouch = o.crouch; m.faceTo = o.faceTo; m.scanAmp = o.scanAmp; m.scanRate = o.scanRate; m.head.rotation.x = o.head.rotation.x; m.eyeUp = o.eyeUp; m.blind = o.blind; }
   };
   level.watchers = { garnier: watch, student: hatchT };
 
   // ---------- the ending: the only Yorkshire voice in Paris ----------
   const EDGE = [.6, 2.15, -35.75], call = () => {
-    const P = game.player, F = level.flags; if (F.ending) return; F.ending = true; game.input.enabled = false; game.objective(null); garnier.blind = student.blind = true;
+    const P = game.player, F = level.flags; if (F.ending) return; F.ending = true; game.input.enabled = false; game.objective(null); garnier.blind = student.blind = mime.blind = mimette.blind = true;
     owner.root.visible = true; owner.root.position.set(HERE[0], E, HERE[1]); owner.yaw = owner.faceTo = LOOK; owner.first = true;
     game.cutscene([
       { t: 0, fn: () => { P.posed = true; P.arc = null; P.place(...EDGE, 180); P.locked = P.posed = true; game.cat.setPose('meow', 7); game.sound('meow'); game.camShot([.05, 2.32, -36.75], [.6, 2.36, -35.75], { slide: [.04, 0, .05] }); game.say('toitsCall'); } },

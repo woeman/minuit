@@ -32,12 +32,13 @@ export function build(game) {
   // Passengers.
   const mother = new Human(PEOPLE.mother); mother.seat = .49; mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
   const child = new Human(PEOPLE.child); child.seat = .49; child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
-  const stander = new Human(PEOPLE.student); stander.root.position.set(-1.08, 0, .24); stander.yaw = stander.faceTo = Math.PI / 2 + .25;
-  stander.grip = new THREE.Vector3(-.75, 1.42, .02);   // holds the pole
+  const stander = new Human(PEOPLE.mimette); stander.root.position.set(-1.08, 0, .24); stander.yaw = stander.faceTo = Math.PI / 2 + .25;
+  // there is a pole right in front of her, and she holds on to one that isn't there
+  const student = new Human(PEOPLE.student); student.seat = .49; student.crouch = .5; student.root.position.set(-2.5, 0, -.72); student.yaw = student.faceTo = Math.PI / 2; student.head.rotation.x = .5; student.blind = true;
   const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(4.13, 0, -.62); driver.yaw = driver.faceTo = Math.PI / 2;
   // forty seats, and he picks the one with Pépin under it
   const owner = new Human(PEOPLE.owner); owner.look = { ...PEOPLE.owner, hands: null, phone: true }; owner.root.visible = false;
-  for (const h of [mother, child, stander, driver, owner]) scene.add(h.root);
+  for (const h of [mother, child, stander, student, driver, owner]) scene.add(h.root);
 
   // Paris going past: building fronts on the left, the river and the far bank on the right.
   const town = new THREE.Group(); town.userData.dynamic = town.userData.bake = true; g.add(town); // everything that slides at the bus's own speed
@@ -78,11 +79,11 @@ export function build(game) {
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
-    objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
+    objective: UI.objBus, humans: [], people: [mother, child, stander, student, driver, owner], owner, flags: { ride: true }, cinematic: true,
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.6, lift: .05, lamps: ceiling, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   const again = game.mode === 'caught';   // caught on the way: he is soon back where he was
-  const ride = level.ride = new Ride(game, level, { owner, mother, child, stander, seat: hisSeat });
+  const ride = level.ride = new Ride(game, level, { owner, mother, child, stander, student, seat: hisSeat });
   level.found = h => ride.found(h);
   let t = 0;
   const lit = busLive(game, level, { posts, fronts });   // the street going by, along the seats
@@ -97,7 +98,7 @@ export function build(game) {
     if (rip) rip.offset.set(t * .012, t * .02);
     // a little sway
     g.position.y = Math.sin(t * 7) * .004 * Math.min(1, v / 4 + .2);
-    for (const h of [mother, child, stander, driver, owner]) h.update(dt); lit(dt);
+    for (const h of [mother, child, stander, student, driver, owner]) h.update(dt); lit(dt);
     // he can always moan, whoever is talking
     if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };

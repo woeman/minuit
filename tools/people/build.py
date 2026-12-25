@@ -84,8 +84,8 @@ def person(name,p,out):
     shoe,sm=fit('shoes',p['shoes'][0]); cloth,cm=fit('outfits',p['outfit']); lift=-shoe['V'][:,1].min()*.1; hair=None
     hs=hide.copy()
     if p.get('hair'): hair,hm=fit('hair',p['hair'][0]); hide[:]=hs
-    ct=dyed(proxy(STD,item('outfits',p['outfit'])['file']),cm,1024,p.get('dye')); 
-    if p['outfit']=='male_casualsuit02': ct=nologo(ct)
+    ct=p['cloth']() if p.get('cloth') else dyed(proxy(STD,item('outfits',p['outfit'])['file']),cm,1024,p.get('dye'))      # cloth: a picture made elsewhere
+    if not p.get('cloth') and p['outfit']=='male_casualsuit02': ct=nologo(ct)
     B=body(P); F=B['F']; vis=~hide[F].all(1); head=(VW[:,[I(x) for x in('head','jaw','neck','eyeL','eyeR')]].sum(1)>.35)[F].all(1)
     full=Image.open(A+'textures/'+item('skins',p['skin'])['material']['diffuse']).convert('RGB'); a=np.asarray(full).astype(np.float32)
     if p.get('skintint'): a=a*np.array(p['skintint'],np.float32)
@@ -97,6 +97,7 @@ def person(name,p,out):
         for q,w in zip(B['U'][fi],bw):
             if w>0: d.polygon([tuple(uv[j]) for j in q],fill=int(min(1,w)*255))
         k=np.asarray(k.filter(ImageFilter.GaussianBlur(7)))[...,None]/255.*p.get('stubble',.45); a=a*(1-k)+(a*.25+rgb(bc)*.55)*k
+    if p.get('paint'): a=p['paint'](P,B,a)                                    # greasepaint: see mime.py
     full=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     for nm,k,sz in(('head',vis&head,1024),('skin',vis&~head,512)):
         if not k.any(): continue
@@ -115,6 +116,7 @@ def person(name,p,out):
         keep=None
         if p.get('hat'):                    # nothing of the hair may poke through the hat
             hy=proxy(P,item('hats',p['hat'][0])['file'])['V'][:,1].min(); keep=(hair['V'][hair['F']][:,:,1]<hy+.55).all(1)
+        if p.get('under'): keep=(hair['V'][hair['F']][:,:,1]<joint(P,'eyeL')[1]+p['under']).all(1)      # the same, for a hat made by hand
         G.part(hair,G.mat('hair',map=G.image(im,84),rough=.6,alpha=.4,double=True),keep,lift=lift,name='hair')
     kc=None
     G.part(cloth,G.mat('cloth',map=G.image(ct,84),normal=G.image(tex(cm['normal'],1024).convert('RGB'),86) if cm.get('normal') else None,rough=.85,double=p['outfit'].startswith('toigo_dress')),kc,lift=lift,name='cloth')
@@ -127,6 +129,7 @@ def person(name,p,out):
         if not p.get(k): continue
         v=p[k]; g=fn(P,cloth) if k=='scarf' else fn(cloth,P) if k=='apron' else fn(P,cloth,**p.get('bagopt',{})) if k=='bag' else fn(P,hair,p.get('brim',.75)) if k=='cap' else fn(P)
         G.part(g,G.mat(k,color='#ffffff' if kind else v,map=G.image(weave(v,kind),85) if kind else None,rough=rough,double=k in('apron','scarf','cap')),lift=lift,name=k)
+    for k,fn in p.get('extra',{}).items(): g,mt=fn(P,cloth,hair); G.part(g,G.mat(k,**{a:(G.image(v,85) if a=='map' else v) for a,v in mt.items()}),lift=lift,name=k)
     G.skin({n:joint(P,n)*.1+[0,lift,0] for n in ORDER}); G.write(f'{out}/{name}.glb'); print(name,'height',round(P[BA['faceVerts']][:,1].max()*.1+lift,3),os.path.getsize(f'{out}/{name}.glb')//1000,'kB')
 arm=lambda x,y:(np.abs(x)>2.2)|(y>1.6)
 jacket=lambda x,y,z,t,b,n:(t>6.2)&(b<.9)&(n>1000)
