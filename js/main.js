@@ -112,6 +112,8 @@ const ui = {
       [`${m}:${String(s).padStart(2, '0')}`, 'at large, and still in France'],
       [info.caught, info.caught === 1 ? 'other time carried home' : 'other times carried home'],
       [`${info.judged}/${info.toJudge}`, 'French things judged'],
+      info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
+      info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
       info.called.length && [info.called.length, 'names he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   },

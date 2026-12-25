@@ -107,7 +107,7 @@ export class Player {
     c.root.position.copy(this.pos);
     c.root.rotation.y = this.yaw;
     if (!this.posed) {
-      if (this.sneaking) c.setPose('sneak', 8);
+      if (this.sneaking) c.setPose(this.stalking && this.speed < .05 ? 'hunt' : 'sneak', 8);   // see life/pigeons.js
       else if (this.idle > 22) c.setPose('loaf', 2);
       else if (this.idle > 7) c.setPose('sit', 3);
       else c.setPose('stand', 7);

@@ -8,6 +8,7 @@ import { put, frameGeo, turned } from '../shapes.js';
 import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
 import { UI } from '../lines.js';
+import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long'];
 const SUN = [-9, 8.6, -4.2];
@@ -114,7 +115,7 @@ export function build(game) {
   for (const h of [commuter, student, owner]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
-  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = true;
+  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = B.userData.bus = true;
   const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;
 
   const STOP = 8.6, MID = STOP - .4;
@@ -175,6 +176,7 @@ export function build(game) {
     }
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
+    life.update(dt);
   };
 
   level.intro = [
@@ -191,12 +193,30 @@ export function build(game) {
   ];
   // carried back up the street to his own front door
   level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };
-  level.afterReturn = () => { atTheStop(); state.t = 4; };
+  level.afterReturn = () => { atTheStop(); state.t = 4; life.reset(); };
   level.spots = [['menu', -.6, -.95], ['papers', 3.4, -1.15], ['shop', 15.5, -.4], ['chemist', -13.8, -.4]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8));
+
+  // Everything else that lives here: see js/life/
+  const awn = [[-18.5, -9.5], [.6, 10.4], [10.6, 20.4]].map(([a, b]) => [a, 2.79, -.98, b]);
+  const life = new Life(game, level, {
+    weather: { light: sunlight, area: [-26, -17.6, 34, .7], drips: [...awn, [7.68, 2.5, -4.02, 11.12], [7.68, 2.5, -2.48, 11.12]], roofs: [...awn.map(([a, , , b]) => [a, -1.0, b, .4]), [7.7, -4.0, 11.1, -2.5]] },
+    flock: { n: 16, homes: [[-3.2, -2.9, .9], [-.6, -2.7, 1.1], [4.9, -.9, .7], [15.2, -2.3, 1.2], [-9.6, -1.8, 1.1]],
+      perches: [...[-7.2, -6.7, -3.4, -1.7, -1.2, 1.4, 1.8, 3.1, 6.4, 8.9, 9.3, 12.2].map(x => [x, 8.545, -.13, Math.PI]), ...[8.2, 8.55, 9.4, 10.5].map(x => [x, 2.59, -3.95, Math.PI]), [3.0, 2.47, -3.45, 2.6], [3.5, 2.47, -3.52, 3.1], [-7.4, 8.545, -.13, Math.PI], [-9.0, 8.545, -.13, Math.PI]] },
+    marcel: { seat: [2.5, -.08, 215], off: [[1.0, -.04], [-3.4, -.04], [-7.0, -.04]] },
+    crowd: (c) => {
+      // Camille and Lucas are off to catch the bus as well
+      const bus = () => state.phase === 'open' || state.phase === 'close', mum = c.add({ who: 'mother', route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
+      const kid = c.add({ who: 'child', route: [[-16.4, -1.05], [-3.0, -.8], [4.8, -.82], [7.4, -1.6], [10.2, -1.75]], from: 1, walk: 1.0, says: 'kidCat', reply: 'mumCat', does: 'reach', onPat: () => game.say('patted') }); kid.friend = mum;
+      c.add({ who: 'resident', route: [[24, -.75], [14.2, -1.15], [11, -.62], [7.6, -.5], [5.2, -1.2], [2.0, -1.28], [1.3, -2.05], [-3, -2.1], [-20, -1.7]], from: 7, walk: 1.15, umbrella: '#20242c', says: 'blackCat', does: 'round' });
+      if (!game.low) c.add({ who: 'postman', route: [[26, -1.2], [15.4, -1.4], [9, -1.2], [4.9, -1.2], [2.0, -1.28], [1.3, -2.05], [-4, -2.0], [-18, -1.2]], from: 34, walk: 1.3, says: 'postCat', does: 'nod' });
+    },
+  });
 
   // Watch-me-play: under the café tables, along to the kiosk, behind the column, then the middle door.
   level.autopilot = [
-    { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [2.2, -1.2] },
+    { wait: .4 }, { go: [-2.6, -1.2] }, { go: [-1.6, -1.6] }, { go: [.4, -1.6] }, { go: [1.95, -1.3] },
+    { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
+    { go: [2.2, -1.2] },
     { go: [4.8, -1.2], sneak: true }, { go: [5.7, -1.7], sneak: true },
     { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2, sneak: true },
     { go: [7.3, -3.5] }, { go: [MID, -3.95] }, { wait: 3 },

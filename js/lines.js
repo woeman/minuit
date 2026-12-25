@@ -6,7 +6,10 @@
 // back:   what Pépin mutters about it afterwards. Each entry is one ad lib (a list is said line by line); they take turns,
 //         starting anywhere, or with the first one if the line is inOrder.
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
+import { STREET_LINES, STREET_WHO } from './life/lines.js';
+
 export const WHO = {
+  ...STREET_WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
 };
@@ -215,6 +218,7 @@ export const JUDGE = {
   bstop: ['Read the bus stop', '\u2018Arrêt.\u2019 Wi\u2019 a little hat on t\u2019E. It\u2019s a letter. It doesn\u2019t get cold.'],
 };
 for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
+Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.

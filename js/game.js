@@ -13,6 +13,7 @@ import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
 import { Look } from './look.js';
 import { settle, wantModels, quality } from './assets.js';
+import { MAYBE } from './life/lines.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office };
 export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
@@ -70,6 +71,7 @@ export class Game {
   }
   load(id, opts = {}) {
     this.cat.root.removeFromParent();
+    this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null);
     const L = LEVELS[id].build(this);
@@ -146,7 +148,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow();
+    this.meow(); this.level.life?.heard();
     const line = { who: 'pepin', en: this.deal(), moan: true };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
     if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine();
@@ -275,7 +277,7 @@ export class Game {
       else h.meter = Math.max(0, h.meter - dt * .4);
       if (h.meter > .42) {
         h.lookAt = P.pos.clone();
-        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (h.look.name === 'Mme Lefèvre') this.say('huh'); }
+        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (MAYBE[h.id]) this.say(MAYBE[h.id], { quiet: true }); }
       } else if (h.meter < .1 && h.lookAt && !h.keepLook) h.lookAt = null;
       if (h.meter > worst) { worst = h.meter; who = h; }
     }
@@ -365,7 +367,7 @@ export class Game {
     this.sound('win');
     this.mode = 'end'; this.input.enabled = true;
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
-    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
+    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], pigeons: S.pigeons || 0, stared: S.stared || 0, judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
     this.failed();
   }
 
