@@ -546,8 +546,9 @@ export class Game {
     // controls: the player's, or the autopilot's in watch mode
     let ctrl = { x: 0, y: 0 };
     const auto = this.watch && this.autopilot && (this.mode === 'play' || this.mode === 'mirror');
-    if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
-    else if (auto) ctrl = this.tricks?.holding ? this.tricks.steer(ctrl) : this.autopilot.update(dt, this);
+    if (auto && this.tricks?.holding) ctrl = this.tricks.steer(ctrl);
+    else if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
+    else if (auto) ctrl = this.autopilot.update(dt, this);
     else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: this._creep(I, m), sprint: I.sprint, dash: I.dash, act: I.act }; }
     if (this.mode === 'mirror') {
       if (!this.watch) {
