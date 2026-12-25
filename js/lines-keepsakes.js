@@ -11,6 +11,7 @@ export const FINDS = {
   pudding: { name: 'A Yorkshire pudding', label: 'Sniff that', clue: 'In t’bakery. Up on t’shelf, past t’tin.', say: 'That’s a Yorkshire pudding. In among t’brioche. Say nowt, lad. I’ll come back for you.' },
   rose: { name: 'A white rose', label: 'Smell t’flower', clue: 'At t’station. As far north as t’platform goes.', say: 'White rose. That’s ours. …I’ve summat in me eye. It’s t’diesel.' },
   guide: { name: 'A walk round t’Dales', label: 'Read t’book', clue: 'By t’river. On top o’ t’bookseller’s boxes.', say: '‘The Dales on Foot.’ I’ve four. I could be there by Thursday.' },
+  pie: { name: 'A pork pie', label: 'Is that a growler?', clue: 'Up on t’roofs. Round t’back o’ t’chimney, past t’ladder.', say: 'A growler. That’s a pork pie, to you. Up a roof. In France. If it’s a trap, it’s a good ’un.' },
 };
 export const POSTCARD = { name: 'A postcard', clue: 'It’ll come in t’post. Somebody has to get home first.', say: `From ${NAME}. She’s home. It’s one hill, she says. One’s a start.` };
 

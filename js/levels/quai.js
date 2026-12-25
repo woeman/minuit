@@ -1,6 +1,7 @@
-// The quay, one gold Sunday morning: a café, a ginger cat in a picnic basket, and the coach to Liverpool.
+// The quay, one Sunday at sunrise: a café, a ginger cat in a picnic basket, and the coach to Liverpool.
 // Pépin lets Cilla out, she keeps the driver busy, he opens the door. She gets away. He doesn't.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, sky, marking, manhole, bin, bicycle, ripples, eiffel } from './common.js';
@@ -14,7 +15,6 @@ import { Life } from '../life/index.js';
 import { UI } from '../lines.js';
 
 export const MODELS = ['planter.box-long'];
-const SUN = [-7.5, 5.2, 5.2];
 const ROAD = -.06, WEST = -12, EAST = 15;                       // where he can go
 const FRONT = -7, KERB = -1.6, QUAY = 4.2, WALL = 8, TOP = .92;  // the café fronts, the road's two edges, the river wall
 const HOME = { x: -5.75, z: -5.55 };                             // the basket
@@ -24,8 +24,8 @@ const BUS = { x: 3, z: 2.72 }, DOOR = BUS.x + (COACH.door[0] + COACH.door[1]) / 
 const rue = () => drawing('barree', 704, 320, (c) => { c.fillStyle = '#f3c02c'; c.fillRect(0, 0, 704, 320); c.strokeStyle = '#17181a'; c.lineWidth = 12; c.strokeRect(14, 14, 676, 292); c.fillStyle = '#17181a'; c.textAlign = 'center'; c.font = '700 84px Arial'; c.fillText('ROUTE BARRÉE', 352, 138, 640); c.font = '600 44px Arial'; c.fillText('Dimanche : quai aux piétons', 352, 236, 640); });
 
 export function build(game) {
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color('#e2d8cc').multiplyScalar(1.6), 40, 520);
-  const world = new World(), g = new THREE.Group(); world.floorY = ROAD; scene.add(g); sky(scene, { sun: SUN });
+  const hour = nightfall('quai'), scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
+  const world = new World(), g = new THREE.Group(); world.floorY = ROAD; scene.add(g); sky(scene, hour);
   const blockers = [], block = (min, max) => { const s = max.map((v, i) => v - min[i]), m = new THREE.Mesh(new THREE.BoxGeometry(...s)); m.position.set(...min.map((v, i) => v + s[i] / 2)); m.updateMatrixWorld(true); blockers.push(m); return m; };
   const solid = (min, max, tag) => { world.add(min, max, tag); return block(min, max); };
 
@@ -88,7 +88,7 @@ export function build(game) {
   const cases = [[5.55, 4.66, [.62, .3, .44, '#6d3a24', 'old']], [6.2, 4.62, [.58, .3, .42, '#24485a', 'old']], [6.18, 4.62, [.56, .28, .4, '#8a8d5a', 'old'], .3], [6.88, 4.6, [.62, .3, .44, '#4a2c1a', 'old']], [6.9, 4.6, [.6, .28, .42, '#7a2f3a', 'old'], .3], [6.86, 4.6, [.56, .28, .4, '#b0803a', 'old'], .58]];
   for (const [x, z, a, y = 0] of cases) { const s = suitcase(...a); s.position.set(x, y, z); s.rotation.y = (x * 37 % 1 - .5) * .16; g.add(s); } for (const [x, w, y] of [[5.55, .62, .3], [6.2, .58, .58], [6.88, .6, .86]]) world.add([x - w / 2, 0, 4.4], [x + w / 2, y, 4.84], 'luggage'); block([5.3, 0, 4.4], [7.1, .5, 4.84]);
 
-  const sunlight = lights(scene, { sun: '#ffdcae', sunPos: SUN.map(v => v * 3.2), sunAt: [0, 0, 0], sunI: 14, hemi: 1.8, sky: '#dfe6ee', ground: '#8a7a66', shadowSize: 11, far: 80, mapSize: game.low ? 2048 : 4096 });
+  const sunlight = lights(scene, { hour, sunPos: hour.dir.map(v => v * 4), sunAt: [0, 0, 0], hemi: 1.8, shadowSize: 11, far: 90, mapSize: game.low ? 2048 : 4096 });
 
   // ---------- people ----------
   const person = (p, x, z, face, o = {}) => { const h = new Human(p); h.root.position.set(x, 0, z); h.yaw = h.faceTo = face * Math.PI / 180; Object.assign(h, o); scene.add(h.root); return h; };
@@ -100,7 +100,7 @@ export function build(game) {
     spawn: { x: -8.7, y: 0, z: -4.9, rot: 90 },
     objective: UI.objQuai, humans: [waitress, driver], people: [waitress, driver, student, owner], owner, flags: {}, coach: C,
     bus: { phase: 'wait', v: 0, x: BUS.x, z: BUS.z },   // what the engine you hear follows
-    light: { exposure: .82, sun: SUN, sky: 1.9, box: [[WEST - 2, ROAD, FRONT - .3], [EAST + 3, 5.6, WALL + 1.2]], cell: .3, probes: [{ pos: [-5, 1.6, -4.4] }, { pos: [2, 1.6, -3.4] }, { pos: [4.6, 1.5, 5.8] }, { pos: [-7, 1.7, 3] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.9, box: [[WEST - 2, ROAD, FRONT - .3], [EAST + 3, 5.6, WALL + 1.2]], cell: .3, probes: [{ pos: [-5, 1.6, -4.4] }, { pos: [2, 1.6, -3.4] }, { pos: [4.6, 1.5, 5.8] }, { pos: [-7, 1.7, 3] }] },
   };
   const kitty = level.cilla = new Cilla(game, level, [HOME.x, HOME.z + .06, 20]);
   const nest = basket(); nest.userData.bake = true; nest.position.set(HOME.x, 0, HOME.z); nest.rotation.y = 20 * Math.PI / 180; g.add(nest); world.add([HOME.x - .29, 0, HOME.z - .31], [HOME.x + .29, .44, HOME.z + .3], 'basket');
@@ -112,7 +112,7 @@ export function build(game) {
   const POST = { x: DOOR + .85, z: 5.0 };
   const reset = () => {
     level.freed = false; F.missed = F.near = F.met = false; F.kick = 0; nest.userData.door(0); kitty.reset();
-    waitress.root.position.set(HOME.x + .62, 0, -5.05); waitress.yaw = -125 * Math.PI / 180; waitress.setPath(rounds, true); driver.root.position.set(POST.x, 0, POST.z); driver.yaw = driver.faceTo = -Math.PI / 2; driver.setPath([]); driver.crouch = driver.reach = 0; driver.lookAt = null; knock.used = true; latch.used = false; press.used = false; seen = {};
+    waitress.root.position.set(HOME.x + .62, 0, -5.05); waitress.yaw = -125 * Math.PI / 180; waitress.setPath(rounds, true); driver.root.position.set(POST.x, 0, POST.z); driver.yaw = driver.faceTo = -Math.PI / 2; driver.setPath([]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; knock.used = true; latch.used = false; press.used = false; seen = {};
   };
 
   // Let her out.
@@ -130,9 +130,9 @@ export function build(game) {
   const knock = { key: 'kick', pos: new THREE.Vector3(0, 0, 99), r: 1.7, label: 'Tell her to kick off', once: true, used: true, fn: kick };
   const show = (dt) => {
     const was = F.kick, t = F.kick += dt, hit = (at) => was < at && t >= at;
-    if (hit(1.4)) { driver.blind = true; driver.lookAt = new THREE.Vector3(SHOW[0], .2, SHOW[1]); driver.setPath([{ x: SHOW[0] - .72, z: SHOW[1] - .3, face: 68 }]); }
+    if (hit(1.4)) { driver.blind = driver.keepLook = true; driver.lookAt = new THREE.Vector3(SHOW[0], .2, SHOW[1]); driver.setPath([{ x: SHOW[0] - .72, z: SHOW[1] - .3, face: 68 }]); }
     if (hit(3.6)) game.say('fuss'); if (t > 3.6 && t < SPELL && !driver.path.length) { driver.crouch = .25; driver.reach = 1; } if (hit(11)) game.say('fuss2', { quiet: true }); if (hit(8) || hit(13)) game.sound('purr');
-    if (hit(SPELL)) { driver.crouch = driver.reach = 0; driver.lookAt = null; driver.setPath([{ x: POST.x, z: POST.z, face: -90 }]); game.say('fussEnd', { quiet: true }); }
+    if (hit(SPELL)) { driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; driver.setPath([{ x: POST.x, z: POST.z, face: -90 }]); game.say('fussEnd', { quiet: true }); }
     if (hit(SPELL + 1)) { kitty.go([[10.4, 6.6], [6.4, 6.5], [3.4, 6.2]], 2, () => { kitty.follow(); kitty.busy = false; F.kick = 0; }); } if (hit(SPELL + 2)) driver.blind = false;
   };
 
@@ -145,7 +145,7 @@ export function build(game) {
     P.locked = P.posed = true;
     game.cutscene([
       { t: 0, fn: () => { P.place(KNOB - .1, .86, 4.6, 180); P.locked = P.posed = true; game.cat.setPose('question', 5); cam([KNOB - 1.0, 1.34, 5.75], [KNOB + .1, 1.08, 4.2]); game.say('button', { now: true }); } },
-      { t: 1.4, hush: true, fn: () => { want = 1; game.sound('doors'); cam([X - 1.5, .95, 6.9], [X, 1.1, 4.1], [.1, 0, -.05]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.setPath([]); driver.root.position.set(SHOW[0] + .9, 0, SHOW[1] - .5); driver.yaw = driver.faceTo = 1.9; } },
+      { t: 1.4, hush: true, fn: () => { want = 1; game.sound('doors'); cam([X - 1.5, .95, 6.9], [X, 1.1, 4.1], [.1, 0, -.05]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; driver.setPath([]); driver.root.position.set(SHOW[0] + .9, 0, SHOW[1] - .5); driver.yaw = driver.faceTo = 1.9; } },
       { t: 2.6, fn: () => { P.locked = false; P.posed = false; P.place(P.pos.x, P.pos.y, P.pos.z, 90); P.jumpTo(new THREE.Vector3(X - .05, 0, 5.75), () => { P.place(X - .05, 0, 5.75, 180); P.locked = P.posed = true; game.cat.setPose('stand', 6); });
         kitty.place(X + 2.2, 0, 5.9, -90); kitty.go([[X + .5, 5.0], [X, 4.45], [X, 3.98, ROAD + .4], [X, 3.62, ROAD + .68], [X, 3.3, floor]], 1.7, () => { kitty.place(X, floor, 3.3, 0); kitty.act('sit', 5); }); game.say('fin1'); } },
       { t: 6.0, hush: true, fn: () => { P.arc = null; P.place(X - .05, 0, 5.75, 180); P.locked = P.posed = true; kitty.place(X, floor, 3.3, 0); kitty.act('sit', 6); game.cat.setPose('tilt', 4); cam([X + .62, .62, 6.75], [X - .02, .72, 3.6], [-.03, 0, -.05]); game.say('fin2'); } },

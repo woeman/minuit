@@ -16,7 +16,7 @@ Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **
 
 To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
 
-The buttons above **Play** choose the escape plan: the 38 bus, the Liverpool coach, the Métro, the bread van or the Gare du Nord. The paw marks show what each still has to offer. Each time he is carried home the next plan is picked for you.
+The buttons above **Play** choose the escape plan: the 38 bus, the Liverpool coach, the Métro, the bread van, the Gare du Nord or the rooftops. The paw marks show what each still has to offer. Each time he is carried home the next plan is picked for you.
 
 Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album) and **The record** (a map of every failed escape, medals, the lost bits of Yorkshire he has found, and a ledger of names, damage and French things judged).
 
@@ -46,6 +46,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/town.js`, `js/vehicle.js` | Building fronts, shops, trees and street furniture; the 38 bus, inside and out. |
 | `js/shapes.js` | Shape helpers: soft-edged boxes, turned legs, mouldings, cloth, pillows. |
 | `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
+| `js/night.js` | **What time it is in each place**: the sky, the sun or moon, lit windows, street lamps, mist and how Pépin's coat catches it, one entry for each level. |
+| `js/mist.js` | The mist with its halos and sunbeams, and the reflections in wet ground. Drawn only at the two best picture settings; phones get painted streaks and halos instead. |
 | `js/speed.js` | Keeps it smooth: a ladder of picture settings, from everything to the lightest, that the game climbs or steps down by watching how fast the device draws. Also what is made ready while a level loads. |
 | `js/shadows.js` | Shadows of things that never move are drawn once and kept. |
 | `js/levels/` | One file for each place. |
@@ -63,7 +65,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `record-check.mjs` finds every lost thing and checks the record and all its medals, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie`, `gare` or `toits` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `roofs-check.mjs` makes sure he can't fall off the rooftops or get stuck on them, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `record-check.mjs` finds every lost thing and checks the record and all its medals, `bus-check.mjs` rides the 38 (properly, doing nothing, and with random thumbs), `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 
@@ -74,9 +76,22 @@ The pause menu shows the frames a second, and has a choice of picture: automatic
 - `tools/speed.cjs` counts how much each level asks of the graphics card, and `tools/speed-check.mjs` tests the stepping.
 - After rebuilding Pépin's shape, run `tools/build-pepin-lod.mjs` too.
 
+## One night, from sunset to dawn
+
+The game runs through one night: the flat at sunset (21:24), the hall (22:06), the street at midnight, the bus (00:26), the last Métro (00:48), the office (01:38), the bakery before dawn (05:12) the Gare du Nord at first light (06:17), and the quay at sunrise (06:51).
+
+To give a new level its hour:
+
+1. Add it to `HOURS` in `js/night.js`. The top of that file says what every number means.
+2. Start its `build()` with `const hour = nightfall('its-id')`, and hand `hour` to `sky(scene, hour)` and `lights(scene, { hour, ... })`. Set the fog and the level's `light` from it, as `js/levels/office.js` does.
+3. List anything that should glow in the level's `glows`. Street lamps are found by themselves.
+4. Work out its bounced light, as below.
+
+Clocks use `clock('its-id')`, so they follow. A level that isn't in the list gets plain daylight.
+
 ## Changing the light
 
-Daylight that bounces round the rooms is worked out ahead of time and kept in `art/light/<level>.bin`. After moving walls, windows or furniture (for example in `data/apartment.js`), make it again:
+Light that bounces round the rooms is worked out ahead of time and kept in `art/light/<level>.bin`. After moving walls, windows or furniture (for example in `data/apartment.js`), make it again:
 
 ```
 THREE_DIR=node_modules/three node tools/light/export.cjs /tmp/lx home
@@ -91,10 +106,10 @@ Théo turns up in every one of them.
 
 **The 38 bus**
 
-1. **The flat** (`js/levels/home.js`): Théo leaves for work. Climb the shoe bench, then the side table, and jump for the door handle. Théo is behind the door. The last scene, on the sofa, is here too.
+1. **The flat** (`js/levels/home.js`): Sunset. Théo leaves to work through the night. Climb the shoe bench, then the side table, and jump for the door handle. Théo is behind the door. The last scene, on the sofa, is here too.
 2. **The hall** (`js/levels/lobby.js`): Madame Lefèvre watches from her lodge, except while she reads her post. Hide behind the palms, under the bench, by the pram or in the shadow under the stairs, and slip out when somebody opens the big door. One of them is Théo.
 3. **The street** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door. It comes in round one corner and leaves round the other (`js/levels/street-ends.js`). Théo is at the stop. There are pigeons to stalk, a shower on the way, and Marcel, the café's cat, who will tell everybody about you unless you stare him out.
-4. **The bus** (`js/levels/bus.js`): a short ride under a seat, with Théo on it.
+4. **The bus** (`js/levels/bus.js`, and `js/levels/bus-ride.js` for what there is to do): under a seat, with Théo on it. There are about 90 seconds to ruin his journey: his laces, his coffee, a cheese, the STOP button and the back of his seat. He gets the blame for all of it. Under a seat nobody can see you; out in the aisle, watch for who is looking up. Lucas sees everything. Théo drops his phone once, and comes down to look for it. Red lights slide you along the floor unless you creep. Stay still under a seat for a while and you can have a kip till the stop.
 5. **The office** (`js/levels/office.js`): up onto the planter, onto the window ledge, and knock for the English.
 
 **The other plans.** Each is one level, then the sofa.
@@ -103,6 +118,7 @@ Théo turns up in every one of them.
 - **The Métro** (`js/levels/metro.js`): keep behind the seats and drinks machines, past an accordionist and the woman who checks tickets, and be at the edge of the platform when the doors open. Théo is getting off.
 - **The bread van** (`js/levels/boulangerie.js`): through the shop at the customers' heels, make a noise in the bakery, and hide in the basket bound for Calais. It is Théo's order for the office.
 - **Gare du Nord** (`js/levels/gare.js`): ride the luggage trolley past the gate, then climb into the suitcase with YORKSHIRE on it. It is Théo's suitcase.
+- **The rooftops** (`js/levels/toits.js`, built from `js/roofs.js`): eleven at night, over the zinc towards the Eiffel Tower. Keep behind the planters while Monsieur Garnier looks up from his telescope, jump the gap, pass on the far side of the ridge from the student in the hatch, cross the ladder, and follow the voice that is speaking Yorkshire. It is Théo, with a cassette. People see further each time the Tower's searchlight comes round. The hour, the moon and the colours are all in `HOUR`; this level works out its own bounced light, so it has no file in `art/light`.
 
 To add a plan, make a level with a `finale` that ends in `game.next('home', false, { scene: 'homecoming' })`, and list it in `js/attempts.js`. Give it a `map` there, the longitudes and latitudes of its road out, and it is drawn on the map in the record; without one it gets a road of its own. The medals count it by themselves.
 

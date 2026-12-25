@@ -1,7 +1,7 @@
 // The words in the record of his escapes. Pépin's own, except the plain ones that say what to do. None of these are spoken aloud.
-export const PLACES = { home: 'The flat', lobby: 'The hall', street: 'The street', bus: 'The bus', office: 'Théo’s office', metro: 'The Métro', boulangerie: 'The bakery', gare: 'Gare du Nord', quai: 'The river' };
+export const PLACES = { home: 'The flat', lobby: 'The hall', street: 'The street', bus: 'The bus', office: 'Théo’s office', metro: 'The Métro', boulangerie: 'The bakery', gare: 'Gare du Nord', quai: 'The river', toits: 'The rooftops' };
 
-export const BILL = { glass: 'One glass', tower: 'Eiffel Tower, small', cockerel: 'Cockerel, china', perfume: 'Toilet water', wine: 'Wine, old', maquette: 'Three weeks’ work', sofa: 'Settee, ventilated', armchair: 'Armchair, ditto', camembert: 'Camembert', box: 'Box, sat in', boule: 'Bowl', boule2: 'Other bowl', bench: 'Bench, signed', comte: 'Neighbour’s cheese', disguise: 'Box, worn' };
+export const BILL = { glass: 'One glass', tower: 'Eiffel Tower, small', cockerel: 'Cockerel, china', perfume: 'Toilet water', wine: 'Wine, old', maquette: 'Three weeks’ work', sofa: 'Settee, ventilated', armchair: 'Armchair, ditto', camembert: 'Camembert', box: 'Box, sat in', boule: 'Bowl', boule2: 'Other bowl', bench: 'Bench, signed', comte: 'Neighbour’s cheese', disguise: 'Box, worn', laces: 'Laces, knotted', coffee: 'Coffee, lying down', reblochon: 'Cheese off a stranger', bell: 'Bell, wrongful ringing', moquette: 'Bus seat, back of' };
 
 export const RECORD = {
   map: (n, km) => n ? `${n === 1 ? 'One road' : n + ' roads'} out of France. Nearest I’ve got to Skipton is ${km} kilometres. In a straight line. Which they don’t do.` : 'Forty-six goes before anybody wrote owt down. This is where we start counting.',

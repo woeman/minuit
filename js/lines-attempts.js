@@ -191,7 +191,7 @@ export const JUDGE = {
   leaves: ['Judge the mille-feuille', '‘A thousand leaves.’ I’ve counted. It’s custard on a fence.'],
   oven: ['Judge the oven', '‘Four.’ That’s an oven. There’s one of it, and it’s called four.'],
   board: ['Read the departures', '‘Londres.’ They’ve put an R and an S on London. They weren’t asked.'],
-  horloge: ['Judge the clock', '‘Dix-sept heures.’ Seventeen o’clock. There’s no such time. It’s teatime.'],
+  horloge: ['Judge the clock', '‘Six heures dix-sept.’ They’ve said ‘hours’ and they’ve said a sum. It’s quarter past six.'],
   booth: ['Judge the photo booth', '‘Photomaton.’ Sounds like a robot that’s going to arrest you.'],
   butty: ['Judge the sandwiches', '‘Sandwich.’ That’s ours. Nine euro, and they’ve put it in a stick.'],
 };

@@ -11,7 +11,7 @@ import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/en
 const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(520, 440); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true;
 const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .55;
 const sun = new THREE.DirectionalLight('#ffe2b8', 3.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .0006; Object.assign(sun.shadow.camera, { left: -.2, right: .2, top: .2, bottom: -.2, near: .1, far: 2 }); s.add(sun, sun.target);
-const VIEW = { caddy: [.5, .35], ball: [.4, .5], rock: [-.75, .6], peas: [.35, .32], ticket: [.25, 1.05], pudding: [.3, .55], rose: [-.5, .75], guide: [.35, 1.0] };
+const VIEW = { caddy: [.5, .35], ball: [.4, .5], rock: [-.75, .6], peas: [.35, .32], ticket: [.25, 1.05], pudding: [.3, .55], rose: [-.5, .75], guide: [.35, 1.0], pie: [.35, .5] };
 window.shots = KEEPSAKES.map(({ id }) => { const g = keepsake(id); s.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), R = b.getSize(new THREE.Vector3()).length() / 2, [a, e] = VIEW[id] || [.4, .5], cam = new THREE.PerspectiveCamera(24, 520 / 440, .01, 10), d = R / Math.sin(12 * Math.PI / 180) * .98;
   cam.position.set(c.x + Math.sin(a) * Math.cos(e) * d, c.y + Math.sin(e) * d, c.z + Math.cos(a) * Math.cos(e) * d); cam.lookAt(c); sun.position.set(c.x - .35, c.y + .6, c.z + .35); sun.target.position.copy(c); r.render(s, cam); s.remove(g); return [id, r.domElement.toDataURL('image/webp', .86)]; });
 </script>`;

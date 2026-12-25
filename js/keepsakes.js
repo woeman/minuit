@@ -16,6 +16,7 @@ export const KEEPSAKES = [
   { id: 'pudding', level: 'boulangerie', at: [-3.93, 1.54, 8.55], rot: 90 },
   { id: 'rose', level: 'gare', at: [.9, 0, -28.4], rot: 20 },
   { id: 'guide', level: 'quai', at: [12.7, 1.34, 8.2], rot: 190 },
+  { id: 'pie', level: 'toits', at: [-2.2, 1.35, -34.4], rot: 30 },
 ];
 
 const label = (key, w, h, paint) => plain('#ffffff', { map: drawing('souvenir-' + key, w, h, paint), roughness: .45 });
@@ -83,6 +84,13 @@ export const SHAPES = {
     for (let i = 0; i < 5; i++) { const a = new THREE.Group(); a.rotation.y = i * 1.2566; head.add(a); const p = leafy(.005, .03, .004, green, a); p.rotation.x = 1.75; p.position.set(0, -.005, .003); } put(new THREE.SphereGeometry(.008, 16, 12), green, 0, -.007, 0, head);
     tube([[-.06, .026, 0], [-.02, .008, .004], [.05, .005, -.004], [.12, .004, .006]], .0026, green, g, 24, 8);
     for (const [x, r] of [[.02, .7], [.06, -2.5], [.085, .9]]) { const l = leafy(.014, .04, .004, green, g); l.position.set(x, .007, 0); l.rotation.set(1.45, 0, r, 'YXZ'); l.rotation.y = r; }
+  },
+  pie(g) {
+    const crust = plain('#a8652a', { roughness: .48 }), dark = plain('#8a4d1e', { roughness: .5 }), leaf = plain('#93531f', { roughness: .5, side: THREE.DoubleSide }), jelly = plain('#d9b878', { roughness: .15, clearcoat: .6 });
+    lathe([[0, 0], [.038, 0], [.041, .004], [.043, .018], [.0415, .032], [.043, .036]], crust, 0, 0, 0, g, 40); lathe([[.043, .036], [.04, .0405], [.03, .044], [.012, .0465], [.006, .0462], [.005, .043], [0, .043]], crust, 0, 0, 0, g, 40);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, c = put(new THREE.SphereGeometry(.0056, 12, 9), i % 2 ? crust : dark, Math.sin(a) * .042, .0385, Math.cos(a) * .042, g); c.scale.set(1, .8, 1.35); c.rotation.y = a + Math.PI / 2; }   // the crimped edge
+    put(new THREE.CylinderGeometry(.0052, .0052, .001, 16), jelly, 0, .0436, 0, g); const ring = put(new THREE.TorusGeometry(.0075, .0022, 8, 24), dark, 0, .0462, 0, g); ring.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) { const l = sheet(6, 8, (u, v) => { const s = (u - .5) * 2, h = .0062 * Math.sin(Math.PI * Math.min(.98, .08 + v * .9)); return [s * h, .002 * (1 - s * s), v * .019]; }, leaf, g); const a = i / 3 * Math.PI * 2 + .4; l.position.set(Math.sin(a) * .012, .0472, Math.cos(a) * .012); l.rotation.set(.14, a, 0, 'YXZ'); }   // pastry leaves
   },
   guide(g) {
     const W = .105, D = .155, T = .016, cover = plain('#b5472c', { roughness: .7 }), page = plain('#e8dcc0', { roughness: .95 });

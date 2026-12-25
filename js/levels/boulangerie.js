@@ -1,5 +1,6 @@
 // The boulangerie: in with the customers, through to the back, and into the basket for the van to Calais. It goes to Théo.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, sky, shaft, streetLamp, tree, bollard, sign, marking } from './common.js';
@@ -12,13 +13,12 @@ import { board, lettering } from '../rail.js';
 import { UI } from '../lines.js';
 
 export const MODELS = [];
-const SUN = [-3.4, 6.2, -7.5];
 const X0 = -4.1, X1 = 4.1, MID = 5, BACK = 10.2, H = 3.3;       // the shop is z 0..5, the bakehouse 5..10.2
 const DOOR = -2.6, COUNTER = { x: 1.2, z: 2.6, w: 3.6 };
 
 export function build(game) {
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 24, 420);
-  const world = new World(), g = new THREE.Group(); scene.add(g); sky(scene, { sun: SUN });
+  const hour = nightfall('boulangerie'), scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
+  const world = new World(), g = new THREE.Group(); scene.add(g); sky(scene, hour);
   const blockers = [];
   const block = (min, max) => { const s = max.map((v, i) => v - min[i]), m = new THREE.Mesh(new THREE.BoxGeometry(...s)); m.position.set(...min.map((v, i) => v + s[i] / 2)); m.updateMatrixWorld(true); blockers.push(m); };
   const solid = (min, max, tag) => { world.add(min, max, tag); block(min, max); };
@@ -89,8 +89,8 @@ export function build(game) {
   for (const x of [-.2, 1.2, 2.6]) { cyl(.006, .006, .9, M.iron(), x, H - .9, 2.55, g, 6); put(new THREE.SphereGeometry(.1, 24, 16), globe, x, H - .98, 2.55, g, false); turned([[0, .06], [.04, .055], [.05, .02], [.055, 0]], brass, x, H - .92, 2.55, g, 20); lamps.push({ pos: [x, H - .98, 2.55], color: [1, .84, .62], power: 5, r: .12 }); }
   for (const x of [-1.6, 1.4]) { rbox(1.3, .06, .14, .02, plain('#e6e6e2'), x, H - .1, 7.4, g); box(1.22, .02, .08, plain('#fffaf0', { emissive: '#fff0d8', emissiveIntensity: 8 }), x, H - .12, 7.4, g).castShadow = false; lamps.push({ pos: [x, H - .2, 7.4], color: [1, .93, .82], power: 8, r: .2 }); }
   lamps.push({ pos: [2.75, 1.2, 7.35], color: [1, .5, .18], power: 1.6, r: .2 });
-  const beams = [shaft(scene, [1.3, 1.8, .05], 4.6, 2.3, SUN, 5, .006), shaft(scene, [DOOR, 1.3, .05], .8, 1.9, SUN, 4, .006)];
-  const sun = lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 3.4), sunAt: [0, 0, 0], sunI: 15, hemi: 1.6, sky: '#dfe9f2', ground: '#7a6750', shadowSize: 8.5, far: 60, mapSize: game.low ? 2048 : 4096 });
+  const beams = [shaft(scene, [1.3, 1.8, .05], 4.6, 2.3, hour.dir, 5, .006, hour.warm), shaft(scene, [DOOR, 1.3, .05], .8, 1.9, hour.dir, 4, .006, hour.warm)];
+  const sun = lights(scene, { hour, sunPos: hour.dir.map(v => v * 3.4), sunAt: [0, 0, 0], hemi: 1.6, shadowSize: 8.5, far: 60, mapSize: game.low ? 2048 : 4096 });
 
   // ---------- people ----------
   const person = (p, x, z, face, o = {}) => { const h = new Human(p); h.root.position.set(x, 0, z); h.yaw = h.faceTo = face * Math.PI / 180; Object.assign(h, o); scene.add(h.root); return h; };
@@ -104,7 +104,7 @@ export function build(game) {
     id: 'boulangerie', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: -4.7, y: 0, z: -1.15, rot: 90 },
     objective: UI.objBread, humans: [seller, baker, first, second], people: [seller, baker, first, second, owner], owner, flags: {}, shop: state,
-    light: { exposure: .95, sun: SUN, sky: 2, lamps, box: [[-8, -.12, -5], [8, 4, 14]], cell: .17, probes: [{ pos: [-3, 1.5, -2] }, { pos: [-1.4, 1.5, 1.6], min: [X0, 0, 0], max: [X1, H, MID] }, { pos: [0, 1.6, 6.3], min: [X0, 0, MID], max: [X1, H, BACK] }, { pos: [2, 1.6, 11.6] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2, lamps, box: [[-8, -.12, -5], [8, 4, 14]], cell: .17, probes: [{ pos: [-3, 1.5, -2] }, { pos: [-1.4, 1.5, 1.6], min: [X0, 0, 0], max: [X1, H, MID] }, { pos: [0, 1.6, 6.3], min: [X0, 0, MID], max: [X1, H, BACK] }, { pos: [2, 1.6, 11.6] }] },
   };
 
   // ---------- comings and goings ----------

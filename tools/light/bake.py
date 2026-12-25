@@ -32,7 +32,11 @@ solid, sid = scene(~thin); leafy, lid = scene(thin)
 SUN = np.array(meta['sun']['dir'], np.float32) if meta['sun'] and not L.get('noSun') else None; SUNL = np.array(meta['sun']['light'], np.float32) if meta['sun'] else None
 im = np.asarray(Image.open(f'{ROOT}/art/pictures/sky.webp').convert('RGB').resize((512, 256), Image.BOX), np.float32) / 255; SKY = np.where(im < .04045, im / 12.92, ((im + .055) / 1.055) ** 2.4).astype(np.float32) * 2.6 * L.get('sky', 1)
 turn = np.arctan2(L['sun'][0], L['sun'][2]) if L.get('sun') else 0.
+NIGHT = np.fromfile(f'{src}/{level}.sky', np.float32).reshape(meta['sky'][1], meta['sky'][0], 4)[..., :3] if meta.get('sky') else None   # the sky from js/night.js: across is the compass, up is the height
 def sky(d):
+    if NIGHT is not None:
+        h_, w_ = NIGHT.shape[:2]; u = np.arctan2(d[:, 0], d[:, 2]) / (2 * np.pi) + .5; v = np.arcsin(np.clip(d[:, 1], -1, 1)) / np.pi + .5
+        return NIGHT[np.minimum(h_ - 1, (v * h_).astype(int)), np.minimum(w_ - 1, (u * w_).astype(int))]
     c, s = np.cos(-turn), np.sin(-turn); x = d[:, 0] * c + d[:, 2] * s; z = -d[:, 0] * s + d[:, 2] * c
     u = np.arctan2(z, -x) / (2 * np.pi) % 1; v = np.arccos(np.clip(d[:, 1], -1, 1)) / np.pi; return SKY[np.minimum(255, (v * 256).astype(int)), np.minimum(511, (u * 512).astype(int))]
 

@@ -1,5 +1,5 @@
 // Plays the whole mission in "watch me play" mode without a browser, to check every level can be finished.
-// Run: node tools/sim.mjs [bus|quai|metro|boulangerie|gare]   (after tools/sync.sh, from /tmp/mt)
+// Run: node tools/sim.mjs [bus|quai|metro|boulangerie|gare|toits]   (after tools/sync.sh, from /tmp/mt)
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
 const log = [];

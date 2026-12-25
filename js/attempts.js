@@ -13,6 +13,8 @@ export const ATTEMPTS = [
     map: [[2.3360, 48.8812], [2.3300, 48.8822], [2.3255, 48.8858]], label: 'w' },
   { id: 'gare', name: 'Gare du Nord', levels: ['gare'], home: 'codaGare',
     map: [[2.3452, 48.8783], [2.3510, 48.8782], [2.3556, 48.8806]], label: 'e' },
+  { id: 'toits', name: 'The rooftops', levels: ['toits'], home: 'codaToits',
+    map: [[2.3372, 48.8790], [2.3338, 48.8778], [2.3308, 48.8762]], label: 'w' },
 ];
 export const attempt = (id) => ATTEMPTS.find(a => a.id === id) || ATTEMPTS[0];
 export const after = (id) => ATTEMPTS[(ATTEMPTS.indexOf(attempt(id)) + 1) % ATTEMPTS.length];
