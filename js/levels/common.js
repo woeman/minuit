@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beamView } from '../look.js';
 import { std } from '../materials.js';
-export { facade, streetLamp, tree, kiosk, column, bench, planter, scooter, sky, marking, manhole, bollard, bin, bicycle, rack, ripples } from '../town.js';
+export { facade, streetLamp, tree, kiosk, column, bench, planter, scooter, sky, marking, manhole, bollard, bin, bicycle, rack, ripples, eiffel } from '../town.js';
 export { bus, shell, cabin, display } from '../vehicle.js';
 
 // o.hour: the level's hour from night.js, which wins over the daylight settings

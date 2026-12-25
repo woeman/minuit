@@ -14,6 +14,7 @@ const PLACES = {
   office: { ring: .5, wet: .08, city: .10, muffle: 800, things: [['bird', 8, 5, -6, .16, 7], ['bird', -9, 5, -5, .13, 9], ['typing', 1.4, .8, 2, .10, 8], ['bell', 6, 1, -10, .10, 31], ['crowd', -7, 1, -17, .07, 0], ['leaves', -9, 4, -5, .10, 14]] },
   metro: { ring: 1.7, wet: .36, city: .035, muffle: 170, things: [['crowd', 5, 1.2, 1.5, .07, 0], ['paper', -3, 1, 1, .07, 19], ['thud', -9, 0, -3, .05, 23]] },
   boulangerie: { ring: .5, wet: .12, city: .07, muffle: 700, things: [['bird', 5, 5, 8, .10, 9], ['crowd', 1, 1.2, -2, .06, 0], ['paper', .6, 1, -3.6, .11, 8], ['ding', -1, 1, -4, .05, 21], ['bell', 9, 1, 9, .06, 33]] },
+  quai: { ring: .6, wet: .08, city: .07, muffle: 700, things: [['bird', -5, 5, -2, .15, 7], ['bird', 6, 5, 7, .15, 9], ['crowd', 1, 1.2, -5, .08, 0], ['cup', 1.8, .8, -4.6, .12, 9], ['leaves', 4, 5, 7, .10, 13], ['bell', -30, 14, -40, .10, 29], ['page', -6, 1, 8, .10, 17]] },
   gare: { ring: 2.8, wet: .44, city: .05, muffle: 420, things: [['crowd', -9, 1.2, 2, .15, 0], ['crowd', 10, 1.2, 4, .10, 0], ['cup', -9.6, 1, -2.6, .10, 12], ['bird', 3, 9, -4, .08, 11], ['paper', 14, 1, 1, .07, 15]] },
 };
 
@@ -49,12 +50,12 @@ export class Soundscape {
     this.city = this.hum(L.muffle, null, 0); this.live.push(this.city); const birds = level.hour?.birds ?? 1;   // most of them sleep at night
     this.things = L.things.filter(t => t[0] !== 'bird' || birds).map(t => t[0] === 'bird' ? [...t.slice(0, 5), t[5] / birds] : t).map(t => ({ t, next: 1 + Math.random() * (t[5] || 1), on: null })); this.pass = 4;
     if (level.id === 'home') { this.fridge = this.hum(110, 'sawtooth', 0); this.fridge.s.frequency.value = 50; this.live.push(this.fridge); }
-    if (level.id === 'street' || level.id === 'bus') { const e = this.engine = [this.hum(260, 'sawtooth', 0), this.hum(170, 'square', 0), this.hum(520, null, 0)]; this.live.push(...e); } else this.engine = null;
+    if (level.id === 'street' || level.id === 'bus' || level.id === 'quai') { const e = this.engine = [this.hum(260, 'sawtooth', 0), this.hum(170, 'square', 0), this.hum(520, null, 0)]; this.live.push(...e); } else this.engine = null;
   }
 
   // What is underfoot: wood, carpet or concrete.
   floor(p) {
-    const id = this.level.id; if (id === 'bus') return 'carpet'; if (id === 'metro' || id === 'boulangerie' || id === 'gare') return 'concrete'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
+    const id = this.level.id; if (id === 'bus') return 'carpet'; if (id === 'metro' || id === 'boulangerie' || id === 'gare' || id === 'quai') return 'concrete'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
     if (id === 'lobby') return Math.abs(p.x + .2) < .55 && p.z > .3 && p.z < 8.9 ? 'carpet' : 'concrete';
     if (p.y > .12) return 'carpet'; const r = APARTMENT.rooms.find(r => p.x >= r.x && p.x <= r.x + r.w && p.z >= r.z && p.z <= r.z + r.d);
     if (r && /tomette|marble/.test(r.floor)) return 'concrete'; const rug = APARTMENT.items.some(i => i.type === 'rug' && Math.abs(p.x - i.x) < (i.w || 2) / 2 && Math.abs(p.z - i.z) < (i.d || 1.4) / 2); return rug ? 'carpet' : 'wood';
@@ -70,7 +71,7 @@ export class Soundscape {
     this.pass -= dt; const car = this.pass < 0 ? Math.sin(Math.min(1, -this.pass / 7) * Math.PI) : 0; if (this.pass < -7) this.pass = 5 + Math.random() * 14; this.city.g.gain.setTargetAtTime(L.city * (level.hour?.birds === 0 ? 1.7 : 2.6) * open * (1 + car * 1.3), t, .4); this.city.f.frequency.setTargetAtTime(L.muffle * (1 + car * .5) * Math.sqrt(open), t, .4);
     if (level.id === 'home') { const d = Math.hypot(this.ear.x - .5, this.ear.z - 5.2); this.fridge.g.gain.setTargetAtTime(.028 / (1 + d * d * .7), t, .2); }
     // the bus: engine note and road noise follow its speed
-    if (this.engine) { const ride = level.id === 'bus', B = level.bus || {}, v = ride ? level.speed ?? 9 : B.phase === 'arrive' || B.phase === 'leave' ? B.v : 0, d = ride ? 0 : Math.hypot((B.x ?? 99) - this.ear.x, -5.5 - this.ear.z), k = ride ? .55 : B.phase === 'wait' ? 0 : 1 / (1 + (d / 4.5) ** 2), gear = v < .3 ? 0 : (v % 4.6) / 4.6, f = 27 + gear * 17 + v * .6, shake = 1 + Math.sin(t * 31) * .05; const [a, b, r] = this.engine; a.s.frequency.setTargetAtTime(f * shake, t, .12); b.s.frequency.setTargetAtTime(f * 1.5, t, .12); a.g.gain.setTargetAtTime(.055 * k, t, .15); b.g.gain.setTargetAtTime(.014 * k, t, .15); r.g.gain.setTargetAtTime(k * (.07 + v * .026), t, .2); r.f.frequency.setTargetAtTime(240 + v * 60, t, .2); }
+    if (this.engine) { const ride = level.id === 'bus', B = level.bus || {}, v = ride ? level.speed ?? 9 : B.phase === 'arrive' || B.phase === 'leave' ? B.v : 0, d = ride ? 0 : Math.hypot((B.x ?? 99) - this.ear.x, (B.z ?? -5.5) - this.ear.z), k = ride ? .55 : B.phase === 'wait' ? 0 : 1 / (1 + (d / 4.5) ** 2), gear = v < .3 ? 0 : (v % 4.6) / 4.6, f = 27 + gear * 17 + v * .6, shake = 1 + Math.sin(t * 31) * .05; const [a, b, r] = this.engine; a.s.frequency.setTargetAtTime(f * shake, t, .12); b.s.frequency.setTargetAtTime(f * 1.5, t, .12); a.g.gain.setTargetAtTime(.055 * k, t, .15); b.g.gain.setTargetAtTime(.014 * k, t, .15); r.g.gain.setTargetAtTime(k * (.07 + v * .026), t, .2); r.f.frequency.setTargetAtTime(240 + v * 60, t, .2); }
     // footsteps
     for (const h of new Set([...(level.humans || []), ...(level.people || [])])) { if (!h.root.visible || h.speed < .15) continue; const half = Math.floor(h.phase * 2), was = this.steps.get(h); this.steps.set(h, half); if (was == null || was === half) continue; const q = h.root.position; this.clip(this.floor(q), { at: [q.x, q.y + .05, q.z], gain: .42 * Math.min(1.2, .6 + h.speed * .35), near: 1.5, rate: (h.look.height || 1) < .8 ? 1.2 : .9 + Math.random() * .14 }); }
     // Pépin: soft pads, with a hint of claw on a hard floor

@@ -60,6 +60,12 @@ export const HOURS = {
     hemi: '#b9b6c4', ground: '#8a7058', fog: ['#dba58a', .65, 26, 190], exposure: .80, adapt: .25, panes: [5], win: .6, lamps: true, shop: 1,
     mist: { dens: .0065, base: .0022, fall: 16, amb: ['#8d7a80', .15], beam: 2.6 }, coat: [1.6, 1.1, 1.1], birds: 1.2,
   },
+  quai: {
+    time: [6, 51], dir: [-7.5, 2.7, 5.2], color: '#ffa668', power: 21, warm: '#ffcf9c', fill: .55,
+    sky: { top: '#4f74b4', low: '#eaa89a', glow: '#ff945c', gk: .8, k: .75, cloud: .6, stars: 0, disc: '#ffd0a0', dk: 60, size: .028 },
+    hemi: '#c6c8d8', ground: '#8a7058', fog: ['#e0a894', .75, 24, 380], exposure: .82, adapt: .25, panes: [5], win: .5, lamps: true, shop: 1,
+    mist: { dens: .016, base: .0016, fall: 2.6, amb: ['#a08cb0', .25], beam: 1.3 }, coat: [1.4, 1.1, 1.1], birds: 1.3,
+  },
 };
 
 const DAY = { day: true, panes: null };

@@ -3,25 +3,13 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
-import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples } from './common.js';
+import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples, eiffel } from './common.js';
 import { box, rbox, drawing } from '../props.js';
 import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 
 export const MODELS = [];
-
-// The tower, far away: four lattice legs that lean together, three platforms, and the mast.
-function eiffel() {
-  const g = new THREE.Group(), R = [[0, 62], [57, 34], [115, 19], [190, 10], [276, 5], [300, 3]], W = [[0, 25], [57, 15], [115, 9.5], [190, 10], [276, 5], [300, 3]];
-  const at = (t, h) => { let i = 0; while (i < t.length - 2 && h > t[i + 1][0]) i++; const k = (h - t[i][0]) / (t[i + 1][0] - t[i][0]); return t[i][1] * (t[i + 1][1] / t[i][1]) ** k; };
-  const lattice = drawing('treillis', 256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#fff'; c.lineWidth = 34; c.strokeRect(0, 0, 256, 256); c.lineWidth = 20; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 256); c.moveTo(256, 0); c.lineTo(0, 256); c.stroke(); c.lineWidth = 9; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64 + 64, 128); c.lineTo(i * 64, 256); c.stroke(); } });
-  const iron = plain('#6e5a48', { roughness: .8, alphaMap: lattice, alphaTest: .35, side: THREE.DoubleSide }), solid = plain('#64513f', { roughness: .8 });
-  for (const a of [-1, 1]) for (const b of [-1, 1]) for (let f = 0; f < 4; f++) sheet(1, 40, (u, v) => { const h = v * 300, r = at(R, h), w = Math.min(at(W, h), r), q = u, e = [[q, 0], [1, q], [1 - q, 1], [0, 1 - q]][f]; return [a * (r - e[0] * w), h, b * (r - e[1] * w)]; }, iron, g, 1, 26);
-  for (const [h, w, t] of [[57, 74, 6], [115, 42, 5], [276, 14, 5]]) { box(w, t, w, iron, 0, h - t, 0, g); box(w + 2, 1.6, w + 2, solid, 0, h, 0, g); }
-  for (let i = 0; i < 4; i++) { const arch = new THREE.Mesh(new THREE.TorusGeometry(37, 2.2, 6, 40, Math.PI), solid); arch.position.set(i % 2 ? 0 : (i - 1) * 52, 14, i % 2 ? (i - 2) * 52 : 0); arch.rotation.y = i % 2 ? 0 : Math.PI / 2; g.add(arch); }
-  turned([[2.6, 0], [3.4, 6], [1.2, 12], [.5, 30], [0, 31]], solid, 0, 300, 0, g, 10); return g;
-}
 
 export function build(game) {
   const hour = nightfall('bus'), scene = new THREE.Scene();
