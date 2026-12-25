@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Bucket, kin, tint } from './shapes.js';
 import { keepStillShadows, lightShadowLookups } from './shadows.js';
 import { trim } from './speed.js';
+import { WET, WET_PARS } from './life/wet.js';
 
 const V3 = THREE.Vector3;
 export const beamView = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) }, nf: { value: new THREE.Vector2(.1, 100) } }; // for the sunbeams in levels/common.js
@@ -16,6 +17,9 @@ export const beamView = { depth: { value: null }, res: { value: new THREE.Vector
 const PARS = /* glsl */`
 #ifdef MINUIT
   uniform sampler3D giA, giB; uniform vec3 giMin, giSize; uniform float giMax, giOff;
+  #ifdef MINUIT_WET
+    uniform vec3 wDim;
+  #endif
   uniform vec4 giOcc[ 10 ]; uniform vec3 pbPos, pbMin, pbMax; uniform float pbE;
   vec3 mWorldPos() { return cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz; }
   vec3 mIrradiance( vec3 p, vec3 n, vec3 gn ) {
@@ -32,6 +36,9 @@ const PARS = /* glsl */`
         if ( l < 4. ) { l = max( l, s * s ); o *= 1. - .92 * max( 0., dot( gn, v ) / sqrt( l ) ) * s * s / l; }
       }
       E *= o;
+    #endif
+    #ifdef MINUIT_WET
+      E *= wDim;   // clouds
     #endif
     return E;
   }
@@ -69,7 +76,16 @@ C.envmap_physical_pars_fragment = PARS + C.envmap_physical_pars_fragment.replace
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
   vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color * vec3( .94, 1., 1.13 ) ); /* a camera balances its whites */ color = max( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, 1.22 ), 0. ); return min( pow( color, vec3( 1.12 ) ) * 1.07, 1. ); }`);
 
-const giU = {
+// Rain (see life/weather.js): how wet the ground is, and a picture from above that says what is under cover.
+export const wetness = { wWet: { value: 0 }, wRain: { value: 0 }, wTime: { value: 0 }, wDim: { value: new V3(1, 1, 1) }, wTop: { value: null }, wArea: { value: new THREE.Vector4(0, 0, 1, 1) }, wSpan: { value: new THREE.Vector2(26, 28) } };
+C.lights_fragment_maps = C.lights_fragment_maps.replace('radiance *= mS;', `radiance *= mS;
+    #ifdef MINUIT_WET
+      radiance *= wDim;
+    #endif`);
+C.envmap_physical_pars_fragment += WET_PARS;
+C.lights_physical_fragment = WET + C.lights_physical_fragment;
+
+export const giU = {
   giA: { value: null }, giB: { value: null }, giMin: { value: new V3() }, giSize: { value: new V3(1, 1, 1) },
   giMax: { value: 1 }, giOff: { value: .1 }, giOcc: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) },
 };
@@ -81,8 +97,8 @@ function join(mat, probe, mover) {
   if (mat.userData.joined) return;
   mat.userData.joined = true;
   const before = mat.onBeforeCompile;
-  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = '';
-  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u); };
+  mat.defines = { ...mat.defines, MINUIT: '' }; if (mover) mat.defines.MINUIT_MOVER = ''; if (join.wet) mat.defines.MINUIT_WET = '';
+  mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); Object.assign(s.uniforms, giU, u, wetness); };
   mat.shadowSide = THREE.DoubleSide; // no slits of sun where walls meet
   mat.needsUpdate = true;
 }
@@ -122,14 +138,14 @@ export class Look {
     const [w, h, d] = gi.dim, a = gi.A.image.data, b = gi.B.image.data, m = [p.x, p.y, p.z].map((v, i) => Math.max(0, Math.min(gi.dim[i] - 1.001, (v - gi.min[i]) / gi.cell - .5)));
     const i = m.map(Math.floor), f = m.map((v, k) => v - i[k]), c = [0, 0, 0]; let dy = 0, dl = 0, dx = 0, dz = 0;
     for (let k = 0; k < 8; k++) { const t = [k & 1, k >> 1 & 1, k >> 2], q = t.reduce((s, v, j) => s * (v ? f[j] : 1 - f[j]), 1), o = (i[0] + t[0] + w * (i[1] + t[1] + h * (i[2] + t[2]))) * 4; for (let j = 0; j < 3; j++) c[j] += q * a[o + j] / 255; dx += q * (b[o] / 127.5 - 1); dy += q * (b[o + 1] / 127.5 - 1); dz += q * (b[o + 2] / 127.5 - 1); }
-    dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e);
-    return out.setRGB(c[0] ** 2 * gi.max * s, c[1] ** 2 * gi.max * s, c[2] ** 2 * gi.max * s, THREE.LinearSRGBColorSpace);
+    dl = Math.min(.96, Math.max(.001, Math.hypot(dx, dy, dz))); const k = (1 - dl) / (1 + dl), e = 1 + 2 * dl, s = (k + (1 - k) * (e + 1) * Math.pow(Math.max(0, .5 + .5 * up * dy / dl), e));
+    const D = wetness.wDim.value; return out.setRGB(c[0] ** 2 * gi.max * s * D.x, c[1] ** 2 * gi.max * s * D.y, c[2] ** 2 * gi.max * s * D.z, THREE.LinearSRGBColorSpace);
   }
 
   // Called once when a level has been built and its art has arrived.
   dress(level, gi) {
     const { scene } = level, L = level.light || {};
-    for (const o of this.made) o.dispose(); this.made = [];
+    for (const o of this.made) o.dispose(); this.made = []; join.wet = !!level.weather;
     scene.updateMatrixWorld(true);
     const probes = (L.probes || [{ pos: [0, 1.5, 0] }]).map(p => ({ pos: new V3(...p.pos), min: new V3(...(p.min || [0, 0, 0])), max: new V3(...(p.max || [0, 0, 0])), e: 1, map: null }));
     const nearest = c => probes.reduce((a, p) => {

@@ -21,6 +21,7 @@ import { wardrobe } from './wardrobe.js';
 import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
+import { MAYBE } from './life/lines.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
@@ -88,6 +89,7 @@ export class Game {
     if (this.mode === 'mirror') this.ui.mirror(false);
     this.fromTitle = false; this.ui.cut(false);
     this.cat.root.removeFromParent();
+    this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null);
     const L = LEVELS[id].build(this);
@@ -172,7 +174,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow();
+    this.meow(); this.level.life?.heard();
     const line = { who: 'pepin', en: this.level.mischief?.muffled() || this.deal(), moan: true };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
     if (this.lineT <= 0 || this.speaker === 'pepin') {
@@ -308,7 +310,7 @@ export class Game {
       else h.meter = Math.max(0, h.meter - dt * .4);
       if (h.meter > .42) {
         h.lookAt = P.pos.clone();
-        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (h.look.name === 'Mme Lefèvre') this.say('huh'); }
+        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (MAYBE[h.id]) this.say(MAYBE[h.id], { quiet: true }); }
       } else if (h.meter < .1 && h.lookAt && !h.keepLook) h.lookAt = null;
       if (h.meter > worst) { worst = h.meter; who = h; }
     }
@@ -400,7 +402,7 @@ export class Game {
     this.mode = 'end'; this.input.enabled = true; this.ui.cut(false);
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
     this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
-      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0) });
+      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0 });
     this.failed();
   }
 

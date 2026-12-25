@@ -11,6 +11,7 @@ import { surface, plain, metric, model } from '../assets.js';
 import { M } from '../materials.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long', 'light.pendant-industrial', 'plant.floor-tall', 'plant.floor-02', 'plant.table', 'decor.vase-ceramic', 'chair.dining'];
 const SUN = [-14, 13, -8];
@@ -125,8 +126,16 @@ export function build(game) {
     ]);
   }
 
+  // The shower that wet the last street has just gone over; pigeons at the baker's door, a neighbour on his way. See js/life/
+  const awn = [[-16.9, -7.1], [9.1, 18.9]].map(([a, b]) => [a, 2.79, -1.23, b]);
+  const life = new Life(game, level, {
+    weather: { light: sunlight, area: [-20, -18, 20, 6.4], after: true, drips: awn, roofs: [...awn.map(([a, , , b]) => [a, -1.25, b, .4]), [-4, 0, 5, 6]] },
+    flock: { n: 13, homes: [[-6.6, -2.6, 1.0], [-5.2, -3.6, .8], [-1.4, -2.9, 1.0], [7.6, -2.6, 1.1]], perches: [-9.6, -8.4, -6.4, -5.9, -4.6, -2.9, -1.2, 1.1, 2.4, 3.0, 5.2, 7.1, 8.3, 10.6].map(x => [x, 8.545, -.38, Math.PI]) },
+    crowd: (c) => { c.add({ who: 'postman', route: [[16, -2.3], [4, -2.0], [-5, -1.7], [-16, -1.6]], from: 1.5, walk: 1.25, says: 'postCat', does: 'nod' }); },
+  });
+
   let t = 0;
-  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); };
+  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); life.update(dt); };
   level.intro = [
     { t: 0, fn: () => { game.camShot([-7.5, .5, -2.6], [-8.4, .22, -3.6]); game.player.posed = true; game.cat.setPose('scorn', 20); } },
     { t: .6, fn: () => game.say('office1') },

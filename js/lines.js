@@ -8,9 +8,11 @@
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
 import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
 import { MISCHIEF_LINES } from './mischief-lines.js';
+import { STREET_LINES, STREET_WHO } from './life/lines.js';
 
 export const WHO = {
   ...MORE.WHO,
+  ...STREET_WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
 };
@@ -226,6 +228,7 @@ for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
 export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT };   // how many there are in each level
 
 Object.assign(LINES, MISCHIEF_LINES);
+Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.
