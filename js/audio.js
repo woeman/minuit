@@ -88,6 +88,8 @@ export class Audio {
   tap() { for (let i = 0; i < 3; i++) this.noise(.03, 1800, 3, 'bandpass', .35, .001, i * .22); }
   gasp() { this.noise(.4, 1600, 1, 'bandpass', .08, .08); }
   caught() { this.tone(392, .5, 'triangle', .2); this.tone(311, .7, 'triangle', .2, .01, .35); this.tone(233, 1.2, 'triangle', .2, .01, .7); }
+  chime() { [784, 1175].forEach((f, i) => this.tone(f, .5, 'triangle', .1, .01, i * .11)); }
+  medal() { [523, 784, 988].forEach((f, i) => this.tone(f, .55, 'triangle', .1, .01, i * .12)); }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .6, 'triangle', .14, .01, i * .14)); }
 
   // A slow, quiet waltz in 3/4 (original): soft electric-piano chords and a wandering tune.

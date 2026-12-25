@@ -127,7 +127,7 @@ export function setupMirror(G) {
   }, true);
 
   return {
-    frame, mirrorPose, shoot, close,
+    frame, mirrorPose, shoot, close, setTab,
     mirrorView: (v) => { $('#bView').textContent = v === 'face' ? 'Reflection' : 'Face on'; },
     // on: the mirror has just been entered (or left)
     mirror(on) {
@@ -136,8 +136,8 @@ export function setupMirror(G) {
       soon();
     },
     // photos from the game itself; watching it play itself doesn't count
-    found(info) { if (!G.watch) album.add({ kind: 'found', photo: info.photo, who: info.who, own: !!info.own, fr: info.line.fr, en: info.line.en, mutter: info.mutter, attempt: G.attempt - 1, desc: describe(G.cat.look) }); },
-    home(info) { if (!G.watch) album.add({ kind: 'home', photo: info.photo, attempt: info.attempt, desc: describe(G.cat.look) }); },
+    found(info) { if (!G.watch) album.add({ kind: 'found', photo: info.photo, who: info.who, own: !!info.own, fr: info.line.fr, en: info.line.en, mutter: info.mutter, attempt: G.attempt - 1, plan: G.plan.id, desc: describe(G.cat.look) }); },
+    home(info) { if (!G.watch) album.add({ kind: 'home', photo: info.photo, attempt: info.attempt, plan: info.plan, desc: describe(G.cat.look) }); },
   };
 }
 

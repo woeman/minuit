@@ -10,6 +10,7 @@ import * as MORE from './lines-attempts.js';   // the words for the Métro, the 
 import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpool
 import { MISCHIEF_LINES } from './mischief-lines.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
+import { FIND_LINES } from './lines-keepsakes.js';
 
 export const WHO = {
   ...MORE.WHO, ...COACH.WHO,
@@ -230,6 +231,7 @@ export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE
 
 Object.assign(LINES, MISCHIEF_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
+Object.assign(LINES, FIND_LINES);     // lost bits of Yorkshire
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.

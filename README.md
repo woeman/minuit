@@ -16,9 +16,9 @@ Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **
 
 To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
 
-The buttons above **Play** choose the escape plan: the 38 bus, the Métro, the bread van or the Gare du Nord. Each time he is carried home the next plan is picked for you.
+The buttons above **Play** choose the escape plan: the 38 bus, the Liverpool coach, the Métro, the bread van or the Gare du Nord. The paw marks show what each still has to offer. Each time he is carried home the next plan is picked for you.
 
-Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album).
+Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album) and **The record** (a map of every failed escape, medals, the lost bits of Yorkshire he has found, and a ledger of names, damage and French things judged).
 
 ## Folder layout
 
@@ -32,6 +32,9 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/outfits.js` | His wardrobe: hats, scarves and their cloth. New colours go in the list at the top. |
+| `js/record.js`, `js/record-ui.js`, `css/record.css` | The record of his escapes, kept on the player's device: what goes in it, and how it is shown. Nothing goes in while the game plays itself. |
+| `js/record-map.js`, `js/medals.js`, `js/record-words.js` | The map of Paris, the medals and how each is won, and the record's words. |
+| `js/keepsakes.js`, `js/lines-keepsakes.js`, `art/record/` | The lost bits of Yorkshire: their shapes, where each is hidden, what he says, and their photographs. |
 | `js/mirror.js`, `js/album.js`, `css/mirror.css` | The mirror's panel, the photo album (kept on the player's device) and the posters photos open as. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
@@ -60,7 +63,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `record-check.mjs` finds every lost thing and checks the record and all its medals, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 
@@ -101,7 +104,9 @@ Théo turns up in every one of them.
 - **The bread van** (`js/levels/boulangerie.js`): through the shop at the customers' heels, make a noise in the bakery, and hide in the basket bound for Calais. It is Théo's order for the office.
 - **Gare du Nord** (`js/levels/gare.js`): ride the luggage trolley past the gate, then climb into the suitcase with YORKSHIRE on it. It is Théo's suitcase.
 
-To add a plan, make a level with a `finale` that ends in `game.next('home', false, { scene: 'homecoming' })`, and list it in `js/attempts.js`.
+To add a plan, make a level with a `finale` that ends in `game.next('home', false, { scene: 'homecoming' })`, and list it in `js/attempts.js`. Give it a `map` there, the longitudes and latitudes of its road out, and it is drawn on the map in the record; without one it gets a road of its own. The medals count it by themselves.
+
+**Something to find.** Every place but the bus hides one lost bit of Yorkshire that glints now and then. To hide one in a new level, add a line to `KEEPSAKES` and a shape to `SHAPES` in `js/keepsakes.js`, its words to `js/lines-keepsakes.js`, and take its photograph with `tools/keepsake-shots.mjs`. `tools/record-check.mjs` says whether he can reach it.
 
 Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge on the way to the bus, and four in each of the other places.
 
