@@ -141,7 +141,7 @@ export function build(game) {
   const state = { phase: 'wait', t: 0, x: -90, v: 0, doors: 0, n: 0 }, other = { t: 14, phase: 'wait', x: 90, v: 0, doors: 0 };
   const level = {
     id: 'metro', scene, world, blockers, camOpts: { floor: 0 },
-    spawn: { x: CX, y: 0, z: 6.0, rot: 180 },
+    spawn: { x: CX, y: 0, z: 5.0, rot: 180 },
     objective: UI.objMetro, humans: [agent, commuter, student], people: [agent, commuter, student, busker, owner], owner, flags: {}, train: state,
     light: { exposure: .95, sun: [.14, 1, .22], noSun: true, sky: 0, lamps, box: [[-16.4, -1.3, -13.7], [16.4, 5, 8]], cell: .24, probes: [{ pos: [CX, 1.4, 3.4], min: [L0, 0, .3], max: [L1, CH, CEND] }, { pos: [-9, 1.8, -3] }, { pos: [0, 1.8, -3.4] }, { pos: [9, 1.8, -3] }] },
   };
@@ -219,10 +219,10 @@ export function build(game) {
   };
 
   level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('scorn', 5); game.camShot([CX - .75, .42, 4.55], [CX + .05, .26, 6.1], { slide: [.1, .02, 0] }); } },
+    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('scorn', 5); game.camShot([CX - .75, .42, 3.55], [CX + .05, .26, 5.1], { slide: [.1, .02, 0] }); } },
     { t: .6, fn: () => game.say('metro1') },
     { t: 3.0, hush: true, fn: () => { game.camShot([-14.6, 2.0, -2.9], [-3, 1.5, -4.2], { slide: [.5, 0, 0] }); game.say('metro2'); } },
-    { t: 5.6, hush: true, fn: () => { game.camShot([CX - .5, .62, 7.0], [CX + .1, .35, 3], { slide: [0, 0, -.1] }); game.say('metro3'); game.cat.setPose('meerkat', 5); } },
+    { t: 5.6, hush: true, fn: () => { game.camShot([CX - .5, .62, 6.0], [CX + .1, .35, 2], { slide: [0, 0, -.1] }); game.say('metro3'); game.cat.setPose('meerkat', 5); } },
     { t: 7.4, hush: true, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [CX, 1.2], line: 'backMetro', cam: [CX - .85, 1.35, 6.55] };
