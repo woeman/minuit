@@ -29,7 +29,7 @@ const finite = (G) => G.level.life.flock.birds.every(b => [b.p.x, b.p.y, b.p.z, 
 }
 { // walkers wait for the staring to be over
   const G = make(), M = G.level.life.marcel, C = G.level.life.crowd, m = C.list.find(x => x.who === 'mother'); G.level.humans.forEach(h => { h.blind = true; }); C.list = [m]; m.from = 0; m.friend = null; const r = m.h.root.position; G.player.place(-24, 0, -.8, 90);
-  run(G, 40, () => { if (r.x > -1.2 && !M.busy && !M.done) { if (M.state !== 'face') G.player.place(1.95, 0, -1.3, 60); else if (!M.spot.used) M.spot.fn(); } if (M.busy) m.near = Math.min(m.near ?? 9, Math.hypot(r.x - (M.p.x + 1.95) / 2, r.z - (M.p.z - 1.3) / 2)); });
+  run(G, 75, () => { if (r.x > -1.2 && !M.busy && !M.done) { if (M.state !== 'face') G.player.place(1.95, 0, -1.3, 60); else if (!M.spot.used) M.spot.fn(); } if (M.busy) m.near = Math.min(m.near ?? 9, Math.hypot(r.x - (M.p.x + 1.95) / 2, r.z - (M.p.z - 1.3) / 2)); });
   check(m.near > .8 && !m.h.root.visible, `nobody walks between them (closest ${m.near?.toFixed(2)} m), and she catches her bus after`);
 }
 { // Marcel: ignored
@@ -49,6 +49,11 @@ for (const [who, line] of [['child', 'kidCat'], ['resident', 'blackCat'], ['post
     const G = make(), C = G.level.life.crowd, m = C.list.find(x => x.who === who); G.level.humans.forEach(h => { h.blind = true; }); C.list = [m]; m.friend = null; m.says = null; m.from = 0; run(G, 3); const r = m.h.root.position, on = [r.x + Math.sin(m.h.yaw) * 3, r.z + Math.cos(m.h.yaw) * 3]; G.player.place(on[0], 0, on[1], 0);
     let close = 9, gone = false; run(G, 60, () => { gone ||= !m.h.root.visible; if (!gone) close = Math.min(close, Math.hypot(r.x - on[0], r.z - on[1])); }); check(close > .33 && gone, `${who} steps round him (closest ${close.toFixed(2)} m)`);
   }
+}
+{ // everybody at the stop gets on the bus: round the lit poster, up the step, and not out of thin air
+  const G = make(), L = G.level, C = L.life.crowd, P = L.people; G.player.place(-24, 0, -.8, 90); L.humans.forEach(h => { h.blind = true; }); const was = new Map(); let hit = 0, odd = 0, up = 0; const riders = C.list.filter(m => m.ride).map(m => m.h);
+  run(G, 100, () => { for (const h of P) { const q = h.root.position; if (h.root.visible) { if (q.x > 10.6 && q.x < 11.2 && q.z < -2.75 && q.z > -3.75 && Math.abs(q.x - 10.9) < .15) hit++; up = Math.max(up, q.y); } else if (was.get(h) && riders.includes(h) && q.z > -4.4) odd++; was.set(h, h.root.visible); } });
+  check(!hit, 'nobody walks through the lit poster'); check(!odd && riders.every(h => !h.root.visible), 'Camille and Lucas get on the bus'); check(up > .15, 'and people step up to board');
 }
 { // the shower comes, wets the street, goes, and leaves it wet for the office
   const G = make('shower'), W = G.level.weather; G.player.place(-24, 0, -.8, 90); G.level.humans.forEach(h => { h.blind = true; }); const sun = W.light.sun.intensity; let r = 0, dark = 99; run(G, 52, () => { r = Math.max(r, W.rain); dark = Math.min(dark, W.light.sun.intensity); });

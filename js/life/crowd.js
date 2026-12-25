@@ -21,16 +21,16 @@ export function umbrella(color = '#23262e') {
 export class Crowd {
   constructor(game, level, weather) { this.game = game; this.level = level; this.weather = weather; this.list = []; this.cool = 2; }
 
-  // o: who, route [[x, z], ...], from (seconds of play before setting off), umbrella (a colour), says, does ('reach' | 'round' | 'nod'), with (someone they walk beside), last (what happens at the end)
+  // o: who, route [[x, z], ...], from (seconds of play before setting off), umbrella (a colour), says, does ('reach' | 'round' | 'nod'), ride ([[x, z], ...], how they board) and bus (says whether it is there to board)
   add(o) {
     const h = new Human(PEOPLE[o.who]); h.range = 3.4; h.fov = 2.5; h.walk = o.walk || 1.1; h.root.position.set(o.route[0][0], 0, o.route[0][1]); h.root.visible = false; this.level.scene.add(h.root);
     const m = { ...o, h, t: 0, state: 'wait', noticed: false, up: 0 }; if (o.umbrella) { m.brolly = umbrella(o.umbrella); m.brolly.userData.mover = m.brolly.userData.dynamic = true; h.body.add(m.brolly); m.brolly.visible = false; }
     this.list.push(m); return m;
   }
   get people() { return this.list.map(m => m.h); }
-  _go(m, i = 0) { const last = m.route.length - 1; m.h.setPath(m.route.slice(i).map(([x, z], k) => ({ x, z, fn: i + k === last ? () => { m.h.root.visible = false; m.state = 'gone'; m.last?.(); } : () => { m.at = i + k + 1; } }))); m.at = Math.max(m.at || 0, i); }
+  _go(m, i = 0) { const last = m.route.length - 1; m.h.setPath(m.route.slice(i).map(([x, z], k) => ({ x, z, fn: i + k === last ? () => { m.state = 'end'; m.h.setPath([]); } : () => { m.at = i + k + 1; } }))); m.at = Math.max(m.at || 0, i); }
   send(m) { m.state = 'walk'; m.at = 0; m.h.root.visible = true; m.h.root.position.set(m.route[0][0], 0, m.route[0][1]); const [a, b] = m.route; m.h.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); m.h.first = true; this._go(m); }
-  reset() { for (const m of this.list) { if (m.state === 'stop') { m.h.reach = m.h.crouch = 0; m.h.lookAt = null; } if (m.state !== 'gone') { m.state = 'wait'; m.h.root.visible = false; m.h.setPath([]); } } this.t = 0; }
+  reset() { for (const m of this.list) { if (m.state === 'stop') { m.h.reach = m.h.crouch = 0; m.h.lookAt = null; } if (m.state !== 'gone') { m.state = 'wait'; m.h.faceTo = null; m.h.root.visible = false; m.h.setPath([]); } } this.t = 0; }
 
   // Everybody near enough looks round at a place for a moment.
   turnHeads(at, r, secs = 1.8, all = true) {
@@ -48,7 +48,8 @@ export class Crowd {
     for (const h of new Set([...(this.level.humans || []), ...this.people])) if (h.glance > 0 && (h.glance -= dt) <= 0) { h.keepLook = false; if (!h.busy) h.lookAt = null; }
     for (const m of this.list) {
       const h = m.h, q = h.root.position; m.t += dt;
-      if (m.state === 'wait' && play && this.t > m.from && !(m.unless?.())) this.send(m);
+      if (m.state === 'wait' && play && this.t > m.from && this._far(m.route[0])) this.send(m);
+      if (m.state === 'end') this._end(m);
       if (!h.root.visible) continue;
       h.walk = (m.walk || 1.1) * (1 + rain * .22);
       // nobody walks through the middle of a staring match
@@ -67,6 +68,15 @@ export class Crowd {
       if (m.brolly) this._brolly(m, dt, rain);
       h.update(dt);
     }
+  }
+
+  // Nobody comes or goes under his nose: they wait until he is some way off, or until their bus is in.
+  _far([x, z]) { return Math.hypot(this.game.player.pos.x - x, this.game.player.pos.z - z) > 6; }
+  _end(m) {
+    const gone = () => { m.h.root.visible = false; m.state = 'gone'; };
+    if (!m.ride) { const q = m.h.root.position; if (this._far([q.x, q.z])) gone(); }
+    else if (m.bus()) { m.state = 'ride'; m.h.faceTo = null; m.h.setPath(m.ride.map(([x, z], i) => ({ x, z, fn: i === m.ride.length - 1 ? gone : null }))); }
+    else m.h.faceTo = Math.PI;
   }
 
   // Give a cat on the pavement half a metre: drift to the nearer clear side while he is still ahead.

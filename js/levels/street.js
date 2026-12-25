@@ -152,7 +152,7 @@ export function build(game) {
     if (state.phase === 'open') {
       state.doors = Math.min(1, state.doors + dt * 1.5);
       if (state.t > .8 && !commuter.path.length && commuter.root.visible) {
-        commuter.setPath([{ x: 12.6, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
+        commuter.setPath([{ x: 10.2, z: -4.02 }, { x: 11.6, z: -4.02 }, { x: 12.6, z: -3.8 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
         student.setPath([{ x: 12.6, z: -3.3 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
       }
       if (state.t > 1.4 && owner.root.visible && !owner.path.length) owner.setPath([{ x: 13.0, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
@@ -177,6 +177,8 @@ export function build(game) {
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
     life.update(dt);
+    // up the step at the front door
+    for (const h of level.people) if (h !== driver && Math.abs(h.root.position.x - 13.1) < 1) { const z = h.root.position.z; h.root.position.y = h.root.visible && z < -4 ? Math.min(.23, (-4 - z) * .5) : 0; }
   };
 
   level.intro = [
@@ -205,8 +207,8 @@ export function build(game) {
     marcel: { seat: [2.5, -.08, 215], off: [[1.0, -.04], [-3.4, -.04], [-7.0, -.04]] },
     crowd: (c) => {
       // Camille and Lucas are off to catch the bus as well
-      const bus = () => state.phase === 'open' || state.phase === 'close', mum = c.add({ who: 'mother', route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
-      const kid = c.add({ who: 'child', route: [[-16.4, -1.05], [-3.0, -.8], [4.8, -.82], [7.4, -1.6], [10.2, -1.75]], from: 1, walk: 1.0, says: 'kidCat', reply: 'mumCat', does: 'reach', onPat: () => game.say('patted') }); kid.friend = mum;
+      const bus = () => state.phase === 'open' && state.t > 1.8 && state.t < 5, ride = [[11.9, -1.7], [12.6, -3.5], [13.1, -4.6]], mum = c.add({ who: 'mother', bus, ride, route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
+      const kid = c.add({ who: 'child', bus, ride, route: [[-16.4, -1.05], [-3.0, -.8], [4.8, -.82], [7.4, -1.6], [10.2, -1.75]], from: 1, walk: 1.0, says: 'kidCat', reply: 'mumCat', does: 'reach', onPat: () => game.say('patted') }); kid.friend = mum;
       c.add({ who: 'resident', route: [[24, -.75], [14.2, -1.15], [11, -.62], [7.6, -.5], [5.2, -1.2], [2.0, -1.28], [1.3, -2.05], [-3, -2.1], [-20, -1.7]], from: 7, walk: 1.15, umbrella: '#20242c', says: 'blackCat', does: 'round' });
       if (!game.low) c.add({ who: 'postman', route: [[26, -1.2], [15.4, -1.4], [9, -1.2], [4.9, -1.2], [2.0, -1.28], [1.3, -2.05], [-4, -2.0], [-18, -1.2]], from: 34, walk: 1.3, says: 'postCat', does: 'nod' });
     },
