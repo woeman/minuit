@@ -624,9 +624,9 @@ export class PepinModel {
 
     const shut = 1 - clamp(J.open, 0, 1);
     for (const e of this.eyes) { e.up.rotation.x = lerp(-1.05 + J.grump * 1.1, .62, shut); e.lid.rotation.z = e.s * (DATA.eye.tilt + J.grump * .30 * (1 - shut)); e.low.rotation.x = Math.PI + lerp(.95, .60, shut); }
-    const want = this.cat.look.pupil && J.pose !== 'hunt' && !J.motion.jump ? this.cat.look.pupil : J.pose === 'hunt' ? 1 : J.pose === 'arch' ? 1 : J.motion.crouch ? .95 : J.motion.air || J.motion.jump ? 1 : .9;
+    const want = this.cat.look.pupil && J.pose !== 'hunt' && !J.motion.jump ? this.cat.look.pupil : J.pose === 'hunt' ? 1 : J.pose === 'arch' ? 1 : J.motion.crouch ? .95 : J.motion.air || J.motion.jump ? 1 : J.pose === 'hiss' ? .5 : .9 - .4 * this.cat.anger;   // narrow, when he means it
     this.uniforms.uPupil.value += (want - this.uniforms.uPupil.value) * clamp(dt * 3, 0, 1);
-    this.uniforms.uLength.value += ((J.pose === 'arch' ? 1.4 : 1) - this.uniforms.uLength.value) * clamp(dt * 5, 0, 1);  // he puffs up
+    this.uniforms.uLength.value += ((J.pose === 'arch' || J.pose === 'hiss' ? 1.4 : 1 + .16 * this.cat.anger) - this.uniforms.uLength.value) * clamp(dt * 5, 0, 1);  // he puffs up
 
     // the collar sits low on the neck, half lost in the ruff
     const [a, b, c] = J.neck, d = this._d || (this._d = new THREE.Vector3());
