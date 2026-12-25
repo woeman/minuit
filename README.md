@@ -31,6 +31,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
+| `js/wardrobe.js` | What Théo wears: ten looks, a new one in every scene, always with a beret, a thin moustache and a baguette. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |

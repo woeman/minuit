@@ -166,7 +166,7 @@ export function build(game) {
   level.homecoming = [
     { t: 0, fn: () => {
       const s = it.sofa, P = game.player;
-      owner.carry = null; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
+      owner.carry = null; owner.look = { ...owner.look, hands: null }; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
       owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
     } },

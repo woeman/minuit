@@ -12,6 +12,8 @@ import * as street from './levels/street.js';
 import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
 import { Look } from './look.js';
+import { wardrobe } from './wardrobe.js';
+import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 
@@ -56,11 +58,12 @@ export class Game {
   // ---------- levels ----------
   // Fetches a level's furniture and light, builds it, then runs then(). Without a renderer it all happens at once.
   async open(id, opts = {}, then) {
+    wardrobe.dress(id, opts.returned || opts.scene || opts.backdrop);   // Théo is somewhere in every level, in something new
     if (!this.look) { this.load(id, opts); then?.(); return; }
     const my = this.opening = (this.opening || 0) + 1;   // if another level is asked for meanwhile, that one wins
     this.loading = true;
     wantModels(LEVELS[id].MODELS || []);
-    const [gi] = await Promise.all([this.look.light(id), settle()]);
+    const [gi] = await Promise.all([this.look.light(id), settle(), loadPerson('owner').catch(() => { })]);
     if (my !== this.opening) return;
     this.load(id, opts);
     await settle(); if (!opts.backdrop) await everyoneHere(this.level);
@@ -74,7 +77,7 @@ export class Game {
     this.loading = false;
     then?.();
     const after = LEVELS[ORDER[ORDER.indexOf(id) + 1]];           // fetch the next part while this one is played
-    if (after) { wantModels(after.MODELS || []); this.look.light(ORDER[ORDER.indexOf(id) + 1]); }
+    if (after) { const n = ORDER[ORDER.indexOf(id) + 1]; wantModels(after.MODELS || []); this.look.light(n); loadPerson('owner', wardrobe.plan(n)).catch(() => { }); }
   }
   load(id, opts = {}) {
     if (this.mode === 'mirror') this.ui.mirror(false);

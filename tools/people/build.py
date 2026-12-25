@@ -1,4 +1,4 @@
-# Builds the ten people of Minuit, one .glb each.  See README.md in this folder.
+# Builds the people of Minuit, one .glb each. Théo is made by theo.py.  See README.md in this folder.
 from human import *
 from PIL import ImageOps, ImageFilter
 def rgb(h): return np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
@@ -124,8 +124,6 @@ one_top=lambda x,y,z,t,b,n:(y>1.45)|((np.abs(x)>2.6)&(y>0))
 one_low=lambda x,y,z,t,b,n:~((y>1.45)|((np.abs(x)>2.6)&(y>0)))
 suit=lambda x,y,z,t,b,n:(n>1000)&(b>0)
 PEOPLE=dict(
- owner=dict(gender=1,years=33,muscle=.52,weight=.48,height=.58,skin='young_caucasian_male',eyes='brown',eyetint=(.75,1.05,1),hair=['short01','#4a3322'],browcolor='#3a281c',brow='eyebrow006',beard=('beard',7000,.10,'#3b281b'),outfit='male_casualsuit05',dye=[(jacket,'#46566a',255),(shirt,'#cfc6b6',255),(pants,'#38445c',230)],shoes=['shoes01','#6d452a'],scarf='#962a2c',bag='#6a4629',
-   face={'nose/nose-hump-incr':.35,'nose/nose-scale-horiz-decr':.3,'chin/chin-width-decr':.2,'eyes/eye-eyefold-angle-down':.3,'head/head-oval':.4,'mouth/mouth-upperlip-volume-incr':.2}),
  concierge=dict(gender=0,years=66,muscle=.4,weight=.66,height=.5,skin='old_caucasian_female',eyes='blue',hair=['rehmanpolanski_hair_bun_brown','#b5b0aa'],browcolor='#8f867c',brow='eyebrow003',outfit='female_elegantsuit01',dye=[(lambda x,y,z,t,b,n:t>4,'#6f5866',255),(lambda x,y,z,t,b,n:t<4,'#3d3440',255)],shoes=['shoes04','#241f20'],tights='#2a2426',apron='#d9cdb8',glasses='#2a2220',
    face={'nose/nose-point-down':.4,'nose/nose-volume-incr':.4,'cheek/cheek-volume-incr':.3,'mouth/mouth-upperlip-volume-decr':.4,'head/head-round':.4,'neck/neck-double-incr':.4}),
  resident=dict(gender=1,years=64,muscle=.45,weight=.62,height=.6,skin='old_caucasian_male',skintint=(.9,.82,.74),eyes='brownlight',hair=['short04','#8a857e'],browcolor='#5f5952',brow='eyebrow010',beard=('beard',7000,.06,'#8f8982'),stubble=.4,outfit='toigo_male_double-breasted_suit',dye=[(suit,'#7d6a4c',255),(pants,'#54483a',255),(lambda x,y,z,t,b,n:(n<100)&(n>90)&(np.abs(x)<1.5),'#7a2f2f',255),(lambda x,y,z,t,b,n:n==436,'#6d2b31',255)],shoes=['shoes04','#3a2a20'],hat=['fedora01','#4a4238'],
