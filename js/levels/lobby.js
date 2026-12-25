@@ -11,6 +11,8 @@ import { M } from '../materials.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 import { Mischief } from '../mischief.js';
+import { addMime, unseen } from '../mime.js';
+import { Lesson, firstSight, taught } from '../lesson.js';
 import * as Props from '../mischief-props.js';
 
 export const MODELS = ['chair.dining', 'plant.table', 'decor.vase-brass'];
@@ -191,6 +193,11 @@ export function build(game) {
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.4, lamps, box: [[-3.2, 0, -5], [3.2, C, 14]], cell: .15, probes: [{ pos: [0, 1.7, 3.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [-.2, 1.7, 8.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [2.4, 1.8, 5.2], min: [LX, 0, lz0], max: [X1, LC, lz1] }, { pos: [0, 2.5, -3] }] },
   };
 
+  // Nobody asked him to rehearse in here. He does his wall by the lantern with his back to the stairs, then his rope at the door end, facing up the hall.
+  const mime = level.mime = addMime(game, level, 'mime', { range: 6.2, roam: [-2.7, .4, 2.7, 10.4], beats: [
+    { x: .05, z: 7.0, face: 180, act: 'wall', secs: 9, look: 200 }, { x: 1.15, z: 1.75, face: 60, act: 'rope', secs: 9, look: -10 },
+  ] });
+
   // Door: 0 shut, 1 open.
   const door = { v: 0, target: 0, holdUntil: 0 };
   const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; door.warned = false; game.sound('bigdoor'); };
@@ -200,7 +207,7 @@ export function build(game) {
   let cyc = 0, letters = 0;
   const conciergeTick = (dt) => {
     cyc += dt;
-    const period = 13, reading = cyc % period < 5.5;
+    const period = 13, reading = cyc % period < 5.5 && !(concierge.alarm > 0);
     concierge.blind = reading;
     level.readingLeft = reading ? 5.5 - cyc % period : 0; level.watchingLeft = reading ? 0 : period - cyc % period;
     concierge.scanAmp = reading ? 0 : .75;
@@ -255,16 +262,19 @@ export function build(game) {
     if (P.z < -.4) { game.next('street'); }
   };
 
+  const first = !game.watch && !taught();
+  if (first) new Lesson(game, level, { hides: [[-2.45, 7.8], [-2.6, 6.2]], mime });
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
     { t: .6, fn: () => game.say('hall1') },
     { t: 3.6, hush: true, fn: () => { game.say('hall2'); } },
-    { t: 5.8, hush: true, fn: () => game.endIntro() },
+    ...(first ? firstSight(game, mime, 5.8) : []),
+    { t: first ? 8.4 : 5.8, hush: true, fn: () => game.endIntro() },
   ];
 
-  // Watch-me-play: first a careless walk down the middle (and a lost-and-found photo), then the patient way,
-  // from hiding place to hiding place while Madame Lefèvre reads her post.
-  const reading = (s = 2.6) => g => g.level.readingLeft > s;
+  // Watch-me-play: first a careless walk down the middle (and a mime, and a lost-and-found photo), then the patient way,
+  // from hiding place to hiding place while Madame Lefèvre reads her post and the mime is busy.
+  const reading = (s = 2.6) => g => g.level.readingLeft > s && unseen(g, s);
   level.autopilot = [
     { wait: .5 }, { until: g => g.level.watchingLeft > 6.5 }, { go: [0, 6.5] }, { go: [.2, 4.6] }, { wait: 8 },
   ];

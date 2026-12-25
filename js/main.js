@@ -10,10 +10,12 @@ import { describe } from './album.js';
 import { setupRecord, clock, paws } from './record-ui.js';
 import { record } from './record.js';
 import { JUDGE } from './lines.js';
+import { Gauge } from './gauge.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const touch = matchMedia('(pointer: coarse)').matches;
+const gauge = new Gauge($('#eye'));
 const low = touch || Math.min(innerWidth, innerHeight) < 480;
 document.body.classList.toggle('touch', touch);
 
@@ -61,12 +63,13 @@ const ui = {
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
   stance(name) { $('[data-btn="stance"]').textContent = name; },
-  meter(v, hidden) {
-    const e = $('#eye');
-    e.style.opacity = v > .03 || hidden ? 1 : 0;
-    e.querySelector('.fill').style.clipPath = `inset(${(1 - v) * 100}% 0 0 0)`;
-    e.classList.toggle('alert', v > .42);
-    e.classList.toggle('hid', !!hidden);
+  meter(v, hidden, info) {
+    gauge.set(v, hidden, info);
+  },
+  // One line of the run-through at the start (lesson.js), or null when it is over. text: for keys, and for a touch screen if that differs.
+  lesson(l) {
+    const e = $('#lesson'); e.classList.toggle('on', !!l); if (!l) return;
+    e.querySelector('p').innerHTML = touch && l.text[1] || l.text[0]; e.querySelector('span').textContent = `${l.n} of ${l.of}`;
   },
   door(v) {
     const d = $('#doorRing'); d.style.opacity = v > .01 ? 1 : 0;
@@ -165,6 +168,7 @@ $('#hud').addEventListener('click', e => e.target.closest('button')?.blur());   
 $('#bPause').onclick = () => pause(true);
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
+$('#bLesson').onclick = () => G.lessonDone?.();
 $('#bTake').onclick = () => { G.watch = false; G.autopilot = null; input.enabled = G.mode === 'play'; ui.watch(false); $('#touch').classList.toggle('hidden', !touch); };
 $('#bSubs').onclick = () => { prefs.en = !prefs.en; savePrefs(); document.body.classList.toggle('noen', !prefs.en); $('#bSubs').classList.toggle('off', !prefs.en); };
 $('#bMusic').onclick = () => { audio.start(); prefs.music = audio.toggleMusic(); savePrefs(); $('#bMusic').classList.toggle('off', !prefs.music); };

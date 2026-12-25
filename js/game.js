@@ -26,7 +26,7 @@ import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { nightfall, now, lampsOn } from './night.js';
-import { MAYBE } from './life/lines.js';
+import { Stealth, NOISE } from './stealth.js';
 import { record } from './record.js';
 import { hide } from './keepsakes.js';
 
@@ -47,7 +47,7 @@ export class Game {
     this.time = 0; this.mode = 'title'; this.watch = false;
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = this.freshStats();
-    this.huhSaid = new Set();
+    this.huhSaid = new Set(); this.senses = new Stealth(this);
     this.turns = new Map();   // whose turn it is among the ad libs for each line
     this.packs = new Map();   // shuffled moans still to come
     this.plan = ATTEMPTS[0];   // which escape this is (attempts.js)
@@ -101,6 +101,7 @@ export class Game {
     this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
+    this.ui.lesson?.(null);
     nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
     L.hour = now.day ? null : now; lampsOn(L, this.low);
@@ -113,7 +114,7 @@ export class Game {
     this.rig.fixed = null; this.rig.snap(this.player);
     Object.assign(this.rig, { minD: .45, maxD: 2.6 });
     this.huhSaid.clear();
-    for (const h of L.humans || []) h.meter = 0;
+    this.senses.reset();
     this.ui.objective(L.objective);
     this.ui.meter(0);
     this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
@@ -194,7 +195,7 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow(); this.stats.moans++; this.level.life?.heard();
+    this.meow(); this.stats.moans++; this.level.life?.heard(); this.senses.noise(NOISE.meow);
     this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
   }
   remark(en) {
@@ -352,23 +353,10 @@ export class Game {
   }
 
   // ---------- stealth ----------
-  stealth(dt) {
-    const L = this.level, P = this.player;
-    let worst = 0, who = null;
-    for (const h of L.humans || []) {
-      if (!h.root.visible) { h.meter = Math.max(0, h.meter - dt); continue; }
-      const v = h.sees(P, L.world);
-      if (v > 0) h.meter = Math.min(1, h.meter + v * dt * .85);
-      else h.meter = Math.max(0, h.meter - dt * .4);
-      if (h.meter > .42) {
-        h.lookAt = P.pos.clone();
-        if (!this.huhSaid.has(h)) { this.huhSaid.add(h); if (MAYBE[h.id]) this.say(MAYBE[h.id], { quiet: true }); }
-      } else if (h.meter < .1 && h.lookAt && !h.keepLook) h.lookAt = null;
-      if (h.meter > worst) { worst = h.meter; who = h; }
-    }
-    this.ui.meter(worst, P.hidden);
-    if (worst >= 1 && who) this.caught(who);
-  }
+  // Who sees and hears him: stealth.js. The mimes: mime.js.
+  stealth(dt) { this.senses.update(dt); }
+  chased(m) { this.senses.chased(m); }
+  shaken(m) { this.senses.shaken(m); }
 
   caught(h) {
     if (this.mode === 'caught' || this.switching) return;
@@ -377,7 +365,7 @@ export class Game {
     this.input.enabled = false; this.ui.prompt(null);
     const shot = this.level.found?.(h);   // a level can get people into place for the photo, and say where it is taken from
     h.lookAt = this.player.pos.clone();
-    const own = h.id === 'owner', line = LINES[h.caughtLine || CAUGHT_LINE[h.look.name] || 'caughtC'];
+    const own = h.id === 'owner', line = LINES[h.lines ? this.retort(h.lines)[0] : h.caughtLine || CAUGHT_LINE[h.look.name] || 'caughtC'];
     if (line.called) this.stats.called.add(line.called);
     // Théo picks him up and takes a photo of the two of them; anyone else takes one
     // of the moment, from just behind them
@@ -420,7 +408,7 @@ export class Game {
 
   // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
   wince(dt) {
-    if (!this.line?.fr) return;
+    if (!this.line?.fr || this.line.silent) return;
     if (this.heard !== this.line) { this.heard = this.line; this._whoSaidThat(this.line.who); }
     const p = this.cat.pose, k = Math.min(1, dt * 22);
     p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
@@ -528,7 +516,8 @@ export class Game {
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     this._inArms();
     L.update?.(dt);
-    if (this.mode === 'play' && !L.cinematic && !this.switching) this.stealth(dt);
+    const live = this.mode === 'play' && !L.cinematic && !this.switching;
+    this.senses.mimes(dt, live); if (live) this.stealth(dt); L.lesson?.update(dt, live);
 
     // things to do nearby
     let near = null;
