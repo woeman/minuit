@@ -1,4 +1,5 @@
 // Level 4: on the bus. Pépin hides under a seat, Théo sits on it, and Paris and the river go past: the wrong way.
+// This file has the bus, the city outside, and the scenes at each end. What there is to do in between is in bus-ride.js.
 import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
@@ -7,6 +8,7 @@ import { box, rbox, drawing } from '../props.js';
 import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
+import { Ride, ROUTE, CRIMES_HERE, furnish } from './bus-ride.js';
 
 const SUN = [6, 8.5, 9];
 export const MODELS = [];
@@ -33,7 +35,8 @@ export function build(game) {
 
   // The bus itself stays still and Paris moves past. It faces +x here.
   const bus = new THREE.Group(); bus.rotation.y = Math.PI / 2; g.add(bus);
-  const out = shell({ inside: true }); out.position.y = GROUND; bus.add(out, cabin());
+  const out = shell({ inside: true }); out.position.y = GROUND; const inside = cabin(); bus.add(out, inside); furnish(world);
+  const hisSeat = inside.children.find(o => o.isGroup && Math.abs(o.position.z - 2.5) < .01 && o.position.x < 0);
   // things people leave behind, and what Pépin sees from under the seat
   { const T = drawing('ticket', 256, 128, (c) => { c.fillStyle = '#e9e3f0'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#5c3b7a'; c.fillRect(0, 0, 256, 26); c.fillRect(0, 96, 256, 10); c.font = '700 30px Arial'; c.fillText('Ticket t+', 16, 66); }); for (const [x, z, r] of [[2.95, .2, .5], [-2.1, -.35, 2.2]]) { const t = new THREE.PlaneGeometry(.066, .03); t.rotateX(-Math.PI / 2); const m = put(t, plain('#ffffff', { map: T, roughness: .7 }), x, .004, z, g, false); m.rotation.y = r; } }
 
@@ -86,38 +89,64 @@ export function build(game) {
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
     light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
-  let t = 0, speed = 9, braking = 0;
+  const again = game.mode === 'caught';   // caught on the way: he is soon back where he was
+  const ride = level.ride = new Ride(game, level, { owner, mother, child, stander, seat: hisSeat });
+  level.found = h => ride.found(h);
+  let t = 0;
   level.update = (dt) => {
     t += dt;
+    ride.update(dt);
     // the city slides past; buildings wrap round
-    if (level.flags.stopping) braking += dt;
-    const k = Math.max(0, 1 - braking / 3);
-    const v = speed * k; level.speed = v;
+    const v = level.speed = ride.v;
     town.position.x -= v * dt;
     for (const [list, wrap] of [[fronts, 110], [trees, 132], [posts, 132]]) for (const f of list) { f.position.x -= v * dt; if (f.position.x < -wrap / 2) f.position.x += wrap; }
     bridge.position.x -= v * dt * .55; far.position.x -= v * dt * .3; tower.position.x -= v * dt * .04;
     if (rip) rip.offset.set(t * .012, t * .02);
     // a little sway
-    g.position.y = Math.sin(t * 7) * .004;
+    g.position.y = Math.sin(t * 7) * .004 * Math.min(1, v / 4 + .2);
     for (const h of [mother, child, stander, driver, owner]) h.update(dt);
-    // nothing to do on the bus but moan, so he can
+    // he can always moan, whoever is talking
     if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };
   const low = () => game.camShot([1.7, .17, .42], [2.35, .16, .68]), river = new THREE.Vector3(10, 1, 20);
   const sitDown = () => { owner.root.visible = true; owner.seat = .49; owner.crouch = .5; owner.root.position.set(2.42, 0, .72); owner.yaw = owner.faceTo = Math.PI / 2; owner.first = true; };
-  level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); game.say('aboard'); } },
+  sitDown(); owner.root.visible = again;
+  const settle = () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); };
+  level.intro = again ? [
+    { t: 0, fn: () => { settle(); sitDown(); game.say('rideAgain'); } },
+    { t: 1.2, hush: true, fn: () => ride.begin() },
+  ] : [
+    { t: 0, fn: () => { settle(); game.say('aboard'); } },
     { t: 3.6, hush: true, fn: () => { sitDown(); game.sound('thump'); game.cat.setPose('sulk', 5); } },
     { t: 4.8, fn: () => game.say('shoes') },
     { t: 6.4, hush: true, fn: () => { owner.lookAt = new THREE.Vector3(1.4, 1.1, -.72); owner.head.rotation.x = .4; mother.lookAt = new THREE.Vector3(2.42, 1.1, .72); game.camShot([3.5, 1.35, -.35], [1.95, .95, .3]); game.say('myCat'); } },
     { t: 9.0, hush: true, fn: () => { game.camShot([2.75, 1.18, -.12], [1.35, 1.05, -.72]); game.say('aww'); } },
-    { t: 11.0, hush: true, fn: () => { child.lookAt = new THREE.Vector3(2.42, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([1.3, 1.12, .66], [.6, .78, -.72]); } },
-    { t: 13.0, hush: true, fn: () => { mother.lookAt = river; game.say('kid2'); } },
-    { t: 14.6, fn: () => { child.reach = 0; child.lookAt = river; game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
-    { t: 18.0, hush: true, fn: () => { game.say('stop'); game.sound('ding'); low(); } },
-    { t: 20.0, hush: true, fn: () => { level.flags.stopping = true; game.say('myStop'); owner.lookAt = null; owner.head.rotation.x = 0; owner.crouch = 0; owner.walk = 1; owner.setPath([{ x: 2.35, z: .1 }, { x: .4, z: .05 }]); } },
-    { t: 23.4, hush: true, fn: () => { game.player.posed = false; game.next('office'); } },
+    { t: 11.6, fn: () => { ride.begin(); game.say('ridePlan'); game.say('rideList'); } },   // he says the rest of it with the player in charge
   ];
-  level.autopilot = [{ wait: 60 }];
+  // The stop. If his laces are tied together, he finds out here.
+  level.arrive = () => {
+    const P = game.player, tied = ride.done.has('laces'), n = ride.done.size;
+    P.arc = null; P.place(2.42, 0, .72, -90); P.posed = true; P.locked = true; game.cat.setPose('sulk', 20);
+    for (const h of [mother, stander, child]) { h.lookAt = null; h.reach = 0; } mother.lookAt = river; child.lookAt = river; owner.lookAt = null; owner.stoop = 0; owner.reach = 0; owner.look.phone = true;
+    // flat on his face in the aisle, all in one piece, like a wardrobe
+    const topple = () => { let k = 0; owner.falling = true; owner.setPath([]); owner.reach = 1; game.anim(dt => { k += dt; const a = Math.min(1, k / .62); owner.body.rotation.x = a * a * 1.46; if (a >= 1 && k - dt < .62) { game.sound('slam'); game.sound('crumple'); stander.lookAt = mother.lookAt = child.lookAt = new THREE.Vector3(1.4, .1, .05); } return a < 1 && game.level === level; }); };
+    const getUp = () => { let k = 0; owner.reach = 0; ride.lace.forEach(l => { l.visible = false; }); game.anim(dt => { k += dt; const a = 1 - Math.min(1, k / .9); owner.body.rotation.x = a * a * (3 - 2 * a) * 1.46; return a > 0 && game.level === level; }); };
+    const off = () => { owner.walk = tied ? 1.5 : 1; owner.setPath([{ x: 1.6, z: .05 }, { x: .1, z: .05 }]); };
+    game.cutscene([
+      { t: 0, fn: () => { game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); game.say('seine'); } },
+      { t: 3.2, hush: true, fn: () => { game.say('stop'); game.sound('ding'); low(); } },
+      { t: 5.0, hush: true, fn: () => { level.flags.stopping = true; owner.head.rotation.x = 0; owner.crouch = 0; owner.faceTo = null; if (!tied) { game.say('myStop'); off(); } else { owner.walk = .55; owner.setPath([{ x: 2.3, z: .12 }]); game.camShot([3.35, .3, -.42], [1.7, .5, .15]); } } },
+      ...tied ? [
+        { t: 6.1, fn: () => { game.say('trip1'); owner.faceTo = -Math.PI / 2; } },
+        { t: 6.9, fn: () => { ride.lace.forEach(l => { l.visible = false; }); topple(); } },
+        { t: 8.4, hush: true, fn: () => { game.say('trip2'); } },
+        { t: 9.6, hush: true, fn: getUp },
+        { t: 10.7, fn: off },
+      ] : [],
+      { t: tied ? 11.6 : 7.6, hush: true, fn: () => { low(); if (n) game.say(n === CRIMES_HERE.length ? 'rideAll' : 'rideSome'); } },
+      { t: tied ? 13 : 9, hush: true, fn: () => { P.posed = false; P.locked = false; game.next('office'); } },
+    ], true);
+  };
+  level.autopilot = ROUTE;
   return level;
 }

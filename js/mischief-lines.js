@@ -34,6 +34,13 @@ export const MISCHIEF_LINES = {
     'I\u2019m a box, love. Boxes don\u2019t answer.',
     '\u2018Carton.\u2019 Even their boxes talk down their nose.',
   ] },
+  // ---------- on the 38 (levels/bus-ride.js) ----------
+  'm:laces': P('Left to right, right to left, granny knot. Me grandad were in t\u2019navy.'),
+  'm:coffee': P('\u2018Café allongé.\u2019 It means \u2018lying down\u2019. It is now.'),
+  'm:reblochon': P('\u2018Reblochon.\u2019 It\u2019s not a cheese, it\u2019s a chest complaint.'),
+  'm:bell': P('Three rings. That\u2019s all it took to turn a whole bus on him.'),
+  'm:moquette': P('\u2018Moquette.\u2019 Come here, moquette. I\u2019ve summat for you.'),
+  'm:moquette2': P('That\u2019s t\u2019back of his seat done. T\u2019back of his jacket\u2019s a bonus.'),
   // ---------- being noticed ----------
   bruit: { who: 'concierge', fr: 'C\u2019est quoi, ce bruit\u00a0?', en: 'What was that noise?', back: [
     '\u2018Bruit.\u2019 It\u2019s \u2018noise\u2019. Yours is worse.',
@@ -58,4 +65,5 @@ export const MUFFLED = [
 export const CRIMES = {
   glass: 4, tower: 12, cockerel: 65, perfume: 88, wine: 34, maquette: 450, sofa: 1200, armchair: 380, camembert: 6, box: 0,
   boule: 0, boule2: 0, bench: 210, comte: 9, disguise: 0,
+  laces: 3, coffee: 4, reblochon: 14, bell: 60, moquette: 240,
 };

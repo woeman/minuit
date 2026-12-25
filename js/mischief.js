@@ -45,7 +45,7 @@ const SOUND = { glass: ['nudge', 'smash'], china: ['nudge', 'crash'], metal: ['n
 
 // ---------- things that fall ----------
 // One loose thing: gravity, bounces, spin, then lying the way such a thing would lie.
-class Loose {
+export class Loose {
   // flat: the axis (in its own space) that ends up pointing up or down. lie: it ends up level instead, like a bottle. roll: it is a ball.
   constructor(obj, { flat = [0, 1, 0], lie = false, roll = 0, bounce = .25, light = false, onLand = null } = {}) {
     Object.assign(this, { obj, lie, roll, bounce, light, onLand, flat: new V3(...flat), v: new V3(), w: new V3(), awake: true, still: 0, pts: hull(obj) });
@@ -194,7 +194,7 @@ export class Mischief {
   }
   // Over it goes.
   release(k) {
-    k.gone = true; const L = new Loose(k.obj, { roll: k.roll || 0, lie: k.kind === 'metal' && !k.roll, bounce: k.roll ? .32 : .3 }); let landed = false;
+    k.gone = true; const L = new Loose(k.obj, { roll: k.roll || 0, lie: k.lie || k.kind === 'metal' && !k.roll, bounce: k.roll ? .32 : .3 }); let landed = false;
     L.v.copy(k.out).multiplyScalar(.42); if (k.shove) L.v.set(k.shove[0], 0, k.shove[1]); L.w.crossVectors(UP, k.out).multiplyScalar(k.roll ? 0 : 3.2);
     L.onLand = (v) => {
       if (!landed) { landed = true; this.done(k.id); this.later(k.roll ? .9 : .55, () => this.say(k.id)); }

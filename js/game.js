@@ -336,7 +336,8 @@ export class Game {
     if (this.mode === 'caught' || this.switching) return;
     this.mode = 'caught'; this.stats.caught++;
     this.level.mischief?.unmask();   // no box in the photo
-    this.input.enabled = false;
+    this.input.enabled = false; this.ui.prompt(null);
+    const shot = this.level.found?.(h);   // a level can get people into place for the photo, and say where it is taken from
     h.lookAt = this.player.pos.clone();
     const own = h.id === 'owner', line = LINES[h.caughtLine || CAUGHT_LINE[h.look.name] || 'caughtC'];
     if (line.called) this.stats.called.add(line.called);
@@ -349,11 +350,14 @@ export class Game {
       const o = h.root.position, f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw));
       h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; this.carry(h); h.update(0); this.cat.update(0);
       cam.position.set(o.x + f.x * 1.4 + f.z * .35, 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, 1.42, o.z + f.z * .1);
+    } else if (shot) { cam.position.copy(shot); cam.lookAt(P.x, P.y + .16, P.z);
     } else {
       cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, .55, P.z - dir.z * 1.3 - dir.x * .35);
       cam.lookAt(P.x, .18, P.z);
     }
+    if (shot) h.root.visible = false;   // nobody is in their own photo
     const photo = this.snapshot(cam, 640, 480);
+    if (shot) h.root.visible = true;
     this.sound('caught');
     this.ui.say(null); this.lineQ = []; this.lineT = 0; this.speaker = null;
     this.failed();

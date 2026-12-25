@@ -62,6 +62,7 @@ export class Human {
     this.fov = 70 * Math.PI / 180; this.range = 6;
     this.meter = 0; this.alert = 0; this.state = 'idle';
     this.say = null; this.carry = null; this.crouch = 0; this.reach = 0;
+    this.stoop = 0;       // sitting: how far they lean down to look at the floor, 0 to 1
     this.seat = .47;      // height of what they sit on
     this.grip = null;     // a point in the world the nearest hand holds on to, such as a pole
     // Other things hang on these two. head.rotation.x is also how a level makes someone look down.
@@ -69,7 +70,7 @@ export class Human {
     this.chest = new THREE.Group(); this.chest.position.y = 1.05; this.body.add(this.chest);
     this.head = new THREE.Group();
     // slow-moving amounts, so nothing ever snaps
-    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, smile: 0, brow: 0, grip: 0, amp: 1, loaf: 0 };
+    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, smile: 0, brow: 0, grip: 0, amp: 1, loaf: 0, stoop: 0 };
     this.phase = Math.random(); this.age = Math.random() * 60; this.blinkT = 1 + Math.random() * 3; this.blink = 0;
     this.gaze = { x: 0, y: 0, t: 0, tx: 0, ty: 0 }; this.headPitch = 0; this.mouth = 0; this.first = true;
     loadPerson(this.id).then(m => { if (m) this._wear(m); }).catch(err => console.warn('person', this.id, err));
@@ -206,7 +207,7 @@ export class Human {
     const go = (n, to, rate) => { k[n] = now ? to : ease(k[n], to, rate, dt); };
     const sitting = !moving && this.crouch >= .3;
     go('walk', moving ? 1 : 0, 7); go('sit', sitting ? 1 : 0, 3.2); go('bend', sitting ? 0 : this.crouch / .25, 3.5);
-    go('reach', this.reach, 4); go('carry', this.carry ? 1 : 0, 5); go('grip', this.grip ? 1 : 0, 4);
+    go('reach', this.reach, 4); go('stoop', this.stoop, 3); go('carry', this.carry ? 1 : 0, 5); go('grip', this.grip ? 1 : 0, 4);
     go('amp', clamp(Math.sqrt((this.speed || 1.1) / 1.35), .55, 1.2), 4);
     const down = this.head.rotation.x; this.headPitch = now ? down : ease(this.headPitch, down, 4, dt);
     go('loaf', this.carry || (sitting && this.look.hands !== 'desk') ? 1 : 0, 5);
@@ -228,7 +229,7 @@ export class Human {
     this.p.hips.copy(hip);
     this._set('hips', turn(.03 * A + k.bend * .35 - k.sit * .12, -c * .075 * A, -s1 * .045 * A - sway * .02 * idle));
     this.p.hips.copy(hip);
-    const lean = k.bend * .55 + k.sit * (this.look.hands ? .16 : .05) + k.carry * -.05, yaw = this.headYaw;
+    const lean = k.bend * .55 + k.sit * (this.look.hands ? .16 : .05) + k.carry * -.05 + k.stoop * .95, yaw = this.headYaw;
     this._set('spine', turn(.02 * A + lean * .5, c * .03 * A + yaw * .06, s1 * .02 * A + sway * .012 * idle));
     this._set('chest', turn(.03 * A + lean + breath * .006, c * .07 * A + yaw * .14, s1 * .012 * A - sway * .008 * idle));
     const q0 = q.chest;
