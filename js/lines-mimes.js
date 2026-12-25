@@ -27,7 +27,8 @@ export const LINES = {
 
 // The first time he sees one, and how to get about without being seen (lesson.js).
 export const FIRST_SIGHT = [{ who: 'pepin', en: 'Oh, good grief. A mime. In t’hall.' }, { who: 'pepin', en: 'It’s t’only French I can’t hear, and I still don’t like it.' }];
+// Lines with he or him in are only said about the man.
 // When one gives chase, when he has shaken it off, and when an ordinary person has looked at him and shrugged.
-export const CHASED = ['He’s coming. He’s COMING. He’s not even making a noise.', 'Leg it!', 'Get away from me, you stripy lunatic!', 'I’ve been chased by dogs wi’ more to say.', 'Oh no. He’s got his hands out.'];
+export const CHASED = ['He’s coming. He’s COMING. He’s not even making a noise.', 'Leg it!', 'Get away from me, you stripy lunatic!', 'I’ve been chased by dogs with more to say.', 'Oh no. He’s got his hands out.'];
 export const SHAKEN = ['Ha. Lost him. Go and climb a ladder that’s not there.', 'That’s it. Go back to your invisible rope.', 'Can’t see me. Now who’s invisible?'];
-export const IGNORED = ['Looked right at me. Shrugged. That’s Paris for you.', 'He couldn’t care less. First thing we’ve had in common.', 'Not bothered. Lovely. Stay not bothered.'];
+export const IGNORED = ['Looked right at me. Shrugged. That’s Paris for you.', 'Couldn’t care less. First thing we’ve had in common.', 'Not bothered. Lovely. Stay not bothered.'];
