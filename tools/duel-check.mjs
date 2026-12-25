@@ -13,6 +13,15 @@ const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { if (ea
 const free = (G) => G.mode === 'play' && !G.duel && !G.player.locked && !G.player.posed && !G.rig.fixed && G.cat.root.position.distanceTo(G.player.pos) < .01;
 const sane = (G) => { const D = G.duel, P = G.player.pos, m = D.p; return [P.x, P.y, P.z, m.x, m.y, m.z, D.yaw, G.camera.position.x].every(Number.isFinite) && P.x >= D.ring[0] - .01 && P.x <= D.ring[2] + .01 && m.y > D.y - .01 && m.y < D.y + 1.4; };
 
+// ---------- mimes: they keep out of it, even one who was after him, and he gets a head start afterwards ----------
+for (const [id, at] of [['street', [.9, -1.7]], ['quai', [-.9, -3.1]], ['gare', [-4.4, 8.1]]].filter(p => !part || part === p[0])) {
+  const G = make(id, { duels: 1, marcel: 'lost' }), M = G.level.life.marcel, mimes = G.level.mimes, [x0, z0, x1, z1] = M.duel.ring; for (const m of mimes) m.h.blind = false; G.watch = true; G.autopilot = null;
+  G.player.place(at[0], M.duel.y, at[1], 90); G.senses.out = true; const near = mimes[0]; near.h.root.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); run(G, 2); near.hunt(); M.state = 'face'; M.stare();
+  let inside = 0, met = false; const t = run(G, 240, () => { if (G.duel) { met = true; if (G.duel.t > 3 || G.duel.phase === 'fight') for (const m of mimes) { const p = m.h.root.position; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) inside++; } } return G.mode === 'play' && !(met && !G.duel); });
+  check(met && G.mode === 'play' && !inside, `${id}: no mime spoils the duel (${t.toFixed(0)} s, in the way for ${(inside / 30).toFixed(1)} s)`);
+  const free = run(G, 5, () => G.mode === 'play'); check(free >= 5, `${id}: and nobody pounces on him the moment it is over`);
+  run(G, 14, () => G.mode === 'play'); check(mimes.every(m => !m.seat), `${id}: then the mimes go back to work`);
+}
 if (!part || part === 'first') {
 { // walking up to him leads to it
   const G = make(), M = G.level.life.marcel; G.player.place(1.2, 0, -1.7, 90); run(G, 9, () => { if (!M.spot.used) return false; }); check(M.state === 'face', 'Marcel comes out into the way');
