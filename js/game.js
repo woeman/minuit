@@ -322,11 +322,11 @@ export class Game {
     return this.look.photo(this.level.scene, cam, w, h);
   }
 
-  // While anyone is speaking French his ears go back and his eyes narrow. The pose he is in pulls them round again.
+  // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
   wince(dt) {
     if (!this.speaker || this.speaker === 'pepin') return;
     const p = this.cat.pose, k = Math.min(1, dt * 22);
-    p.ears += (.95 - p.ears) * k; p.eyes += (Math.min(p.eyes, .5) - p.eyes) * k;
+    p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
   }
 
   // ---------- the ending ----------

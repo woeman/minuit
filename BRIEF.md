@@ -23,7 +23,7 @@ The game is built from many small escape attempts like this one: different days,
 - **Pépin thinks in Yorkshire English**, shown as his own lines. To everyone else it is a meow.
 - **Every line of French gets a disgusted ad lib from him** (Will), and there are several for each, so they change from one go to the next. The first is always "What did he just call me? Mon SHOE?"
 - **Every meow is a dig at the French language** (Will). They are dealt from a shuffled pack so they don't repeat back to back.
-- His ears go back and his eyes narrow for as long as anyone is speaking French.
+- His ears go back and he scowls for as long as anyone is speaking French.
 - The menus and objectives are in English, because they are his. Everything the people of Paris made is in French.
 - Signs, posters and the lost-and-found poster are in French.
 

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Cat, POSES, DEFAULT_LOOK } from '../js/cat.js';
-import { BONES, HEAD_SCALE, placeBones } from '../js/pepin-rig.js';
+import { BONES, HEAD_SCALE, MAX_FUR, placeBones } from '../js/pepin-rig.js';
 
 await MeshoptSimplifier.ready;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -40,19 +40,21 @@ const cone = (x, y, z, a, b, ra, rb) => {
 // ---------- body ----------
 const back = new THREE.CatmullRomCurve3(J.torso, false, 'centripetal');
 // how thick he is along the back: [where, side, up]
-const girth = [[0, .024, .028], [.12, .045, .052], [.3, .058, .064], [.5, .057, .064], [.7, .053, .065], [.88, .045, .056], [1, .026, .030]];
+const girth = [[0, .026, .030], [.12, .048, .054], [.3, .062, .066], [.5, .060, .066], [.7, .054, .063], [.88, .044, .046], [1, .026, .024]];
 const ribs = [];
 for (let i = 0; i <= 16; i++) {
   const u = i / 16, k = girth.findIndex(g => g[0] >= u), a = girth[Math.max(0, k - 1)], b = girth[Math.max(k, 1)];
   const t = clamp((u - a[0]) / (b[0] - a[0] || 1)), p = back.getPointAt(u);
-  ribs.push([p.x, p.y - .004, p.z, lerp(a[1], b[1], t), lerp(a[2], b[2], t), .036]);
+  const f = step(.82, 1, u);                         // the end of his breastbone tucks in
+  ribs.push([p.x, p.y - .004 + f * .006, p.z - f * .014, lerp(a[1], b[1], t), lerp(a[2], b[2], t), .036 - .018 * step(.8, 1, u)]);
 }
 const [nb, nm, hb] = J.neck, tail = J.tail;
 function body(x, y, z) {
   let d = 1;
   for (const r of ribs) d = smin(d, ell(x, y, z, ...r), .02);
-  d = smin(d, cone(x, y, z, nb, nm, .049, .044), .025);
-  d = smin(d, cone(x, y, z, nm, hb, .044, .037), .014);
+  d = smin(d, cone(x, y, z, nb, nm, .050, .047), .025);
+  d = smin(d, cone(x, y, z, nm, hb, .047, .043), .016);
+  d = smin(d, cone(x, y, z, J.torso[6], nm, .026, .036), .03);      // the front of his chest runs up into his throat
   for (let i = 0; i < tail.length - 1; i++) d = smin(d, cone(x, y, z, tail[i], tail[i + 1], lerp(.0125, .006, i / 9), lerp(.0125, .006, (i + 1) / 9)), .0012);
   for (const s of ['l', 'r']) {
     const sd = s === 'l' ? 1 : -1;
@@ -60,14 +62,14 @@ function body(x, y, z) {
     const L = J.legs['b' + s], F = J.legs['f' + s];
     let b = cone(x, y, z, L.hip, L.knee, .034, .022);
     b = smin(b, ell(x, y, z, L.hip.x + sd * .002, L.hip.y - .018, L.hip.z + .004, .027, .046, .042), .015);
-    b = smin(b, cone(x, y, z, L.knee, L.hock, .0195, .0105), .014);
-    b = smin(b, cone(x, y, z, L.hock, L.foot, .0105, .0098), .008);
-    b = smin(b, paw(x, y, z, L.foot, sd, 1.08), .006);
-    let f = cone(x, y, z, F.shoulder, F.elbow, .029, .0185);
+    b = smin(b, cone(x, y, z, L.knee, L.hock, .0205, .0125), .014);
+    b = smin(b, cone(x, y, z, L.hock, L.foot, .0125, .0122), .008);
+    b = smin(b, paw(x, y, z, L.foot, sd, 1.3), .008);
+    let f = cone(x, y, z, F.shoulder, F.elbow, .030, .0205);
     f = smin(f, ell(x, y, z, F.shoulder.x + sd * .002, F.shoulder.y + .006, F.shoulder.z - .004, .02, .044, .032), .018);
-    f = smin(f, cone(x, y, z, F.elbow, F.foot, .0165, .0112), .012);
-    f = smin(f, paw(x, y, z, F.foot, sd, 1.12), .006);
-    d = smin(d, smin(b, f, .01), .016);
+    f = smin(f, cone(x, y, z, F.elbow, F.foot, .0185, .0142), .012);
+    f = smin(f, paw(x, y, z, F.foot, sd, 1.38), .008);
+    d = smin(d, smin(b, f, .01), .022);
   }
   return d;
 }
@@ -81,7 +83,7 @@ function paw(x, y, z, foot, sd, k) {
 }
 
 // ---------- head (in head space, before HEAD_SCALE) ----------
-const EYE = { x: .0205, y: .0035, z: .0305, r: .0124, yaw: .32, pitch: -.04, tilt: .2 };
+const EYE = { x: .0203, y: .0012, z: .0272, r: .0152, yaw: .27, pitch: -.03, tilt: .13 };
 const ey = [Math.sin(EYE.yaw), Math.cos(EYE.yaw)], ep = [Math.sin(EYE.pitch), Math.cos(EYE.pitch)], et = [Math.sin(EYE.tilt), Math.cos(EYE.tilt)];
 // direction from the eye's centre, turned so +z looks out of the eye and +x is the outer corner
 function eyeSpace(x, y, z) {
@@ -100,32 +102,34 @@ function almond(x, y, z) {
 }
 function skullParts(x, y, z) {
   x = Math.abs(x);
-  let d = ell(x, y, z, 0, .008, -.010, .042, .036, .045);
-  d = smin(d, ell(x, y, z, .0265, -.010, .002, .0225, .0225, .027), .014);     // cheeks
+  let d = ell(x, y, z, 0, .0095, -.008, .0445, .0385, .0455);
+  d = smin(d, ell(x, y, z, .0275, -.0105, .003, .0235, .0225, .0265), .014);     // cheeks
   d = smin(d, ell(x, y, z, .0135, .0225, .018, .016, .012, .016), .012);       // brow
-  d = smin(d, cone(x, y, z, V(0, .014, .0275), V(0, -.0035, .0465), .0135, .0072), .010); // bridge of the nose
-  d = smax(d, -(ell(x, y, z, .0235, .003, .0465, .0125, .010, .0115)), .012);    // eye hollows
+  d = smin(d, cone(x, y, z, V(0, .012, .0275), V(0, -.0055, .0440), .0130, .0074), .010); // bridge of the nose
+  d = smax(d, -(ell(x, y, z, .0245, .001, .0480, .0135, .012, .0110)), .012);    // eye hollows
   d = smin(d, Math.hypot(x - EYE.x, y - EYE.y, z - EYE.z) - EYE.r - .0010, .011); // lids
-  d = smin(d, ell(x, y, z, .004, -.0125, .0285, .0195, .0118, .0215), .010);   // upper jaw
-  d = smin(d, ell(x, y, z, .0083, -.0150, .0438, .0108, .0085, .0118), .0055); // whisker pads
-  d = smin(d, ell(x, y, z, 0, -.0056, .0508, .0060, .0043, .0048), .0032);     // nose
-  d = smax(d, -cone(x, y, z, V(.0032, -.0068, .0575), V(.0060, -.0058, .0525), .0013, .0010), .0008); // nostrils
-  d = smax(d, -cone(x, y, z, V(0, -.0100, .0560), V(0, -.0205, .0550), .0006, .0012), .0016);         // the cleft under the nose
+  d = smin(d, ell(x, y, z, .004, -.0135, .0265, .0185, .0112, .0200), .010);   // upper jaw
+  d = smin(d, ell(x, y, z, .0084, -.0152, .0400, .0110, .0088, .0110), .0055); // whisker pads
+  d = smin(d, ell(x, y, z, 0, -.0070, .0478, .0058, .0042, .0046), .0032);     // nose
+  d = smax(d, -cone(x, y, z, V(.0031, -.0082, .0543), V(.0058, -.0072, .0494), .0013, .0010), .0008); // nostrils
+  d = smax(d, -cone(x, y, z, V(0, -.0114, .0525), V(0, -.0205, .0515), .0006, .0012), .0016);         // the cleft under the nose
   return d;
 }
-const jawPart = (x, y, z) => smin(ell(x, y, z, 0, -.0262, .0365, .0098, .0058, .0112), ell(x, y, z, 0, -.0248, .018, .0195, .0095, .024), .009);
+const jawPart = (x, y, z) => smin(ell(x, y, z, 0, -.0260, .0335, .0094, .0056, .0106), ell(x, y, z, 0, -.0246, .017, .0185, .0095, .0235), .009);
 // The mouth is modelled a little open so the lips are separate, and the jaw bone closes it.
 export const MOUTH_OPEN = .15;
 const jo = V(0, -.016, .008), co = Math.cos(-MOUTH_OPEN), so = Math.sin(-MOUTH_OPEN);
 const jawBack = (y, z) => { const b = y - jo.y, c = z - jo.z; return [b * co - c * so + jo.y, b * so + c * co + jo.z]; };
+// The opening of the mouth: it turns down at the corners, which gives him his sulky face.
+const gape = (x, y, z) => ell(x, y + 26 * x * x, z, 0, -.0212, .0296, .0112, .0019, .0160);
 function head(x, y, z) {
   let d = skullParts(x, y, z);
   const [jy, jz] = jawBack(y, z);
   const j = jawPart(Math.abs(x), jy, jz);
   // melt together at the back of the jaw, stay apart at the lips
-  d = smin(d, j, lerp(.012, .0004, step(.018, .031, z)));
+  d = smin(d, j, lerp(.012, .0004, step(.016, .028, z)));
   // the inside of the mouth
-  d = smax(d, -ell(x, y, z, 0, -.0218, .0320, .0110, .0019, .0165), .001);
+  d = smax(d, -gape(x, y, z), .001);
   const e = Math.hypot(Math.abs(x) - EYE.x, y - EYE.y, z - EYE.z);
   const a = almond(Math.abs(x), y, z);
   if (a < .3) d = smax(d, -Math.max(a * e * .8, e - .03), .0009);
@@ -180,18 +184,19 @@ const FUR = [16, 13, 12];     // skin under the fur (sRGB)
 
 // Body: each stretch of bone, how thick he is there, which way the fur lies and how long it is.
 const segs = [];
+const collar = nm.clone().lerp(hb, .1), neckUp = V(0, 0, 0).subVectors(hb, nb).normalize();
 const seg = (bone, a, b, r, lie, len, side = 0) => segs.push({ bone, a, b, r, lie, len, side });
 const sp = [0, .19, .4, .6, .81, 1].map(u => back.getPointAt(u));
-for (let i = 0; i < 5; i++) seg('spine' + i, sp[i], sp[i + 1], .05, V(0, -.35, -1), [.026, .026, .026, .027, .030][i]);
-seg('neck0', nb, nm, .04, V(0, -.75, -.65), .043); seg('neck1', nm, hb, .038, V(0, -.55, -.8), .042);
+for (let i = 0; i < 5; i++) seg('spine' + i, sp[i], sp[i + 1], .05, V(0, -.35, -1), [.036, .036, .036, .038, .042][i]);
+seg('neck0', nb, nm, .04, V(0, -.75, -.65), .052); seg('neck1', nm, hb, .038, V(0, -.55, -.8), .050);
 seg('head', hb, J.head.position, .038, V(0, -.3, -1), .02);
-for (let i = 0; i < 9; i++) { const d = V(0, 0, 0).subVectors(tail[i + 1], tail[i]); seg('tail' + i, tail[i], tail[i + 1], .011, d.normalize(), lerp(.032, .042, Math.sin(Math.min(1, i / 6) * Math.PI / 2)) * (i > 7 ? .85 : 1)); }
+for (let i = 0; i < 9; i++) { const d = V(0, 0, 0).subVectors(tail[i + 1], tail[i]); seg('tail' + i, tail[i], tail[i + 1], .011, d.normalize(), lerp(.040, .060, Math.sin(Math.min(1, i / 6) * Math.PI / 2)) * (i > 7 ? 1.05 : 1)); }
 for (const s of ['l', 'r']) {
   const sd = s === 'l' ? 1 : -1, L = J.legs['b' + s], F = J.legs['f' + s];
-  seg('thigh' + s, L.hip, L.knee, .036, V(sd * .1, -1, -.55), .026, sd); seg('shin' + s, L.knee, L.hock, .017, V(0, -1, -.35), .015, sd);
-  seg('meta' + s, L.hock, L.foot, .011, V(0, -1, .1), .0062, sd); seg('bpaw' + s, L.foot, V(L.foot.x, .01, L.foot.z + .022), .012, V(0, -.35, 1), .0042, sd);
-  seg('upper' + s, F.shoulder, F.elbow, .026, V(sd * .1, -1, -.4), .023, sd); seg('fore' + s, F.elbow, F.foot, .014, V(0, -1, -.15), .0115, sd);
-  seg('fpaw' + s, F.foot, V(F.foot.x, .01, F.foot.z + .022), .012, V(0, -.35, 1), .0042, sd);
+  seg('thigh' + s, L.hip, L.knee, .036, V(sd * .1, -1, -.55), .036, sd); seg('shin' + s, L.knee, L.hock, .017, V(0, -1, -.35), .021, sd);
+  seg('meta' + s, L.hock, L.foot, .011, V(0, -1, .1), .0100, sd); seg('bpaw' + s, L.foot, V(L.foot.x, .01, L.foot.z + .022), .012, V(0, -.35, 1), .0070, sd);
+  seg('upper' + s, F.shoulder, F.elbow, .026, V(sd * .1, -1, -.4), .030, sd); seg('fore' + s, F.elbow, F.foot, .014, V(0, -1, -.15), .0160, sd);
+  seg('fpaw' + s, F.foot, V(F.foot.x, .01, F.foot.z + .022), .012, V(0, -.35, 1), .0070, sd);
 }
 const raw = mesh(body, [-.1, -.004, -.47], [.1, .345, .2], .0024);
 console.log('body', raw.I.length / 3);
@@ -211,10 +216,16 @@ for (let i = 0; i < Bd.P.length; i += 3) {
   // the long parts: ruff and bib, belly, breeches, and the feathering behind the forelegs
   const front = step(.1, .17, p.z) * step(.12, .18, p.y);
   if (/spine|neck/.test(main)) {
-    len += front * .005 * step(.25, -.3, n.y);
-    if (n.y < 0 && p.z < .12) len += .008 * step(0, -.8, n.y);
+    len += front * .012 * step(.25, -.3, n.y);
+    if (n.y < 0 && p.z < .12) len += .013 * step(0, -.8, n.y);
+    len *= 1 - .6 * step(.06, .11, p.z) * step(-.05, -.75, n.y);      // so the bib runs into his legs instead of ending in a shelf
     lie.y -= front * 2.6; lie.z += front * .15;
     lie.x += Math.sign(p.x) * front * .25;
+  }
+  // his collar parts the ruff: short fur under the strap and just above it at the throat
+  if (/neck|spine4/.test(main)) {
+    const c = V(0, 0, 0).subVectors(p, collar).dot(neckUp), throat = step(-.1, .7, n.z);
+    len = lerp(len, .006, step(-.012, -.004, c) * step(lerp(.012, .045, throat), lerp(.004, .03, throat), c) * lerp(.55, 1, throat));
   }
   if (/thigh/.test(main)) len += .012 * step(.1, -.8, n.z);
   if (/shin/.test(main)) len += .010 * step(.1, -.8, n.z);
@@ -245,16 +256,16 @@ for (let i = 0; i < Hd.P.length; i += 3) {
   const away = step(.0065, .001, eyeD) * step(.0, .01, h.z - .02);
   if (away > 0) lie.lerp(V(e.x * sg, e.y, e.z * .3).normalize(), away * .75);
   const [jy, jz] = jawBack(h.y, h.z), jd = jawPart(ax, jy, jz), sd = skullParts(h.x, h.y, h.z);
-  const inMouth = ell(h.x, h.y, h.z, 0, -.0218, .0320, .0111, .0021, .0167) < .0004 && h.z > .012;
-  const nose = ell(ax, h.y, h.z, 0, -.0060, .0520, .0062, .0047, .0048) < .0006 && h.z > .0495 && h.y > -.0115 + ax * .5 && h.y < -.0022 && !inMouth;
+  const inMouth = gape(h.x, h.y, h.z) < .0002 && h.z > .012;
+  const nose = ell(ax, h.y, h.z, 0, -.0074, .0489, .0060, .0046, .0047) < .0006 && h.z > .0464 && h.y > -.0129 + ax * .5 && h.y < -.0036 && !inMouth;
   const socket = al < .02 && eyeD < .0035 && h.z > .015;
   const rim = eyeD < .004 && h.z > .015 ? step(.16, .03, al) : 0;
-  let len = lerp(.0028, .0085, step(.035, .0, h.z));
-  len = lerp(len, .026, step(.018, .038, ax) * step(.032, .002, h.z) * step(.022, -.004, h.y));  // cheek ruff
-  len = lerp(len, .026, step(-.01, -.04, h.z) * step(.035, .005, h.y));
-  len = lerp(len, .006, step(-.014, -.026, h.y) * step(.012, .03, h.z));                          // chin
+  let len = lerp(.0050, .0150, step(.034, -.004, h.z));
+  len = lerp(len, .034, step(.020, .040, ax) * step(.032, .002, h.z) * step(.020, -.006, h.y));  // cheek ruff
+  len = lerp(len, .036, step(-.01, -.04, h.z) * step(.035, .005, h.y));
+  len = lerp(len, .0085, step(-.014, -.026, h.y) * step(.012, .03, h.z));                          // chin
   len *= 1 - away * .6;
-  len = lerp(.0012, len, step(.0005, .0055, ell(ax, h.y, h.z, 0, -.0218, .0320, .0110, .0019, .0165)));   // short at the lips
+  len = lerp(.0012, len, step(.0005, .0055, gape(ax, h.y, h.z)));   // short at the lips
   if (nose || inMouth || socket) len = 0;
   const isJaw = jd < sd ? step(.004, .018, h.z) : 0;
   let ao = 0; for (const k of [.003, .008, .016]) ao += clamp(head(h.x + n.x * k, h.y + n.y * k, h.z + n.z * k) / k) / 3;
@@ -262,7 +273,7 @@ for (let i = 0; i < Hd.P.length; i += 3) {
   const p = h.clone().applyMatrix4(headM);
   const nk = step(-.018, -.05, h.z) * .5;
   put(p, n.applyMatrix3(headR), lie.applyMatrix3(headR), [['head', (1 - isJaw) * (1 - nk) + 1e-4], ['jaw', isJaw], ['neck1', nk * (1 - isJaw)]],
-    [len, ao, len ? 1 : 0, nose ? 1 : inMouth ? .7 : socket || rim > .5 ? .5 : 0], tint);
+    [len, ao, len ? 1 : 0, nose ? 1 : inMouth ? .7 : 0], tint);
 }
 out.idx.push(...Array.from(Hd.I, i => i + base));
 
@@ -285,7 +296,7 @@ for (const s of ['l', 'r']) {
       const edge = Math.abs(u) ** 4;
       const len = k ? lerp(.006, .0022, step(0, .4, v)) : .0032 * edge;
       const lie = k ? V(0, 1, -.1) : V(sd * u * .6, 1, .3);
-      put(p.applyMatrix4(M), n.applyMatrix3(R), lie.applyMatrix3(R), [['ear' + s, 1]], [len, k ? 1 : lerp(.55, 1, v), k ? 1 : edge, k ? 0 : .25], k ? [...FUR, 0] : [104, 70, 66, 0].map((c, q) => q < 3 ? lerp(c, FUR[q], edge * .85 + .15 * (1 - v)) : c));
+      put(p.applyMatrix4(M), n.applyMatrix3(R), lie.applyMatrix3(R), [['ear' + s, 1]], [len, k ? 1 : lerp(.55, 1, v), k ? 1 : edge, k ? 0 : .25], k ? [...FUR, 0] : [78, 54, 52, 0].map((c, q) => q < 3 ? lerp(c, FUR[q], edge * .85 + .15 * (1 - v)) : c));
     }
     for (let j = 0; j < EH; j++) for (let i = 0; i < EW; i++) {
       const a = b0 + j * (EW + 1) + i, b = a + 1, c = a + EW + 1, d = c + 1;
@@ -303,7 +314,7 @@ const parts = {
   position: Uint16Array.from(out.pos, (v, i) => Math.round((v - lo[i % 3]) / size * 65535)),
   normal: Int8Array.from(out.nor, v => Math.round(v * 127)), comb: Int8Array.from(out.comb, v => Math.round(v * 127)),
   skinIndex: Uint8Array.from(out.bone), skinWeight: Uint8Array.from(out.weight),
-  fur: Uint8Array.from(out.fur, (v, i) => Math.round(clamp(i % 4 ? v : v / .05) * 255)), tint: Uint8Array.from(out.tint, v => Math.round(v)),
+  fur: Uint8Array.from(out.fur, (v, i) => Math.round(clamp(i % 4 ? v : v / MAX_FUR) * 255)), tint: Uint8Array.from(out.tint, v => Math.round(v)),
   index: Uint16Array.from(out.idx),
 };
 const b64 = Object.entries(parts).map(([k, a]) => `  ${k}: '${Buffer.from(a.buffer).toString('base64')}',`).join('\n');

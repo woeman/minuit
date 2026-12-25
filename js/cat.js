@@ -31,12 +31,13 @@ export const LOOK_OPTIONS = {
 };
 
 // Pose parameters, in Pépin's own space (metres, radians; +z is forward, y is up).
+// grump: how far his upper lids come down and in, from 0 (wide eyed) to 1 (furious).
 const BASE = {
   hipY: .2, hipZ: -.11, shY: .205, shZ: .11, arch: .012,
   headY: .292, headZ: .182, headP: -.08, headYaw: 0, headRoll: 0,
   fl: [.03, .02, .125], fr: [-.03, .02, .125], bl: [.036, .012, -.112], br: [-.036, .012, -.112],
   hock: [.066, -.024], tailUp: .35, tailCurl: .1, tailSide: 0, tailWrap: 0, sway: .18,
-  ears: 0, eyes: 1, jaw: 0, roll: 0, wiggle: 0, lick: 0, breathe: 1,
+  ears: .12, eyes: 1, grump: .5, jaw: 0, roll: 0, wiggle: 0, lick: 0, breathe: 1,
 };
 
 const P = (o) => ({ ...BASE, ...o });
@@ -51,14 +52,14 @@ export const POSES = {
   loaf: P({ hipY: .085, hipZ: -.1, shY: .092, shZ: .1, arch: .02, headY: .168, headZ: .168, headP: .06,
     fl: [.024, .03, .055], fr: [-.024, .03, .055], bl: [.05, .012, -.035], br: [-.05, .012, -.035], hock: [.012, -.074],
     tailWrap: .75, tailUp: -.1, eyes: .5, ears: .1, sway: .02 }),
-  curl: P({ roll: 1.5, hipY: .075, hipZ: -.08, shY: .075, shZ: .08, arch: .09, headY: .06, headZ: .1, headP: .55, headRoll: -.3, headYaw: .5,
+  curl: P({ roll: 1.5, hipY: .075, hipZ: -.08, shY: .075, shZ: .08, arch: .09, headY: .06, headZ: .1, headP: .05, headRoll: -1.45, headYaw: -.2,
     fl: [.02, .0, .1], fr: [-.02, -.01, .08], bl: [.03, .0, -.02], br: [-.03, -.01, -.04], hock: [.01, -.07],
     tailUp: -.4, tailCurl: .55, tailSide: -.6, eyes: 0, sway: 0, breathe: 1.6 }),
   side: P({ roll: 1.45, hipY: .08, hipZ: -.11, shY: .08, shZ: .11, arch: .015, headY: .1, headZ: .2, headP: -.05, headRoll: -.9,
     fl: [.04, -.02, .2], fr: [-.03, -.03, .18], bl: [.04, -.03, -.16], br: [-.03, -.04, -.18], hock: [.04, -.04],
     tailUp: 0, tailCurl: .05, eyes: .35, sway: .03 }),
   groom: P({ hipY: .078, hipZ: -.065, shY: .218, shZ: .062, headY: .31, headZ: .12, headP: .35, headYaw: -.25,
-    fl: [.026, .02, .085], fr: [-.008, .272, .162], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
+    fl: [.026, .02, .085], fr: [-.016, .246, .192], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
     tailWrap: 1, sway: .02, lick: 1, eyes: .7 }),
   stretch: P({ hipY: .235, hipZ: -.12, shY: .1, shZ: .17, arch: -.035, headY: .14, headZ: .27, headP: -.3,
     fl: [.03, .015, .29], fr: [-.03, .015, .29], bl: [.036, .012, -.13], br: [-.036, .012, -.13], hock: [.07, -.02],
@@ -85,24 +86,24 @@ export const POSES = {
   roll: P({ roll: 3.05, hipY: .08, hipZ: -.11, shY: .08, shZ: .11, arch: -.02, headY: .1, headZ: .2, headP: -.6, headRoll: .2,
     fl: [.04, -.03, .15], fr: [-.04, -.05, .13], bl: [.05, -.04, -.07], br: [-.05, -.02, -.1], hock: [.03, -.02],
     tailUp: -.1, tailCurl: .2, tailSide: .4, sway: .2, eyes: .8 }),
-  hang: P({ hipY: .02, hipZ: -.05, shY: .27, shZ: .1, arch: -.02, headY: .31, headZ: .19, headP: -.2,
-    fl: [.03, .33, .18], fr: [-.03, .33, .18], bl: [.04, -.05, -.02], br: [-.04, -.06, 0], hock: [.04, -.02],
+  hang: P({ hipY: .02, hipZ: -.05, shY: .27, shZ: .1, arch: -.02, headY: .295, headZ: .168, headP: -.2,
+    fl: [.052, .33, .18], fr: [-.052, .33, .18], bl: [.04, -.05, -.02], br: [-.04, -.06, 0], hock: [.04, -.02],
     tailUp: -1.1, tailCurl: .1, sway: .4, ears: .2 }),
   carried: P({ hipY: .05, hipZ: -.07, shY: .2, shZ: .06, arch: -.01, headY: .29, headZ: .12, headP: -.05,
     fl: [.03, .14, .13], fr: [-.03, .14, .13], bl: [.04, -.02, -.02], br: [-.04, -.02, -.0], hock: [.03, -.03],
-    tailUp: -1.0, tailCurl: .2, sway: .15, eyes: .6, ears: .1 }),
+    tailUp: -.75, tailCurl: .05, tailSide: 1.25, sway: .15, eyes: .6, ears: .1 }),
   // in Théo's arms, and wishing he weren't: stiff, ears flat, leaning away with his face turned from all of it
   disgust: P({ hipY: .05, hipZ: -.07, shY: .2, shZ: .06, arch: -.025, headY: .305, headZ: .135, headP: -.2, headYaw: .75, headRoll: .1,
     fl: [.045, .15, .165], fr: [-.045, .15, .165], bl: [.05, -.03, -.01], br: [-.05, -.035, .015], hock: [.03, -.03],
-    tailUp: -1.2, tailCurl: -.05, sway: .3, eyes: .42, ears: 1 }),
+    tailUp: -.75, tailCurl: .05, tailSide: 1.25, sway: .3, eyes: .6, ears: 1, grump: 1 }),
   // sat with his back up and his head turned: he has seen it, and he thinks nothing of it
   scorn: P({ hipY: .078, hipZ: -.065, shY: .222, shZ: .058, headY: .338, headZ: .092, headP: -.16, headYaw: .6, headRoll: .08,
     fl: [.026, .02, .085], fr: [-.026, .02, .085], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
-    tailWrap: .8, sway: .12, eyes: .45, ears: .8 }),
+    tailWrap: .8, sway: .12, eyes: .65, ears: .8, grump: .9 }),
   // a loaf, but a bitter one
   sulk: P({ hipY: .085, hipZ: -.1, shY: .09, shZ: .1, arch: .03, headY: .15, headZ: .165, headP: .12,
     fl: [.024, .03, .055], fr: [-.024, .03, .055], bl: [.05, .012, -.035], br: [-.05, .012, -.035], hock: [.012, -.074],
-    tailWrap: .75, tailUp: -.1, eyes: .4, ears: .85, sway: .06 }),
+    tailWrap: .75, tailUp: -.1, eyes: .6, ears: .85, sway: .06, grump: .95 }),
 };
 
 // The poses shown in the mirror, with his names for them.
@@ -288,7 +289,7 @@ export class Cat {
 
     this.model.update(dt, {
       torso: pts, neck: [nb, nm, hb], head, jaw: this.jaw, ears: this.ears, tail: pts2, legs: this.legs,
-      open: blink, lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
+      open: blink, grump: p.grump, lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
     });
   }
 
