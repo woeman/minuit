@@ -29,6 +29,42 @@ export const STREET_LINES = {
     'ME? You\u2019ve never finished a consonant in your life.',
     'I haven\u2019t got an accent. This is what words sound like.',
   ] },
+  // ---------- Marcel on his doorstep, before anything has been said to him ----------
+  marcelShoes: { who: 'marcel', fr: 'Des chaussures marron. Le soir. Mon Dieu.', en: 'Brown shoes. In the evening. My God.', back: ['He\u2019s stark naked. He\u2019s in no position.', 'A cat wi\u2019 opinions on shoes. Only in Paris.'] },
+  marcelRain: { who: 'marcel', fr: 'Même la pluie est mieux ici.', en: 'Even the rain is better here.', back: ['It is NOT. You\u2019ve never been to Hebden Bridge.'] },
+  marcelPigeon: { who: 'marcel', fr: 'Ce pigeon n\u2019a aucune conversation.', en: 'That pigeon has no conversation.', back: ['Lucky pigeon.', 'That\u2019s what I like about it.'] },
+  marcelNever: { who: 'marcel', fr: 'On se connaît\u00a0?', en: 'Have we met?', back: ['You\u2019ve a croissant on your head.'] },
+  // ---------- the duel (duel.js). Those marked quick are said in the thick of it, and usually get no answer ----------
+  duelAsk: { who: 'marcel', fr: 'Monsieur\u00a0! Je demande réparation\u00a0!', en: 'Sir! I demand satisfaction!', back: ['You\u2019ll get a thick ear.', ['He\u2019s patted me on t\u2019nose.', 'Right. That\u2019s war.']] },
+  duelGarde: { who: 'marcel', fr: 'En garde, petit Anglais\u00a0!', en: 'On guard, little Englishman!', back: ['YORKSHIRE. I\u2019ll slap it into you.'] },
+  duelParry: { who: 'marcel', fr: 'Prévisible.', en: 'Predictable.', back: ['I\u2019ll predict you in a minute.'] },   // quick
+  duelParry2: { who: 'marcel', fr: 'Non.', en: 'No.', back: ['Aye.'] },   // quick
+  duelTouche: { who: 'marcel', fr: 'Touché\u00a0!', en: 'Touché!', back: ['Aye, I know you touched me. I were there.'] },   // quick
+  duelTouche2: { who: 'marcel', fr: 'Quelle élégance\u00a0! La mienne.', en: 'What elegance! Mine.', back: ['Lucky, that. Lucky and French.'] },   // quick
+  duelTouche3: { who: 'marcel', fr: 'Et voilà.', en: 'And there you have it.', back: ['Don\u2019t you \u2018voilà\u2019 me.'] },   // quick
+  duelMeant: { who: 'marcel', fr: 'C\u2019était voulu.', en: 'I meant to do that.', back: ['Course you did.'] },   // quick
+  duelOw: { who: 'marcel', fr: 'Mais\u00a0! Ça ne se fait pas\u00a0!', en: 'I say! That is simply not done!', back: ['It is in Barnsley.'] },   // quick
+  duelOw2: { who: 'marcel', fr: 'Pas le visage\u00a0!', en: 'Not the face!', back: ['It\u2019s mostly face, is that.'] },   // quick
+  duelOw3: { who: 'marcel', fr: 'Mes moustaches\u00a0! Barbare\u00a0!', en: 'My whiskers! Barbarian!', back: ['They wanted straightening.'] },   // quick
+  duelOw4: { who: 'marcel', fr: 'J\u2019écrirai au maire\u00a0!', en: 'I shall write to the mayor!', back: ['He\u2019ll not write back.'] },   // quick
+  duelIdea: { who: 'marcel', fr: 'Un duel, voyez-vous, c\u2019est d\u2019abord une idée…', en: 'A duel, you see, is above all an idea…', back: ['Oh, he\u2019s off.'] },   // quick
+  duelPoet: { who: 'marcel', fr: 'Jadis, j\u2019ai dormi sur les genoux d\u2019un poète…', en: 'Long ago, I slept on the lap of a poet…', back: ['I\u2019ve slept on a poet\u2019s dinner.'] },   // quick
+  duelWhat: { who: 'marcel', fr: 'Après tout… qu\u2019est-ce qu\u2019une gifle\u00a0?', en: 'After all… what is a slap?', back: ['Come here. I\u2019ll show you.'] },   // quick
+  duelShout: { who: 'marcel', fr: 'On ne crie pas sur un philosophe\u00a0!', en: 'One does not shout at a philosopher!', back: ['One just did.'] },   // quick
+  duelBeret: { who: 'marcel', fr: 'Mon béret\u00a0! Mon BÉRET\u00a0!', en: 'My beret! My BERET!', back: ['It were doing you no favours.'] },
+  duelSword: { who: 'marcel', fr: 'Garçon\u00a0! Mon épée\u00a0!', en: 'Waiter! My sword!', back: ['That\u2019s a loaf. He\u2019s sent for a loaf.'] },
+  duelLoaf: { who: 'marcel', fr: 'Ma baguette… Une tradition\u00a0!', en: 'My baguette… A traditional one!', back: ['It\u2019s a sandwich now.'] },
+  duelTerrace: { who: 'marcel', fr: 'La terrasse, c\u2019est MOI\u00a0!', en: 'The terrace is ME!', back: ['Get down, you daft ornament.'] },
+  duelThrow: { who: 'marcel', fr: 'Prenez ça\u00a0! Au beurre\u00a0!', en: 'Take that! All butter!', back: ['It\u2019s raining breakfast.'] },   // quick
+  duelEmpty: { who: 'marcel', fr: 'Il n\u2019y a plus de croissants\u00a0?', en: 'Are there no more croissants?', back: ['Now there\u2019s a tragedy.'] },   // quick
+  duelWaiter: { who: 'marcel', fr: 'Garçon\u00a0! La même chose\u00a0!', en: 'Waiter! The same again!', back: ['He\u2019s got a tab. Of course he has.'] },   // quick
+  duelTable: { who: 'marcel', fr: 'Pas la table\u00a0! C\u2019est du marbre\u00a0!', en: 'Not the table! It\u2019s marble!', back: ['It\u2019s wobbly, is what it is.'] },   // quick
+  duelTable2: { who: 'marcel', fr: 'Arrêtez\u00a0! J\u2019ai le vertige\u00a0!', en: 'Stop! I\u2019m afraid of heights!', back: ['You\u2019re two foot off t\u2019floor.'] },   // quick
+  duelNoo: { who: 'marcel', fr: 'Non… non, non, non, NON\u00a0!', en: 'No… no, no, no, NO!', back: ['Timber.'] },   // quick
+  duelWin: { who: 'marcel', fr: 'C\u2019était… exactement ce que je voulais faire.', en: 'That was… exactly what I meant to do.', back: ['Aye. Suits you, that hat.'] },
+  duelLost: { who: 'marcel', fr: 'Angleterre\u00a0: zéro.', en: 'England: nil.', back: ['I\u2019m not ENGLAND. I\u2019m YORKSHIRE.'] },
+  duelWon: P('Yorkshire one, France nil. Put that on a stamp.'),
+  duelClose: P('I\u2019m this close, pal. THIS close.'),
   // ---------- people going by ----------
   kidCat: { who: 'child', fr: 'Maman\u00a0! Maman\u00a0! Un minou\u00a0!', en: 'Mummy! Mummy! A kitty!', back: [
     'There\u2019s nowt here, lad. Eat your biscuit.',

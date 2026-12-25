@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { ATTEMPTS, attempt, after } from './attempts.js';
 import { Speed, PICKS, speed } from './speed.js';
+import { showDuel } from './duel-ui.js';
 import { setupMirror } from './mirror.js';
 import { describe } from './album.js';
 import { setupRecord, clock, paws } from './record-ui.js';
@@ -60,6 +61,7 @@ const ui = {
     setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  duel: showDuel,
   stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden) {
     const e = $('#eye');
@@ -121,6 +123,7 @@ const ui = {
       info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
       info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
       info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
+      info.duels && ['Won', 'a duel with a French cat, over nothing'],
       info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
     $('#gains').innerHTML = R.gains(info.gained || []);
