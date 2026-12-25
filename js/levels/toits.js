@@ -13,6 +13,7 @@ import { Flock } from '../life/pigeons.js';
 import { visit, seeOff } from '../life/marcel.js';
 import { litTower, city, sparks, skylight, pitched, stack, aerial, streetSide, under, hatch, ladder, telescope, cassette, candle, garland, zinc, lead } from '../roofs.js';
 import { UI } from '../lines.js';
+import { roofsLive } from '../live-levels.js';
 
 export const MODELS = [], OWN_LIGHT = true;   // its bounced light is worked out here, not baked (see light.volume)
 const V3 = THREE.Vector3, GROUND = -20, L = -3, R = 4.4;          // the roofs run from the street (x = L) to the courtyard (x = R)
@@ -162,6 +163,7 @@ export function build(game) {
     const k = Math.min(1, dt * 9); sway[0] += (a - sway[0]) * k; sway[1] += (b - sway[1]) * k; if (!game.carrying) { root.rotation.order = 'YXZ'; root.rotation.x = sway[0]; root.rotation.z = sway[1]; }
   };
   level.life = { leave() { root.rotation.x = root.rotation.z = 0; game.player.stalking = false; game.rig.pitch = .32; }, heard() { birds.startle(game.player.pos, 1.8); } };
+  const live = roofsLive(game, level, { tower: TOWER, low });   // far-off lightning, and fireworks at the end
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos, play = game.mode === 'play' && !level.flags.ending; dome.position.copy(game.camera.position); sun.follow(p.x, p.z);
     // the searchlight goes round twice a lap, and the lamps sparkle for the first minute and again at the end
@@ -169,7 +171,7 @@ export function build(game) {
     tower.sparkle(t, level.flags.shine ? 1 : Math.max(0, Math.min(1, (64 - t) / 4)));
     const lit = shine > .35 && world.lineClear(eye.copy(p).setY(p.y + .16), up.set(p.x - 1.98, p.y + 2, p.z - 5.66)); level.lit = lit; for (const h of [garnier, student]) h.range = (h === garnier ? 6.5 : 5) * (lit ? 1.7 : 1);
     if (game.mode !== 'caught') rota(dt, play && p.z < -7 && p.z > -17.5);
-    for (const h of level.people) h.update(dt); marcel.update(dt); birds.update(dt); level_(dt);
+    for (const h of level.people) h.update(dt); marcel.update(dt); birds.update(dt); level_(dt); live(dt);
     if (!play) return;
     if (!P.arc && world.groundAt(p.x, p.z, p.y) > -3) safe.copy(p); else if (p.y < -4) { P.place(safe.x, safe.y, safe.z, P.yaw * 180 / Math.PI); }   // should never happen
     if (lit && !shone && p.z < -2) { shone = 1; game.say('toitsLight', { quiet: true }); }

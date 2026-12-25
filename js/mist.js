@@ -2,6 +2,7 @@
 //  - Mist: air that street lamps glow in and that the sun or moon cuts beams through, with real shadows in them.
 //  - Mirror: the street upside down, which the wet ground shows.
 import * as THREE from 'three';
+import { liveU, LIVE_PARS, LIVE_AIR } from './live.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, LAMPS = 10, STEPS = 18;
 const lin = (hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k); return new V3(c.r, c.g, c.b); };
 
@@ -15,11 +16,12 @@ const MIST = /* glsl */`#include <packing>
   float air( vec3 p ) { return base + dens * exp( -max( 0., p.y ) / fall ) * ( .55 + .9 * ns( p.xz * .33 + vec2( t * .05, p.y * .6 ) ) ); }
   float hg( float m, float k ) { return ( 1. - k * k ) / pow( 1. + k * k - 2. * k * m, 1.5 ) * .0796; }
   float lit( vec3 p ) { vec4 q = sunM * vec4( p, 1. ); q.xyz /= q.w; if ( min( q.x, q.y ) < 0. || max( q.x, max( q.y, q.z ) ) > 1. ) return 1.; return step( q.z - .0008, unpackRGBAToDepth( texture2D( sunMap, q.xy ) ) ); }
+  ${LIVE_PARS} ${LIVE_AIR}
   void main() {
     vec3 r = at( u ) - eye; float D = min( length( r ), 120. ), j = h1( gl_FragCoord.xy ), T = 1.; r = normalize( r ); vec3 S = vec3( 0. ); float ph = hg( dot( r, sunDir ), .62 ) * 4.;
     for ( int i = 0; i < ${STEPS}; i ++ ) {
       float a = ( float( i ) + j ) / ${STEPS}., s = D * a * a, ds = D * 2. * a / ${STEPS}.; vec3 q = eye + r * s; float k = exp( -air( q ) * ds );
-      vec3 L = amb; if ( sunOn > .5 ) L += sunCol * lit( q ) * ph;
+      vec3 L = amb; if ( sunOn > .5 ) L += sunCol * lit( q ) * ph; L += lvAir( q, r );
       S += T * L * ( 1. - k ); T *= k;
     }
     // the glow round each lamp: what it scatters along this line of sight, added up exactly
@@ -39,12 +41,12 @@ export class Mist {
     const U = this.U = Object.fromEntries(Object.entries({ tZ: post.main.depthTexture, tC: post.main.texture, tM: this.half.texture, iPV: new THREE.Matrix4(), eye: new V3(), px: new THREE.Vector2(), sunMap: null, sunM: new THREE.Matrix4(), sunDir: new V3(), sunCol: new V3(), sunOn: 0, amb: new V3(), dens: 0, fall: 3, base: 0, t: 0,
       lp: Array.from({ length: LAMPS }, () => new V4()), lc: Array.from({ length: LAMPS }, () => new V3()) }).map(([k, value]) => [k, { value }]));
     const mk = (fragmentShader) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader, uniforms: U, depthTest: false, depthWrite: false, toneMapped: false });
-    this.air = mk(MIST); this.mix = mk(MIX);
+    Object.assign(U, liveU); this.air = mk(MIST); this.air.defines = { MINUIT_LIVE: 6 }; this.mix = mk(MIX);
   }
   size(w, h) { this.half.setSize(w >> 1, h >> 1); this.full.setSize(w, h); this.U.px.value.set(2 / w, 2 / h); }
   draw(level, cam) {
     const U = this.U, H = level.hour, M = H.mist;
-    if (this.for !== level) { this.for = level; this.sun = null; level.scene.traverse(o => { if (o.isDirectionalLight) this.sun = o; }); U.dens.value = M.dens; U.base.value = M.base; U.fall.value = M.fall; U.amb.value.copy(lin(...M.amb)); U.sunCol.value.copy(lin(H.color, M.beam)); }
+    if (this.for !== level) { this.for = level; this.sun = null; level.scene.traverse(o => { if (o.isDirectionalLight) this.sun = o; }); U.dens.value = M.dens; U.base.value = M.base; U.fall.value = M.fall; U.amb.value.copy(lin(...M.amb)); U.sunCol.value.copy(H.color ? lin(H.color, M.beam) : new V3()); }
     U.iPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); U.eye.value.setFromMatrixPosition(cam.matrixWorld); U.t.value = performance.now() / 1000 % 1000;
     const s = this.sun; U.sunOn.value = s?.shadow.map ? 1 : 0; if (s) { U.sunMap.value = s.shadow.map?.texture || null; U.sunM.value.copy(s.shadow.matrix); U.sunDir.value.copy(s.position).sub(s.target.position).normalize(); }
     const near = (level.halos || []).map(h => [Math.hypot(h.at[0] - cam.position.x, h.at[2] - cam.position.z), h]).sort((a, b) => a[0] - b[0]);

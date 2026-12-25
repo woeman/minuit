@@ -12,6 +12,7 @@ import { surface, plain, metric, model } from '../assets.js';
 import { M } from '../materials.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { officeLive } from '../live-levels.js';
 import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long', 'light.pendant-industrial', 'plant.floor-tall', 'plant.floor-02', 'plant.table', 'decor.vase-ceramic', 'chair.dining'];
@@ -134,8 +135,8 @@ export function build(game) {
     crowd: (c) => { c.add({ who: 'postman', route: [[16, -2.3], [4, -2.0], [-5, -1.7], [-16, -1.6]], from: 1.5, walk: 1.25, says: 'postCat', does: 'nod' }); },
   });
 
-  let t = 0;
-  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); life.update(dt); };
+  let t = 0; const lit = officeLive(game, level);   // the hotel sign
+  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); life.update(dt); lit(dt); };
   level.intro = [
     { t: 0, fn: () => { game.camShot([-7.5, .5, -2.6], [-8.4, .22, -3.6]); game.player.posed = true; game.cat.setPose('scorn', 20); } },
     { t: .4, fn: () => game.say('office1') },
