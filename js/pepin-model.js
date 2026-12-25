@@ -373,8 +373,10 @@ function eyeMaterial(U) {
       vec3 rn = normalize(vEye), rr = reflect(-look, rn);
       vec2 w = (rr.xy / max(.2, rr.z + .35) - vec2(-.42, .62)) / vec2(.30, .40);
       float pane = smoothstep(1., .82, abs(w.x)) * smoothstep(1., .82, abs(w.y)) * (1. - .55 * smoothstep(.10, .04, abs(w.x)));
-      totalEmissiveRadiance = diffuseColor.rgb * .16 + vec3(.75, .8, .85) * pane * .5 * uDay;`],
-    ['uniform vec3 emissive;', 'uniform vec3 emissive; uniform float uDay;'],
+      totalEmissiveRadiance = diffuseColor.rgb * .16 + vec3(.75, .8, .85) * pane * .5 * uDay;
+      // and what they send back in the dark: see drama.js
+      totalEmissiveRadiance += uBeam * smoothstep(.45, .97, look.z) * mix(1., .1, smoothstep(1.08, .92, pupil)) * (.45 + .75 * fibres) * smoothstep(1.02, .7, r);`],
+    ['uniform vec3 emissive;', 'uniform vec3 emissive; uniform float uDay; uniform vec3 uBeam;'],
   ]);
 }
 
@@ -408,7 +410,7 @@ export class PepinModel {
       uRoot: { value: c('#0b0808') }, uTip: { value: c('#2a201c') }, uWarm: { value: c('#4a3022') }, uWhite: { value: new THREE.Vector2() },
       uShine: { value: c('#5d5f6b') }, uGlow: { value: c('#6b3d24') }, uGloss: { value: 1 }, uLift: { value: 0 },
       uTabby: { value: 0 }, uStripe: { value: c('#000') }, uCream: { value: c('#fff') }, uNose: { value: new THREE.Vector4() }, uCalm: { value: new THREE.Vector4() },
-      uIris: { value: c('#b3ab58') }, uPupil: { value: .9 }, uDay: { value: 1 },
+      uIris: { value: c('#b3ab58') }, uPupil: { value: .9 }, uDay: { value: 1 }, uBeam: { value: new THREE.Vector3() },
     };
 
     // bones

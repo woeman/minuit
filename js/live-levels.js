@@ -1,7 +1,7 @@
 // What moves in the light of each level: headlights, neon, fires, lamps that go out. The lights themselves are in live.js.
 // Each function is given its level when that is built, and hands back something to call every frame.
 import * as THREE from 'three';
-import { lamp, neon, calm, flame, liveU, Fireworks, Lightning } from './live.js';
+import { lamp, neon, calm, flame, liveU, Fireworks, Lightning, Sparks } from './live.js';
 import { plain } from './assets.js';
 import { cyl } from './shapes.js';
 
@@ -28,10 +28,25 @@ function cross(level, at, size = .62) {
   return (t) => { two[0].material.uniforms.t.value = t % 900; const s = t % 9; l.power = 5 * (s < 4 ? .7 + .3 * Math.sin(t * 4.7) : s < 6.5 ? .75 : .55 + .45 * Math.sin(t * 6)); };
 }
 
+// A police car goes across the end of the street now and then, on its way to somebody else: blue light up all the fronts, and that two-note horn.
+function police(game, level, { x, from, to, first = 20, every = 55 }) {
+  const V = 17, l = add(level, { color: [.03, .12, 1], power: 0, range: 75, angle: 50, soft: .9, beam: .06, first: 9 }), glow = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 8), new THREE.MeshBasicMaterial({ color: '#4d7dff', fog: false })); m.material.color.multiplyScalar(5); m.visible = false; m.raycast = () => { }; m.userData.dynamic = true; level.scene.add(m); return m; });
+  let wait = first, z = null, note = 0, t = 0; l.dir = [1, 0, 0]; const len = Math.abs(to - from), way = Math.sign(to - from);
+  const horn = (loud) => { const A = game.audio; if (A?.ctx && A.on && A.ctx.state === 'running') A.tone(note++ % 2 ? 435 : 580, .5, 'triangle', .05 * loud, .03); };
+  return Object.assign((dt) => {
+    t += dt; if (z === null) { if ((wait -= dt) < 0) { z = 0; note = 0; } else return; }
+    const was = z; z += V * dt; if (z > len) { z = null; wait = every * (.7 + Math.random() * .6); l.power = 0; for (const m of glow) m.visible = false; return; }
+    const at = from + way * z, a = t * 9, near = Math.sin(Math.PI * z / len); if (Math.floor(was / V / .52) !== Math.floor(z / V / .52)) horn(near);
+    l.pos = [x, 1.5, at]; l.dir = [Math.cos(a), .1, Math.sin(a)]; l.angle = calm ? 80 : 50; l.power = (calm ? 900 : 6000) * Math.min(1, near * 2.5);
+    glow.forEach((m, i) => { m.visible = calm || Math.sin(t * 16 + i * Math.PI) > -.2; m.position.set(x, 1.45, at + (i - .5) * .8); });
+  }, { now() { wait = 0; } });
+}
+
 export function streetLive(game, level, { bus }) {
   let t = 0; const head = headlamps(level, bus, 5.93, .83), green = cross(level, [-9.48, 3.1, -.15]);
   const cafe = neon(level, level.scene, 'CAFÉ', { up: true, both: true, color: '#ff3a24', h: .46, at: [.62, 4.0, -.55], ry: Math.PI / 2, power: 7, range: 10, beam: .4, tired: 11, seed: 2 }); cafe.lamp.pos = [0, -.6, 0];
-  return (dt) => { t += dt; head(bus.visible); green(t); cafe.tick(t); };
+  const blue = level.police = police(game, level, { x: -35, from: -30, to: 14 });
+  return (dt) => { t += dt; head(bus.visible); green(t); cafe.tick(t); blue(dt); };
 }
 
 // ---------- the hall: its light goes out by itself, as they do in every Paris stairwell, until somebody comes in and presses the switch ----------
@@ -69,18 +84,18 @@ export function busLive(game, level, { posts, fronts }) {
 
 // ---------- the Métro: a train's lamps come up the tunnel before it does ----------
 export function metroLive(game, level, { near, far, state, other }) {
-  let t = 0, dip = 0, spark = 0, flash = 0, was = [0, 0]; const runs = [[near, state], [far, other]], heads = runs.map(([m]) => headlamps(level, m.g, 10.1, .72, { x: true, y: .35, power: 260, range: 46, angle: 30, color: [1, .9, .7], beam: 5 }));
+  let t = 0, dip = 0, spark = 0, flash = 0, was = [0, 0]; const runs = [[near, state], [far, other]], heads = runs.map(([m]) => headlamps(level, m.g, 10.1, .72, { x: true, y: .35, power: 260, range: 46, angle: 30, color: [1, .9, .7], beam: 3 }));
   const panes = add(level, { on: near.g, pos: [0, 1.7, 1.3], dir: [0, -.75, 1], color: [1, .88, .66], power: 0, range: 8, angle: 64, soft: .8, first: 2 });
-  const arc = add(level, { color: [.5, .72, 1], power: 0, range: 16, first: 30 });
+  const arc = add(level, { color: [.5, .72, 1], power: 0, range: 16, first: 30 }), bits = new Sparks(level, -1.05, game.low ? 50 : 130);
   return (dt) => {
     t += dt;
     runs.forEach(([m, s], i) => {
       heads[i](s.phase !== 'wait' && s.phase !== 'open', s.phase === 'leave' ? .6 : 1);
       // everything dims for a moment as a train draws its current, and the pick-up shoe spits on the rail
       if (s.v && !was[i]) dip = 1; if (s.phase === 'leave' && was[i] === 'open') dip = 1; was[i] = s.phase === 'wait' ? 0 : s.phase;
-      if (s.phase !== 'wait' && s.v > .6 && s.v < 9 && (spark -= dt) < 0) { spark = .12 + Math.random() * Math.random() * 1.6; flash = 1; arc.pos = [m.g.position.x + (Math.random() - .5) * 14, -.85, i ? -9.0 : -4.25]; }
+      if (s.phase !== 'wait' && s.v > .6 && s.v < 9 && (spark -= dt) < 0) { spark = .12 + Math.random() * Math.random() * 1.6; flash = 1; arc.pos = [m.g.position.x + (Math.random() < .5 ? 10.3 : (Math.random() - .5) * 14), -.85, i ? -9.0 : -4.25]; bits.burst(arc.pos, m.g.position.x > 0 ? .6 : -.6); }
     });
-    flash *= Math.exp(-dt * 26); arc.power = calm ? 6 * flash : 130 * flash; panes.power = 16;
+    bits.update(dt); flash *= Math.exp(-dt * 26); arc.power = calm ? 6 * flash : 130 * flash; panes.power = 16;
     dip = Math.max(0, dip - dt * .55); liveU.lvDim.value.set(.5, .54, .56).multiplyScalar(dip > 0 ? 1 - .6 * dip * (.6 + .4 * Math.sin(t * 38)) : 1);
   };
 }
