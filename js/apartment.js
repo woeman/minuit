@@ -210,6 +210,7 @@ function buildOpening(op, world, tags, trim, room) {
       if (i === 1) leaf.scale.x = -1; pivot.add(leaf);
       pivot.rotation.y = (i === 0 ? -1 : 1) * inSign * 78 * DEG; knobs(leaf, lw - .06, 1.02, th);
       for (const y of [.25, lh / 2, lh - .3]) cyl(.0075, .0075, .09, brass, 0, y, .0, pivot, 10);
+      world.addLocal([[[i ? .01 - lw : 0, 0, -th / 2], [i ? 0 : lw - .01, lh, th / 2]]], pivot.getWorldPosition(new THREE.Vector3()), (pivot.rotation.y + grp.rotation.y) / DEG, 'col', 'door'); // the open leaf is solid too
     }
   } else if (type === 'front') {
     const pivot = new THREE.Group(); grp.add(pivot); pivot.userData.dynamic = pivot.userData.bake = true;

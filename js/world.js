@@ -21,9 +21,21 @@ export class World {
   add(min, max, tag) { const b = { min, max, tag, on: true }; this.boxes.push(b); return b; }
   addHide(min, max, tag) { const b = { min, max, tag }; this.hides.push(b); return b; }
 
-  // Add an item's boxes, given in its own space, rotated (multiples of 90 degrees) and moved into place.
+  // Add an item's boxes, given in its own space, rotated and moved into place.
   addLocal(list, pos, rotDeg, kind = 'col', tag) {
-    const out = [];
+    const out = [], skew = Math.abs(rotDeg / 90 - Math.round(rotDeg / 90)) * 90;
+    if (kind === 'col' && skew > 8 && skew < 82) { // set down at an angle: cut into strips that follow it
+      const a = rotDeg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), N = 5;
+      for (const [p, q] of list) {
+        const P = [[p[0], p[2]], [q[0], p[2]], [q[0], q[2]], [p[0], q[2]]].map(([x, z]) => [x * c + z * s + pos.x, z * c - x * s + pos.z]), xs = P.map(v => v[0]), x0 = Math.min(...xs), w = (Math.max(...xs) - x0) / N;
+        for (let i = 0; i < N; i++) {
+          const x = x0 + w * (i + .5); let lo = Infinity, hi = -Infinity;
+          P.forEach((u, k) => { const v = P[(k + 1) % 4], t = (x - u[0]) / (v[0] - u[0]); if (t >= 0 && t <= 1) { const z = u[1] + (v[1] - u[1]) * t; lo = Math.min(lo, z); hi = Math.max(hi, z); } });
+          if (hi > lo) out.push(this.add([x - w / 2, p[1] + (pos.y || 0), lo], [x + w / 2, q[1] + (pos.y || 0), hi], tag));
+        }
+      }
+      return out;
+    }
     const r = ((Math.round(rotDeg / 90) % 4) + 4) % 4;
     for (const [a, b] of list) {
       const pts = [[a[0], a[2]], [b[0], b[2]]].map(([x, z]) => {
@@ -91,10 +103,23 @@ export class World {
       // nothing taller in the way at the landing spot
       if (this.blocked(tx, tz, top, .08, .25)) continue;
       if (this.walled(p, { x: tx, y: top, z: tz }, b)) continue;
+      // short of whatever is behind it, if there is room, so that he doesn't arrive with his nose in the wall
+      const [lx, lz] = this.shy(p, tx, top, tz, b);
       const score = d - facing * .6 + (top - p.y) * .2;
-      if (!best || score < best.score) best = { x: tx, y: top, z: tz, score, box: b };
+      if (!best || score < best.score) best = { x: lx, y: top, z: lz, score, box: b };
     }
     return best;
+  }
+
+  // A landing place on b, moved back towards p until his head and shoulders are clear.
+  shy(p, x, y, z, b) {
+    const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, m = .07;
+    const clear = (x, z) => !this.blocked(x + ux * .18, z + uz * .18, y, .065, .3);
+    for (let k = 0; k < .2 && k < d - .1; k += .02) {
+      const q = [x - ux * k, z - uz * k]; if (q[0] < b.min[0] + m || q[0] > b.max[0] - m || q[1] < b.min[2] + m || q[1] > b.max[2] - m) break;
+      if (clear(...q)) return q;
+    }
+    return [x, z];
   }
 
   // Is there a wall, a shut door or a window between two places he might jump between?

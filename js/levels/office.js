@@ -46,7 +46,7 @@ export function build(game) {
   for (let i = 0; i < 6; i++) { const p = put(new THREE.PlaneGeometry(1.44, 2.34), glassM, -3.25 + i * 1.5, 1.8, .1, g, false); p.rotation.y = Math.PI; }
   for (let i = 0; i <= 6; i++) { rbox(.06, 2.4, .1, .006, frameM, -4 + i * 1.5, .6, .1, g); } for (const y of [.6, 2.35, 2.94]) rbox(9, .055, .09, .006, frameM, .5, y, .1, g);
   world.add([-4, .6, .05], [5, 3.0, .15], 'glass');
-  world.add([-20, 0, .3], [20, 4, 1], 'wall'); for (const x of [-19.5, 19]) world.add([x, 0, -5.4], [x + .5, 4, 1], 'wall');   // and in this bit of street
+  world.add([-20, 0, .3], [20, 4, 1], 'wall'); world.add([-7, 0, -.05], [-4, 3.7, .35], 'wall'); world.add([6.88, 0, -.05], [9, 3.7, .35], 'wall'); world.add([5, 0, -.05], [5.55, 3.7, .35], 'wall'); world.add([5.55, 0, .11], [6.88, 2.7, .3], 'glass'); for (const x of [-19.5, 19]) world.add([x, 0, -5.4], [x + .5, 4, 1], 'wall');   // and in this bit of street
   { const T = drawing('atelier', 2048, 256, (c) => { c.clearRect(0, 0, 2048, 256); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600 168px "Cormorant Garamond", Georgia, serif'; c.fillText('ATELIER MOREL', 1024, 104); c.font = '500 52px "Cormorant Garamond", Georgia, serif'; c.fillText('A R C H I T E C T U R E', 1024, 220); }); // painted on the lintel
     rbox(3.9, .56, .03, .006, frameM, .5, 3.08, -.005, g); const p = put(new THREE.PlaneGeometry(3.6, .45), plain('#e9e0c8', { map: T, alphaTest: .4, roughness: .5, metalness: .2 }), .5, 3.36, -.024, g, false); p.rotation.y = Math.PI; }
   // the door
@@ -79,7 +79,7 @@ export function build(game) {
   for (const x of [-9, 10]) { const t = tree(x + 50); t.position.set(x, 0, -4.6); g.add(t); world.add([x - .2, 0, -4.8], [x + .2, 3, -4.4], 'tree'); }
   for (const x of [-4, 13]) { const l = streetLamp(); l.position.set(x, 0, -4.9); g.add(l); }
   { const D = drawing('arret', 256, 256, (c) => { c.fillStyle = '#1b6f70'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#fff'; c.font = '700 150px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('38', 128, 140); c.font = '700 30px Arial'; c.fillText('BUS', 128, 40); }); cyl(.035, .035, 3, frameM, -9.6, 0, -4.95, g, 16); rbox(.076, .5, .5, .01, frameM, -9.6, 2.45, -4.95, g); for (const s of [-1, 1]) { const p = put(new THREE.PlaneGeometry(.46, .46), plain('#ffffff', { map: D, roughness: .3 }), -9.6 + s * .04, 2.7, -4.95, g, false); p.rotation.y = s * Math.PI / 2; } }
-  { const R = rack(4); R.position.set(6.6, 0, -4.4); g.add(R); for (const [i, c] of [[0, '#2f5d50'], [2, '#8c3a2c']]) { const b = bicycle(c); b.position.set(6.75 + i * .9, 0, -4.4); b.rotation.set(-.06, 1.55, 0, 'YXZ'); g.add(b); } const b = bin(); b.position.set(-2.6, 0, -4.9); g.add(b); const n = bench(); n.position.set(-13, 0, -4.4); g.add(n); }
+  { const R = rack(4); R.position.set(6.6, 0, -4.4); g.add(R); for (const [i, c] of [[0, '#2f5d50'], [2, '#8c3a2c']]) { const b = bicycle(c); b.position.set(6.75 + i * .9, 0, -4.4); b.rotation.set(-.06, 1.55, 0, 'YXZ'); g.add(b); world.add([6.65 + i * .9, 0, -5.28], [6.87 + i * .9, .9, -3.52], 'bicycle'); } const b = bin(); b.position.set(-2.6, 0, -4.9); g.add(b); const n = bench(); n.position.set(-13, 0, -4.4); g.add(n); }
   for (const x of [-26, -24, -22, 17, 19, 21, 23]) bollard(x, 0, -5.1, g); for (let x = -27; x < 28; x += 2.1) bollard(x, 0, -14.7, g); for (const x of [-12, 0, 11]) { const t = tree(x + 80); t.position.set(x, 0, -15.6); g.add(t); }
 
   // the bait: Théo's poster of Yorkshire, taped to the inside of the window

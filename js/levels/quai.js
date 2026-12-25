@@ -54,7 +54,7 @@ export function build(game) {
   for (const [x, z] of [[-7.4, -3.4], [4.7, -3.6]]) { const p = planter(1.6, .5); p.position.set(x, 0, z); g.add(p); world.add([x - .8, 0, z - .25], [x + .8, .45, z + .25], 'planter'); }
   const menu = slate(); menu.position.set(3.95, 0, -5.6); menu.rotation.y = -.35; g.add(menu); world.add([3.65, 0, -5.85], [4.25, 1, -5.35], 'slate');
   const kio = kiosk(); kio.position.set(-10.2, 0, -2.75); g.add(kio); solid([-11.1, 0, -3.65], [-9.3, 3.2, -1.85], 'kiosk');
-  const col = column(); col.position.set(8.2, 0, -2.9); g.add(col); solid([7.58, 0, -3.52], [8.82, 3.6, -2.28], 'column');
+  const col = column(); col.position.set(8.2, 0, -2.9); g.add(col); solid([7.46, 0, -3.64], [8.94, 3.6, -2.16], 'column');
   for (const x of [-5.2, 5.9, 13]) { const t = tree(x + 41); t.position.set(x, 0, -2.45); g.add(t); world.add([x - .2, 0, -2.65], [x + .2, 3, -2.25], 'tree'); } { const b = bicycle('#7c2f2b'); b.position.set(10.8, 0, -6.35); b.rotation.set(-.06, .06, 0, 'YXZ'); g.add(b); world.add([10, 0, -6.6], [11.6, .9, -6.1], 'bicycle'); }
 
   // ---------- the river side ----------

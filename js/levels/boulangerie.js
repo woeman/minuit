@@ -36,7 +36,8 @@ export function build(game) {
   for (const x of [-7.6, 6.4]) { const t = tree(x > 0 ? 33 : 34); t.position.set(x, 0, -2.5); g.add(t); world.add([x - .2, 0, -2.7], [x + .2, 3, -2.3], 'tree'); }
   { const l = streetLamp(); l.position.set(3.6, 0, -2.85); g.add(l); } for (let x = -5.4; x < 3; x += 1.4) bollard(x, 0, -2.95, g);
   world.add([-30, -1, -3.4], [30, 3, -3.05], 'glass'); world.add([-9.6, 0, -4], [-9.2, 3, 1], 'glass'); world.add([7.2, 0, -4], [7.6, 3, 1], 'glass');
-  solid([-9.6, 0, -.06], [X0 - .1, 3, .4]); solid([X1 + .1, 0, -.06], [9, 3, .4]);
+  solid([-9.6, 0, -.28], [X0 - .1, 3, .4]); solid([X1 + .1, 0, -.28], [9, 3, .4]);
+  world.add([3.42, 0, -3.05], [3.78, 3, -2.67], 'lamp'); for (let x = -5.4; x < 3; x += 1.4) world.add([x - .05, 0, -3.05], [x + .05, .98, -2.9], 'bollard');
 
   // ---------- the shop front ----------
   const teal = M.paint('#23404a'), brass = M.brass(), glass = M.glass(.12), trim = surface('stone', '#ece2cf', { scale: .7 });

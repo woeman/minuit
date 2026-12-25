@@ -109,7 +109,7 @@ export class Game {
     L.scene.add(this.cat.root);
     const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0; this.cat.model?.hour?.(L.hour?.coat);   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
-    this.player.locked = false; this.player.posed = false; this.player.hang = 0;
+    this.player.locked = false; this.player.posed = false; this.player.hang = 0; this.creeping = false;
     this.rig.fixed = null; this.rig.snap(this.player);
     Object.assign(this.rig, { minD: .45, maxD: 2.6 });
     this.huhSaid.clear();
@@ -475,6 +475,22 @@ export class Game {
     this.failed();
   }
 
+  // Sneaking stays on until it is switched off, or he breaks into a run.
+  _creep(I, m) {
+    if (I.sneak) this.creeping = !this.creeping;
+    if (this.creeping && I.sprint && Math.hypot(m.x, m.y) > .5) this.creeping = false;
+    if (this.creeping !== this._crept) this.ui.sneak?.(this._crept = this.creeping);
+    return this.creeping;
+  }
+  // People whose legs are near enough to bump into. Anybody sat down has a seat round them already.
+  _legs() {
+    const p = this.player.pos, out = [], L = this.level; if (this.carrying) return out;
+    for (const h of new Set([...(L.humans || []), ...(L.people || [])])) {
+      const q = h.root.position; if (h.root.visible && !h.seat && !h.falling && Math.abs(q.y - p.y) < .5 && Math.abs(q.x - p.x) < 1 && Math.abs(q.z - p.z) < 1) out.push({ x: q.x, z: q.z, r: .13 });
+    }
+    return out;
+  }
+
   // ---------- every frame ----------
   update(dt) { this._update(dt); this.input.endFrame(); }
   _update(dt) {
@@ -503,7 +519,7 @@ export class Game {
     let ctrl = { x: 0, y: 0 };
     const auto = this.watch && this.autopilot && (this.mode === 'play' || this.mode === 'mirror');
     if (auto) ctrl = this.autopilot.update(dt, this);
-    else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: I.sneak, act: I.act }; }
+    else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: this._creep(I, m), sprint: I.sprint, dash: I.dash, act: I.act }; }
     if (this.mode === 'mirror') {
       if (!this.watch) {
         if (I.hit('arrowright', 'd')) this.setMirrorPose(this.mirror.pose + 1);
@@ -523,9 +539,10 @@ export class Game {
     this._stare();
     this.wince(dt);
     // he gets up when he is asked to move
-    if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.world)) { this.posing = false; this.player.posed = false; }
+    if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.dash || ctrl.world)) { this.posing = false; this.player.posed = false; }
 
-    this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
+    this.player.others = this.mode === 'play' ? this._legs() : [];
+    this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0, scene: true }, this.rig.yaw, L.world);
     this._inArms();
     L.update?.(dt);
     if (this.mode === 'play' && !L.cinematic && !this.switching) this.stealth(dt);
