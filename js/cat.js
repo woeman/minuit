@@ -3,6 +3,7 @@
 // every pose keeps his paws where they should be) and hands those joints to pepin-model.js, which draws him.
 import * as THREE from 'three';
 import { PepinModel } from './pepin-model.js';
+import { STANCES } from './stances.js';
 import { Paws, Tail, Habits, wash } from './cat-moves.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -111,12 +112,16 @@ export const POSES = {
     tailWrap: .75, tailUp: -.1, eyes: .6, ears: .85, sway: .06, grump: .95 }),
 };
 
+// The four stances, stood up ('creepy') and sat down ('creepySit').
+for (const k in STANCES) { POSES[k] = P(STANCES[k].stand); POSES[k + 'Sit'] = P(STANCES[k].sit); }
+
 // The poses shown in the mirror, with his names for them.
 export const MIRROR_POSES = [
   ['scorn', 'Not impressed'], ['sit', 'Sat'], ['sulk', 'Sulking'], ['statue', 'Town hall statue'], ['loaf', 'Loaf'], ['groom', 'Quick wash'],
   ['stretch', 'Stretch'], ['arch', 'Come any closer'], ['meow', 'Complaint'], ['tilt', 'You what?'],
   ['question', 'Question mark'], ['hunt', 'After a pigeon'], ['meerkat', 'Looking for t\u2019exit'],
   ['roll', 'Belly (don\u2019t)'], ['side', 'Lie-down'], ['curl', 'Kip'], ['stand', 'Stood up'],
+  ...Object.keys(STANCES).map(k => [k, STANCES[k].mirror]),
 ];
 
 function lerpPose(cur, tgt, k) {
@@ -199,6 +204,7 @@ export class Cat {
 
   // motion: { speed (m/s), crouch, hang, turn, jump, pitch, give }
   //   His paws follow how far his root has really moved; speed only says that he is walking, and is the most it can be.
+  //   stance: which of STANCES he is walking in, if any
   //   air: his paws are off the ground
   //   jump: a ready-made pose for this instant of a jump, pitch: nose up (radians), give: his Suspension
   update(dt, motion = {}) {
@@ -218,6 +224,11 @@ export class Cat {
     if (motion.jump) tgt = motion.jump;
     else if (motion.hang) tgt = POSES.hang;
     else if (this.poseName === 'groom') { tgt = clonePose(tgt); wash(tgt, this.poseTime); }
+    else if (this.poseName === 'prancy' && !(this.going > .1)) {                       // he can't keep his feet still
+      tgt = clonePose(tgt); const beat = Math.sin(this.poseTime * 6.5) * smooth(clamp(Math.sin(this.poseTime * 1.1) * 3 + 1, 0, 1)), high = STANCES.prancy.tap;
+      tgt.fl[1] += Math.max(0, beat) * high; tgt.fr[1] += Math.max(0, -beat) * high; tgt.fl[2] += Math.max(0, beat) * .012; tgt.fr[2] += Math.max(0, -beat) * .012;
+    }
+    const style = own && !motion.crouch ? STANCES[motion.stance]?.walk : null;
     if (motion.jump) {
       // the jump sets every joint itself; only his tail follows late, like the rope it is
       const { tailUp, tailCurl, tailWrap } = p, k = clamp(dt * 11, 0, 1);
@@ -232,7 +243,7 @@ export class Cat {
     const walk = sp > .035 && move.speed > .02 && own && !this.target.roll;
     const loose = !own || Math.abs(p.roll) > .1 || p.hipY < .06 || this.poseName === 'mischief';
     const at = this.paws.update(dt, settled, {
-      dx: move.dx, dz: move.dz, turn: move.turn, rate: motion.turn || 0, speed: sp, crouch: motion.crouch,
+      dx: move.dx, dz: move.dz, turn: move.turn, rate: motion.turn || 0, speed: sp, crouch: motion.crouch, style,
       walk, free: loose && !walk, snap: !dt || !own || (this.poseRate >= 20 && this.poseTime < .1),
     });
     const feet = {}; for (const k of ['fl', 'fr', 'bl', 'br']) feet[k] = V(at[k].x, at[k].y, at[k].z);
@@ -240,7 +251,7 @@ export class Cat {
     const { trot, duty, lag } = this.paws.g, ph = this.paws.gait * Math.PI * 2, mid = duty * Math.PI;
     const going = this.going = lerp(this.going || 0, walk ? 1 : 0, clamp(dt * 9, 0, 1)), low = motion.crouch ? .35 : 1;
     // his weight goes over whichever side is holding him up; walking he rises over each leg, trotting he bounces between them
-    const side = lerp(.0065, .003, trot) * going, rise = lerp(.0035, -.007, trot) * going * low, fore = ph - lag * Math.PI * 2 - mid;
+    const side = lerp(.0065, .003, trot) * going * (style?.sway ?? 1), rise = lerp(.0035, -.007, trot) * going * low * (style?.bounce ?? 1), fore = ph - lag * Math.PI * 2 - mid;
     const hipX = Math.cos(ph - mid) * side, shX = Math.cos(fore) * side * .8, hipBob = Math.cos((ph - mid) * 2) * rise, bob = Math.cos(fore * 2) * rise;
     const H0 = this.habits, live = this.live, idle = live * (1 - going);
     H0.update(dt, this.poseName || 'stand', this.root, live * lerp(1, .35, going));
@@ -288,10 +299,10 @@ export class Cat {
     const head = this.head;
     const lickBob = p.lick && this.poseName !== 'groom' ? Math.sin(t * 10) * .006 * p.lick : 0;
     // on the move his neck goes forward and his head stays level, whatever the rest of him is doing
-    const go = going * low, nod = (H0.sink * .012 + H0.sleepy * .01) * live;
+    const go = going * low * (style ? .3 : 1), nod = (H0.sink * .012 + H0.sleepy * .01) * live;
     const look = clamp(p.headYaw + (H0.yaw + clamp(this.turn * .11, -.55, .55)) * live, -1.25, 1.25);
     head.position.set(wig * .3 + bend * 1.5 + shift * .3 + Math.sin(look) * .012 * live, p.headY + bob * .2 + breathe * .6 + lickBob - go * lerp(.02, .012, trot) - nod, p.headZ + go * lerp(.012, .022, trot));
-    head.rotation.set(p.headP + lickBob * 6 + H0.pitch * live + go * .05 + nod * 6, look + (motion.look || 0), p.headRoll - bend * 2.5, 'YXZ');
+    head.rotation.set(p.headP + lickBob * 6 + H0.pitch * live + go * .05 + nod * 6, look + (motion.look || 0), p.headRoll - bend * 2.5 + H0.roll * live, 'YXZ');
     const nb = S.clone().add(V(0, .012, -.006));
     const hb = new THREE.Vector3(0, -.025, -.03).applyEuler(head.rotation).add(head.position);
     const nm = nb.clone().lerp(hb, .5); nm.y += .006;
@@ -343,6 +354,7 @@ export class Cat {
 
   _blink(dt) {
     this.blinkT -= dt;
+    if (this.poseName?.startsWith('creepy')) this.blinkT = Math.max(this.blinkT, .4);   // he doesn't
     if (this.blinkT < 0) { this.blink = .18; this.blinkT = 2.5 + Math.random() * 4; }
     if (this.blink > 0) { this.blink -= dt; return 1 - Math.sin((this.blink / .18) * Math.PI) * .95; }
     return 1;

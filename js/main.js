@@ -55,6 +55,7 @@ const ui = {
     setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden) {
     const e = $('#eye');
     e.style.opacity = v > .03 || hidden ? 1 : 0;

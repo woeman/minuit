@@ -15,11 +15,12 @@ const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 // Stride rate and footfall order are from measurements of walking cats (Gálvez-López and others, 2011): each back paw
 // is followed by the front paw on the same side about a fifth of a stride later. The rate is a quarter quicker than
 // theirs, because his legs are short under all that fur. Faster, the diagonal pairs close up into a trot.
-export function gaitAt(speed) {
-  const trot = smooth((speed - .8) / .5), lag = lerp(.2, .5, trot);
+// style: a stance's way of walking, from stances.js.
+export function gaitAt(speed, style) {
+  const trot = Math.max(smooth((speed - .8) / .5) * (style?.trot === 0 ? .5 : 1), (style?.trot || 0) * smooth((speed - .3) / .4)), lag = lerp(.2, .5, trot);
   return {
-    trot, lag, freq: clamp(2.37 * speed ** .628, .55, 4.6),
-    duty: lerp(.62, .45, trot) - .1 * smooth((speed - 1.4) / 1.2),      // the share of a stride each paw is down for
+    trot, lag, freq: clamp(2.37 * speed ** .628 * (style?.freq ?? 1), .5, 4.6),
+    duty: (lerp(.62, .45, trot) - .1 * smooth((speed - 1.4) / 1.2)) * (style?.duty ?? 1),      // the share of a stride each paw is down for
     off: { bl: 0, fl: 1 - lag, br: .5, fr: 1.5 - lag },
   };
 }
@@ -33,10 +34,10 @@ export class Paws {
   constructor() { this.gait = 0; this.rest = 1; this.at = {}; for (const f of PAWS) this.at[f] = { x: 0, y: 0, z: 0, up: false, s: 0, s0: 0, fx: 0, fy: 0, fz: 0, ox: 0, oy: 0, oz: 0, free: true, px: 0, pz: 0 }; }
 
   // base: where the pose wants each paw, { bl: [x, y, z], … }
-  // m: { dx, dz, turn } how far the body moved and turned this frame, speed, rate (of turning), crouch,
+  // m: { dx, dz, turn } how far the body moved and turned this frame, speed, rate (of turning), crouch, style (a stance's walk),
   //    walk: he is walking, free: the pose places his paws itself, snap: be there now
   update(dt, base, m) {
-    const g = this.g = gaitAt(m.speed), c = Math.cos(m.turn), s = Math.sin(m.turn), v = m.speed;
+    const g = this.g = gaitAt(m.speed, m.style), c = Math.cos(m.turn), s = Math.sin(m.turn), v = m.speed;
     if (m.walk) {
       if (this.rest > .25) this.gait = Math.floor(this.gait) + 1 + g.duty;   // a back paw goes first
       this.rest = 0; this.gait += dt * g.freq;
@@ -61,14 +62,14 @@ export class Paws {
 
   _stride(f, p, b, m, stay) {
     const { duty, freq, off } = this.g, v = m.speed, c = ((this.gait + off[f]) % 1 + 1) % 1, front = f[0] === 'f';
-    const narrow = m.crouch ? .75 : .55, x = b[0] * narrow, z = b[2] - (front ? .02 : 0);   // cats walk nearly along a line
+    const narrow = m.crouch ? .75 : m.style?.width ?? .55, x = b[0] * narrow, z = b[2] - (front ? .02 : 0);   // cats walk nearly along a line
     if (c < duty) {
       p.up = false; stay(p); p.y += (b[1] - p.y) * .5;
       p.z = clamp(p.z, z - .14, z + .14); p.x = clamp(p.x, b[0] - .07, b[0] + .07); p.gait = true; return;
     }
     const s = (c - duty) / (1 - duty);
     if (!p.up || !p.gait) { p.up = p.gait = true; p.s0 = Math.min(s, .9); p.fx = p.x; p.fy = p.y; p.fz = p.z; }
-    const k = clamp((s - p.s0) / (1 - p.s0), 0, 1), left = (1 - s) * (1 - duty) / freq, swing = (1 - p.s0) * (1 - duty) / freq;
+    const k0 = clamp((s - p.s0) / (1 - p.s0), 0, 1), k = k0 + (m.style?.hold || 0) * Math.sin(k0 * TAU) / TAU, left = (1 - s) * (1 - duty) / freq, swing = (1 - p.s0) * (1 - duty) / freq;
     let tx = x, tz = z + v * duty / freq / 2;
     if (!front && v < .85) {                                                 // back paw into the front paw's print
       const q = this.at['f' + f[1]], pz = q.px === undefined ? tz : q.pz - v * left, w = 1 - smooth((Math.abs(pz - tz) - .03) / .05);
@@ -78,7 +79,7 @@ export class Paws {
     const k2 = k * k, k3 = k2 * k, d = -v * swing;
     p.z = (2 * k3 - 3 * k2 + 1) * p.fz + (k3 - 2 * k2 + k) * d * .6 + (3 * k2 - 2 * k3) * tz + (k3 - k2) * d * .8;
     p.x = lerp(p.fx, tx, smooth(k));
-    const lift = (front ? .034 : .024) + this.g.trot * .016 - (m.crouch ? .006 : 0);
+    const lift = ((front ? .034 : .024) + this.g.trot * .016 - (m.crouch ? .006 : 0)) * (front ? m.style?.lift ?? 1 : Math.sqrt(m.style?.lift ?? 1));
     p.y = lerp(p.fy, b[1], k) + Math.sin(Math.PI * k ** .8) * lift * (1 - p.s0 * .5);
   }
 
@@ -125,40 +126,51 @@ export class Tail {
 
 // ---------- habits ----------
 // look: how far he looks about, in radians. every: how long he looks at one thing. away: he has turned his face away, and
-// glances back now and then to see whether anyone has noticed. sigh: seconds between sighs. doze: his eyes keep closing.
+// glances back now and then to see whether anyone has noticed. stare: he looks at whatever cat.stare is, and nothing else.
+// lean: how far he slowly tips his head over, this way and that. sigh: seconds between sighs. doze: his eyes keep closing.
 const HABITS = {
   stand: { look: .5, every: [1.4, 4] }, sneak: { look: .3, every: [.9, 2.4] }, question: { look: .3, every: [2, 5] },
   sit: { look: .6, every: [1.8, 5] }, meerkat: { look: .6, every: [.8, 2] }, hunt: { look: .06, every: [.3, 1] }, tilt: { look: .08, every: [2, 4] },
   loaf: { look: .3, every: [4, 9], doze: true }, sulk: { away: .42, sigh: 7, every: [3.5, 7] }, scorn: { away: .12, sigh: 11, every: [3, 6] }, disgust: { away: .15, sigh: 9, every: [2.5, 5] },
   statue: { look: 0, every: [9, 9] },
+  creepy: { look: .12, every: [4, 8], stare: true, lean: .42 }, creepySit: { look: .12, every: [4, 8], stare: true, lean: .5 },
+  proud: { look: .22, every: [3, 6] }, proudSit: { look: .2, every: [4, 8] }, prancy: { look: .5, every: [.5, 1.4] }, prancySit: { look: .6, every: [.6, 1.8] },
+  sheepish: { away: .5, sigh: 8, every: [1.2, 3] }, sheepishSit: { away: .55, sigh: 7, every: [1.5, 4] },
 };
+const POSED_AWAY = { scorn: 1, disgust: 1 };   // his face is turned away in the pose already
 const NONE = { look: 0, every: [2, 4] };
 
 export class Habits {
   constructor() {
     this.name = null; this.t = 0; this.yaw = this.pitch = 0; this.vy = this.vp = 0; this.toYaw = this.toPitch = 0; this.next = 1; this.back = 0; this.side = 1;
-    this.sighT = 9; this.nextSigh = 6; this.ear = [0, 1].map(() => ({ turn: 0, to: 0, next: between(1, 4), flick: 9, nextFlick: between(1, 7) })); this.live = 0; this.point = null; this.keen = 0;
+    this.sighT = 9; this.nextSigh = 6; this.ear = [0, 1].map(() => ({ turn: 0, to: 0, next: between(1, 4), flick: 9, nextFlick: between(1, 7) })); this.live = 0; this.point = null; this.keen = 0; this.stare = null; this.roll = this.toRoll = 0; this.nextRoll = 1.5;
   }
   // Something over there: he looks at it for a moment.
   notice(point, secs = 1) { this.point = point.clone(); this.keen = secs; }
 
+  // How far round, and how far up, something is from where he is facing.
+  _toward(q, root) { const p = root.position, d = Math.hypot(q.x - p.x, q.z - p.z); return [angDiff(root.rotation.y, Math.atan2(q.x - p.x, q.z - p.z)), Math.atan2(q.y - p.y - .3, d)]; }
+
   update(dt, name, root, still) {
     const H = HABITS[name] || NONE;
-    if (name !== this.name) { this.name = name; this.t = 0; this.next = between(.5, 1.4); this.side = Math.random() < .5 ? -1 : 1; this.toYaw = H.away ? H.away * (name === 'sulk' ? this.side : 1) : 0; this.toPitch = 0; this.back = 0; this.nextSigh = H.sigh ? between(1.5, 3) : 9; }
+    if (name !== this.name) { this.name = name; this.t = 0; this.next = between(.5, 1.4); this.side = Math.random() < .5 ? -1 : 1; this.toYaw = H.away ? H.away * (name in POSED_AWAY ? 1 : this.side) : 0; this.toPitch = 0; this.back = 0; this.nextSigh = H.sigh ? between(1.5, 3) : 9; }
     this.t += dt;
     if ((this.next -= dt) < 0) {
       if (H.away) {
-        const home = H.away * (name === 'sulk' ? this.side : 1);
-        this.back = this.back ? 0 : 1; this.toYaw = this.back ? (name === 'sulk' ? 0 : -.5) : home; this.toPitch = this.back ? -.06 : 0;
+        const home = H.away * (name in POSED_AWAY ? 1 : this.side);
+        this.back = this.back ? 0 : 1; this.toYaw = this.back ? (name in POSED_AWAY ? -.5 : 0) : home; this.toPitch = this.back ? -.06 : 0;
         this.next = this.back ? between(.6, 1.1) : between(...H.every);
       } else { this.toYaw = between(-1, 1) * H.look; this.toPitch = between(-.12, .16) * Math.min(1, H.look * 2); this.next = between(...H.every); }
     }
     let ty = this.toYaw * still, tp = this.toPitch * still;
     this.keen -= dt;
     if (this.keen > 0 && this.point) {
-      const p = root.position, d = Math.hypot(this.point.x - p.x, this.point.z - p.z);
-      ty = clamp(angDiff(root.rotation.y, Math.atan2(this.point.x - p.x, this.point.z - p.z)), -.95, .95); tp = -clamp(Math.atan2(this.point.y - p.y - .3, d), -.3, .55);
+      const [y, up] = this._toward(this.point, root); ty = clamp(y, -.95, .95); tp = -clamp(up, -.3, .55);
+    } else if (H.stare && this.stare) {
+      const [y, up] = this._toward(this.stare, root); if (Math.abs(y) < 2.1) { ty = clamp(y, -1.2, 1.2); tp = -clamp(up, -.3, .75); }   // behind him: he waits
     }
+    if ((this.nextRoll -= dt) < 0) { this.toRoll = H.lean ? (this.toRoll > 0 ? -1 : 1) * between(.3, 1) * H.lean : 0; this.nextRoll = between(3, 6); }
+    this.roll += ((H.lean ? this.toRoll : 0) - this.roll) * ease(H.lean ? 1.3 : 5, dt);
     // a head turns in one quick move and then stays put
     for (let left = Math.min(dt, .1); left > 1e-6;) { const h = Math.min(left, 1 / 120); left -= h; const w = 13; this.vy += ((ty - this.yaw) * w * w - this.vy * 2 * w) * h; this.yaw += this.vy * h; this.vp += ((tp - this.pitch) * w * w - this.vp * 2 * w) * h; this.pitch += this.vp * h; }
     // each ear listens on its own account, and flicks at nothing

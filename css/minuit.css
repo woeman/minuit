@@ -67,11 +67,12 @@ body.cut #objective, body.cut #eye, body.cut #prompt { opacity: 0 !important; }
 #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(242, 233, 216, .75); }
 #btns { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; pointer-events: auto; }
 #btns button { min-width: 88px; min-height: 52px; font-size: 14px; }
+#btns [data-btn="stance"] { grid-column: span 2; min-height: 36px; }
 #btns button.on { background: var(--brass); color: var(--ink); }
 body.touch #prompt kbd { display: none; }
 body.touch #subs { bottom: 170px; }
 body.touch #prompt { bottom: 264px; }
-@media (orientation: portrait) { body.touch #prompt { bottom: 330px; } }
+@media (orientation: portrait) { body.touch #prompt { bottom: 360px; } body.touch #subs { bottom: 200px; } }
 body.touch #watchBadge { bottom: 16px; }
 body.mirroring #watchBadge { bottom: auto; top: 16px; }
 /* nothing to steer in a scene, and Skip needs the corner; on the bus he can still moan */
