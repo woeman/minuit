@@ -13,6 +13,8 @@ import { setupRecord, clock, paws } from './record-ui.js';
 import { record } from './record.js';
 import { JUDGE } from './lines.js';
 import { Gauge } from './gauge.js';
+import { Pad } from './pad.js';
+import { showHavoc, showNudge } from './havoc-ui.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -76,8 +78,10 @@ const ui = {
   // One line of the run-through at the start (lesson.js), or null when it is over. text: for keys, and for a touch screen if that differs.
   lesson(l) {
     const e = $('#lesson'); e.classList.toggle('on', !!l); if (!l) return;
-    e.querySelector('p').innerHTML = touch && l.text[1] || l.text[0]; e.querySelector('span').textContent = `${l.n} of ${l.of}`;
+    e.querySelector('p').innerHTML = pad?.used && l.text[2] || (touch || pad?.used) && l.text[1] || l.text[0]; e.querySelector('span').textContent = `${l.n} of ${l.of}`;
   },
+  havoc: showHavoc,
+  nudge: showNudge,
   door(v) {
     const d = $('#doorRing'); d.style.opacity = v > .01 ? 1 : 0;
     d.querySelector('.arc').style.strokeDashoffset = 100.5 * (1 - v);
@@ -134,6 +138,7 @@ const ui = {
       info.duels && ['Won', 'a duel with a French cat, over nothing'],
       info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+    $('#havocEnd').innerHTML = info.havoc ? `<b>${info.havoc.rank}</b>${info.havoc.total.toLocaleString('en-GB')} havoc${info.havoc.best ? `, your best yet by this road` : info.havoc.was > info.havoc.total ? `. Best by this road: ${info.havoc.was.toLocaleString('en-GB')}` : ''}` : '';
     $('#gains').innerHTML = R.gains(info.gained || []);
   },
 };
@@ -151,6 +156,7 @@ let plan = 'bus';
 try { plan = attempt(localStorage.getItem('minuit-plan')).id; } catch { }
 function choosePlan(id) {
   plan = id; try { localStorage.setItem('minuit-plan', id); } catch { }
+  $('#bPlay small').textContent = attempt(id).name;
   $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.innerHTML = a.name + paws(a); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
 }
 choosePlan(plan);
@@ -163,6 +169,10 @@ function chooseNerve(id) {
   }
 }
 chooseNerve(nerve.pick);
+// The title asks a newcomer nothing: the plans and the difficulty stay folded away until they are wanted.
+function unfold(on) { $('#title').classList.toggle('more', on); $('#bMore').setAttribute('aria-expanded', on); $('#bMore').textContent = on ? 'Less' : 'Other ways out, and how hard it is'; }
+$('#bMore').onclick = () => unfold(!$('#title').classList.contains('more'));
+unfold(false);
 function startGame(watch, id = plan) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
@@ -183,6 +193,10 @@ $('#bResume').onclick = () => pause(false);
 $('#bRestart').onclick = () => { pause(false); G.next(G.levelId); };
 $('#hud').addEventListener('click', e => e.target.closest('button')?.blur());   // or Space and Enter would press it again
 $('#bPause').onclick = () => pause(true);
+$('#bHelp').onclick = () => G.guide.ask(true);
+const showHelp = () => { const b = $('#bGuide'); b.setAttribute('aria-pressed', G.guide.on); b.textContent = G.guide.on ? 'Hints when I’m stuck: on' : 'Hints when I’m stuck: off'; };
+$('#bGuide').onclick = () => { G.guide.set(!G.guide.on); showHelp(); };
+showHelp();
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
 $('#bLesson').onclick = () => G.lessonDone?.();
@@ -255,6 +269,14 @@ addEventListener('keydown', e => {
 $('#skip').onclick = () => G.skipCut();
 addEventListener('pointerdown', () => audio.start(), { once: true });
 
+// ---------- a game controller ----------
+const button = () => [...document.querySelectorAll('#title nav button.big, #end:not(.hidden) #bNext, #pause:not(.hidden) #bResume')].find(b => b.offsetParent);
+const pad = new Pad(input, {
+  pause: () => { if (G.mode !== 'title' && G.mode !== 'end' && G.mode !== 'mirror') pause(!paused); },
+  ok: () => { if (!$('#caught').classList.contains('hidden')) { if (performance.now() - caughtAt > 1000) caughtDone?.(); return true; } const b = button(); if (b) { b.click(); return true; } if (G.mode === 'cut' && G.cut) { G.skipCut(); return true; } return false; },
+  change: (on) => document.body.classList.toggle('pad', on),
+});
+
 // ---------- size ----------
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -284,7 +306,7 @@ if (drawn.has('speed')) { const t = document.createElement('div'); t.id = 'speed
 let last = performance.now(), turn = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(); if (!quick.due(now)) return;
-  const dt = (now - last) / 1000; last = now;
+  const dt = (now - last) / 1000; last = now; pad.update(Math.min(dt, .05));
   if (G.loading || paused || document.hidden) quick.rest(); else quick.drew(now);
   if (!paused) G.update(dt); else input.endFrame();
   const every = speed.now.shadow; renderer.shadowMap.autoUpdate = every === 1; if (every > 1 && turn++ % every === 0) renderer.shadowMap.needsUpdate = true;
