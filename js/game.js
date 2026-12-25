@@ -101,6 +101,7 @@ export class Game {
     this.cat.root.removeFromParent();
     this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
+    if (this.duel) { this.duel = null; this.ui.duel?.(null); this.audio?.habanera?.(false); }
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
     this.ui.lesson?.(null);
     nightfall();   // daylight, unless the level names its hour
@@ -475,7 +476,7 @@ export class Game {
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
     record.note(this); const gained = record.finish(this.plan, { secs, spotted: S.spotted, attempt: this.attempt, watched: S.watched });
     this.ui.end({ gained, photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
-      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0 });
+      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0, duels: S.duels || 0 });
     this.failed();
   }
 
@@ -524,6 +525,7 @@ export class Game {
     }
     if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.moan();
     if (this.mode === 'play' && !this.player.locked && I.stance && !auto) this.setStance();
+    if (this.duel && this.mode === 'play') ctrl = this.duel.steer(ctrl, dt);   // a fight reads the controls first (life/duel.js)
     this._stare();
     this.wince(dt);
     // he gets up when he is asked to move
@@ -532,12 +534,12 @@ export class Game {
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
     this._inArms();
     L.update?.(dt);
-    const live = this.mode === 'play' && !L.cinematic && !this.switching;
+    const live = this.mode === 'play' && !L.cinematic && !this.switching && !this.duel;   // nobody interrupts a duel
     this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
 
     // things to do nearby
     let near = null;
-    if (this.mode === 'play' && !this.player.locked && !this.player.arc && !this.tricks?.holding) {
+    if (this.mode === 'play' && !this.player.locked && !this.player.arc && !this.tricks?.holding && !this.duel) {
       const P = this.player.pos;
       let best = 1e9;
       for (const s of L.spots || []) {

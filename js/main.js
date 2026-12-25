@@ -6,6 +6,7 @@ import { Audio } from './audio.js';
 import { ATTEMPTS, attempt, after } from './attempts.js';
 import { Speed, PICKS, speed } from './speed.js';
 import { nerve } from './nerve.js';
+import { showDuel } from './duel-ui.js';
 import { setupMirror } from './mirror.js';
 import { describe } from './album.js';
 import { setupRecord, clock, paws } from './record-ui.js';
@@ -64,6 +65,7 @@ const ui = {
   },
   // plain: advice, with no key to press
   prompt(t, plain) { const p = $('#prompt'); if (t) { p.classList.toggle('plain', !!plain); p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  duel: showDuel,
   stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden, info) {
     gauge.set(v, hidden, info);
@@ -126,6 +128,7 @@ const ui = {
       info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
       info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
       info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
+      info.duels && ['Won', 'a duel with a French cat, over nothing'],
       info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
     $('#gains').innerHTML = R.gains(info.gained || []);

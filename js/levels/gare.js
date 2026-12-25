@@ -13,6 +13,7 @@ import { trolley, TROLLEY, suitcase, board, lettering } from '../rail.js';
 import { roof, ironColumn, departures, stationClock, photoBooth, sandwichStand, express, buffers, openCase } from '../station.js';
 import { drawing } from '../props.js';
 import { dalesPicture } from '../yorkshire.js';
+import { visit } from '../life/marcel.js';
 import { UI } from '../lines.js';
 
 export const MODELS = [];
@@ -131,7 +132,7 @@ export function build(game) {
   level.update = (dt) => {
     t += dt; const P = game.player, p = P.pos; sun.follow(p.x, Math.max(-22, p.z - 2)); for (const b of beams) b.tick(t);
     ride.grace = Math.max(0, (ride.grace || 0) - dt); porter.blind = ride.grace > 0 || ride.rest || !!level.flags.ending || ride.on; agent.blind = !!level.flags.ending || ride.on; commuter.blind = resident.blind = ride.on || !!level.flags.ending;
-    for (const h of level.people) h.update(dt); push(); ride.spot.pos.set(T.position.x, p.y < .2 ? p.y : 0, T.position.z);
+    for (const h of level.people) h.update(dt); marcel.update(dt); push(); ride.spot.pos.set(T.position.x, p.y < .2 ? p.y : 0, T.position.z);
     if (level.flags.away != null) { const v = Math.min(9, (level.flags.away += dt) * 1.1); london.position.z -= v * dt; }
     if (game.mode !== 'play' || level.flags.ending) return;
     if (ride.on) {
@@ -160,8 +161,11 @@ export function build(game) {
     { t: 10.0, hush: true, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [3.6, 6.4], line: 'backGare', cam: [-2.9, 1.2, 7.1] };
-  level.afterReturn = () => reset();
+  level.afterReturn = () => { reset(); marcel.reset(); };
   level.spots = [['board', -2.6, .4], ['horloge', CL.x - .1, CL.z + .75], ['booth', 8.5, -2.4], ['butty', -8.6, -2.6]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8)).concat([ride.spot, { pos: new THREE.Vector3(CASE.x - .3, 0, CASE.z), r: .85, label: 'Climb in', once: true, used: false, fn: climb }]);
+
+  // Marcel is leaving as well, he says. He is in the corner by the big window, for anybody who wants him.
+  const marcel = visit(game, level, { seat: [-7.0, 8.6, 100], off: [[-8.4, 9.1]], way: [-7.4, 7.6, -4.8, 8.6], near: (p) => p.z > 5.6, says: ['gareMarcel1', 'gareMarcel2'], ring: [-8.4, 7.3, -4.6, 8.9], view: -1, plan: ['slap', 'loaf'], title: 'On the concourse' });
 
   // Watch-me-play: behind the benches to the trolley, through the gate among the cases, and into the one that says YORKSHIRE.
   level.autopilot = [
