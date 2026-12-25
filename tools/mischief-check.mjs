@@ -5,6 +5,7 @@ import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
 import { LINES } from '../js/lines.js';
 import { CRIMES, MUFFLED } from '../js/mischief-lines.js';
+import { broad } from '../js/dialect.js';
 
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
@@ -41,7 +42,7 @@ for (const id of ['home', 'lobby']) {
     } else if (k.cheese) {
       const y = k.spot.pos.y; let q = null; for (let a = 0; a < 6.3 && !q; a += .3) { const x = k.at[0] + Math.sin(a) * .3, z = k.at[2] + Math.cos(a) * .3; if (Math.abs(W.groundAt(x, z, y) - y) < .03 && !W.blocked(x, z, y, .1)) q = [x, z]; }
       check(q, `${kid}: room to stand`); place(G, ...q, y); check(label === k.spot.label, `${kid}: the prompt offers it ("${label}")`); k.spot.fn(); run(G, .3); settle(G);
-      const c = G.level.mischief; check(c.mouth === k, `${kid}: in his mouth`); G.moan(); run(G, 6); { const m = said.map(l => l.text).find(t => MUFFLED.includes(t)); check(m, `${kid}: meows with his mouth full, "${m}"`); }
+      const c = G.level.mischief; check(c.mouth === k, `${kid}: in his mouth`); G.moan(); run(G, 6); { const m = said.map(l => l.text).find(t => MUFFLED.map(broad).includes(t)); check(m, `${kid}: meows with his mouth full, "${m}"`); }
       run(G, .5); check(k.obj.position.distanceTo(G.cat.root.position) < .5, `${kid}: goes where he goes`);
       spotNamed(G, 'Scoff').fn(); run(G, .3); settle(G); check(!c.mouth && !k.obj.visible && free(G), `${kid}: eaten`);
     } else if (kid === 'box') {

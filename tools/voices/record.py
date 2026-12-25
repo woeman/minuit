@@ -25,8 +25,11 @@ CAST = {
     'agent': dict(voice=6, speed=1.06, semi=1),
     'seller': dict(voice=2, speed=1.1, semi=-1),
     'busker': dict(voice=8, speed=1.0, semi=1.5),
+    'waitress': dict(voice=2, speed=1.1, semi=1),
+    'coachman': dict(voice=7, speed=.98, semi=-1.5),
 }
 STRANGER = dict(voice=7, speed=1.0, semi=0)               # anyone not listed yet
+WAITING = {'cilla'}                                       # needs a Scouse voice, not a French one: captions only until she has it
 # Pépin: two British voices blended, slowed and lowered. Nobody in particular.
 PEPIN = dict(blend={'bm_george': .55, 'bm_lewis': .45}, speed=.93, semi=-1.6)
 
@@ -75,6 +78,7 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('models'); a.add_argument('lines'); a.add_argument('out'); a.add_argument('--part', default='0/1'); a.add_argument('--only'); a.add_argument('--again', action='store_true'); a = a.parse_args()
     i, n = map(int, a.part.split('/')); made = {}
     for l in json.load(open(a.lines)):
+        if l['who'] in WAITING: continue
         path = os.path.join(a.out, l['key'] + '.mp3')
         if zlib.crc32(l['key'].encode()) % n != i or (a.only and a.only not in l['text'] and a.only != l['who']) or (os.path.exists(path) and not a.again): continue
         kind = Pepin if l['who'] == 'pepin' else People; m = made.get(kind) or made.setdefault(kind, kind(a.models))

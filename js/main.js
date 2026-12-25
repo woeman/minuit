@@ -48,7 +48,7 @@ const ui = {
     s.querySelector('.who').textContent = l.who;
     const main = s.querySelector('.fr'); main.textContent = l.text; main.lang = l.cat ? 'en-GB' : 'fr';
     s.querySelector('.en').textContent = l.sub;
-    s.classList.toggle('cat', !!l.cat);
+    s.classList.toggle('cat', !!l.cat); s.classList.toggle('ginger', l.id === 'cilla');
     s.classList.add('on');
   },
   objective(o) {

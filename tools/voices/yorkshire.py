@@ -20,7 +20,7 @@ def espeak(text, lang):
 # Quoted, but English. Lower case, no full stop.
 ENGLISH = set("""shoo|fat|day|now then|post|go|twah|late|station|mind t’doors|bit of cabbage|treasure|flea|kay|what|too cabbage|
 aren’t we fine|farmer see|birds|wazzo|bald mouse|you|what’s that?|oot|oh|four-twenties-ten-nine|got the cockroach|fat morning|
-dad’s beard|whisper|little moons|well|oi|window|chips|fourth|pfff|landau|yorkshire""".replace('\n', '').split('|'))
+dad’s beard|whisper|little moons|well|oi|window|chips|fourth|pfff|landau|yorkshire|liverpool|lad|we|yer what?|a thousand leaves|mind t’gap|i’ve lost|now, love|see|baggage|cabbage|next|noise|our|with this|fwomage""".replace('\n', '').split('|'))
 
 # Words to respell before anything else, or to give outright as /phonemes/.
 SAY = {

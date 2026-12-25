@@ -19,7 +19,7 @@ const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { G.upda
 const free = (G) => G.mode === 'play' && !G.player.locked && !G.player.posed && !G.carrying && G.cat.root.parent === G.level.scene;
 
 // skipping the opening of each level, straight away and half way through
-const NEW = ['metro', 'boulangerie', 'gare'], PLACES = ['home', 'lobby', 'street', 'office', ...NEW];
+const NEW = ['metro', 'boulangerie', 'gare', 'quai'], PLACES = ['home', 'lobby', 'street', 'office', ...NEW];
 for (const id of PLACES) for (const at of [0, 3, 9]) {
   const G = make(); G.load(id); run(G, at); G.skipCut(); run(G, .5);
   check(free(G), `${id}: opening skipped after ${at} s, he can move`);
@@ -65,6 +65,13 @@ for (const a of ATTEMPTS.filter(a => NEW.includes(a.levels[0]))) for (const skip
   check(held && went?.[0] === 'home' && went[1] === 'homecoming', `${a.id}: ends in Théo's arms${skip ? ', skipped' : ''}`);
   if (skip) { const H = make(); H.plan = a; ended = null; said = []; H.load('home', { scene: 'homecoming' }); run(H, 45); check(ended?.plan === a.id && said.some(l => l.text === LINES[a.home].fr), `${a.id}: its own last word on the sofa`); }
 }
+// Cilla: she follows him, her show runs out and she can be asked again, and if he is caught half way she is back in her basket
+{ const G = make(); G.load('quai'); G.skipCut(); const L = G.level, K = L.cilla, spot = k => L.spots.find(s => s.key === k), who = n => L.humans.find(h => h.id === n), show = () => { G.player.place(1, 0, 6, 90); K.place(1.6, 0, 6, 90); run(G, .5); if (!spot('kick').used) spot('kick').fn(); };
+  for (const h of L.humans) h.blind = true;
+  spot('latch').fn(); run(G, 3); G.player.place(-9, 0, -4, 90); run(G, 6); check(K.out && K.d < 1.2, `Cilla: let out, she comes to him (${K.d.toFixed(2)} m)`);
+  show(); run(G, 6); check(!K.out && who('coachman').crouch > 0, 'Cilla: the driver makes a fuss of her'); run(G, 25); check(K.out && !who('coachman').blind, 'Cilla: the fuss is over, and he is back at his door');
+  show(); run(G, 6); who('waitress').blind = false; G.caught(who('waitress')); poster.done(); let again = false; run(G, 30, () => { again ||= free(G) && !G.level.spots.find(s => s.key === 'latch').used; });   // the level is built afresh
+  const N = G.level, k = N.cilla; check(free(G) && again && !N.freed && !k.out && Math.hypot(k.p.x + 5.75, k.p.z + 5.49) < .1, 'Cilla: he is caught, she is back in the basket, and it can be done again'); }
 // the ending
 { const G = make(); G.load('home', { scene: 'homecoming' }); ended = null; run(G, 20); check(ended && ended.attempt === 47 && G.attempt === 48, 'he ends up on the sofa, and it counts as an attempt'); }
 process.exit(bad ? 1 : 0);

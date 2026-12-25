@@ -13,7 +13,7 @@ export const LOOKS = {
   salopette: { scarf: true },
   rose: { scarf: true },
 };
-const ON_FOOT = ['home', 'lobby', 'street'];
+const ON_FOOT = ['home', 'lobby', 'street', 'quai'];
 const suits = (look, level) => (!LOOKS[look].coat || ON_FOOT.includes(level)) && (LOOKS[look].scarf || level !== 'office');
 
 class Wardrobe {

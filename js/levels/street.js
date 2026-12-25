@@ -9,6 +9,7 @@ import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
 import { UI } from '../lines.js';
 import { Life } from '../life/index.js';
+import { streetEnds, placeBus, topSpeed, START, END } from './street-ends.js';
 
 export const MODELS = ['planter.box-long'];
 const SUN = [-9, 8.6, -4.2];
@@ -23,10 +24,10 @@ export function build(game) {
   // pavement, granite kerb, gutter, road, and the far pavement
   const flat = (w, d, m, x, y, z) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); return put(metric(q, { ox: x, oz: z }), m, x, y, z, g); };
   const paving = surface('paving'), tar = surface('asphalt'), granite = surface('stone', '#a3abb8', { rough: .9 }), cast = plain('#3a3c3d', { roughness: .55, metalness: .5 });
-  flat(64, 4.7, paving, 4, 0, -1.6); world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
-  flat(64, 9, tar, 4, -.12, -8.6); flat(64, 4, paving, 4, 0, -15.2);
-  for (const z of [-4.03, -13.12]) for (let x = -28; x < 36; x += 1.5) rbox(1.492, .16, .2, .012, granite, x + .75, -.155, z, g);
-  for (const z of [-4.3, -12.88]) box(64, .01, .3, granite, 4, -.12, z, g);
+  flat(62, 4.7, paving, 4, 0, -1.75); world.add([-26, -.12, -4.1], [34, 0, .3], 'pavement');
+  flat(66, 9, tar, 4, -.12, -8.6); flat(62, 4.1, paving, 4, 0, -15.15);
+  for (const z of [-4.03, -13.12]) for (let x = -29; x < 36.9; x += 1.5) rbox(1.492, .16, .2, .012, granite, x + .75, -.155, z, g);
+  for (const z of [-4.3, -12.88]) box(66, .01, .3, granite, 4, -.12, z, g);
   marking(6, .8, 'busword', (c, W, H) => { c.font = `700 ${H * 1.05}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BUS', W * .2, H * .54); c.fillText('BUS', W * .8, H * .54); }, 8.4, -.118, -7.35, g);
   for (let x = -24; x < 34; x += 4) marking(2, .12, 'dash', (c, W, H) => c.fillRect(0, 0, W, H), x, -.118, -8.6, g);
   for (const z of [-4.75, -6.75]) marking(7, .12, 'dash', (c, W, H) => c.fillRect(0, 0, W, H), 8.4, -.118, z, g);
@@ -45,7 +46,7 @@ export function build(game) {
     [-4.5, 10, { seed: 2 }],
     [5.5, 10, { seed: 4, shop: { name: 'Café du Coin', color: '#7a2a2a', awning: '#b23a32', lit: true } }],
     [15.5, 10, { seed: 6, shop: { name: 'Librairie Vasseur', color: '#23345e', awning: '#d8c9a3', lit: true } }],
-    [25.5, 10, { seed: 7 }],
+    [25.5, 10, { seed: 7 }], [32.75, 4.5, { seed: 17 }], [-22.75, 8.5, { seed: 18 }],   // the last two are the corners
   ];
   for (const [x, w, o] of fronts) { const f = facade(w, o); f.position.set(x, 0, .6); f.rotation.y = Math.PI; g.add(f); }
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
@@ -55,9 +56,8 @@ export function build(game) {
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
   }
-  for (const [x, o] of [[29.5, { seed: 12, shop: { name: 'Fromagerie', color: '#28503c', awning: '#d8c9a3' } }], [-19.6, { seed: 13 }]]) { const f = facade(10, o); f.position.set(x, 0, -17.2); g.add(f); }
-  for (const [x, r, s] of [[38, -Math.PI / 2, 15], [-32, Math.PI / 2, 16]]) { const f = facade(24, { seed: s }); f.position.set(x, 0, -8); f.rotation.y = r; g.add(f); } // the street ends at a crossing
-  flat(8, 40, tar, -30, -.125, -8); flat(8, 40, tar, 37, -.125, -8);
+  for (const [x, w, o] of [[29.8, 10.4, { seed: 12, shop: { name: 'Fromagerie', color: '#28503c', awning: '#d8c9a3' } }], [-20.8, 12.4, { seed: 13 }]]) { const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f); }
+  streetEnds(g, game);   // a cross street at each end, which the bus comes in by
 
   // Street furniture: a café terrace, a kiosk, an advertising column, trees, lamps, a scooter.
   const terr = [];
@@ -117,18 +117,18 @@ export function build(game) {
   const STAND = { x: 12.2, z: -2.9 };
   for (const h of [commuter, student, owner]) scene.add(h.root);
   // the bus and its driver
-  const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
+  const B = bus(); B.position.y = -.12; placeBus(B, START); g.add(B);
   const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = B.userData.bus = true;
   const busFloor = world.add([0, -.12, -6.8], [0, .23, -4.3], 'bus'); busFloor.on = false;   // solid, until he gets on
   busFloor.max[1] = 2.6;
 
   const STOP = 8.6, MID = STOP - .4;
-  const state = { phase: 'wait', t: 0, x: -40, v: 0, doors: 0, buses: 0 };
+  const state = { phase: 'wait', t: 0, x: START, v: 0, doors: 0, buses: 0 };
   const level = {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.8, rot: 90 },
     objective: UI.objStreet, humans: [commuter, student, owner], people: [commuter, student, owner, driver], owner, flags: {}, bus: state,
-    light: { exposure: .85, sun: SUN, sky: 2.1, box: [[-27, -.12, -17.4], [36, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
+    light: { exposure: .85, sun: SUN, sky: 2.1, box: [[-34, -.12, -17.4], [42, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
 
   const resetPeople = () => {
@@ -148,11 +148,12 @@ export function build(game) {
     studentT += dt;
     const up = studentT % 9 > 6.8;
     student.blind = !up; student.head.rotation.x = up ? 0 : .5; student.scanAmp = up ? .6 : 0;
-    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 24)) { state.phase = 'arrive'; state.x = -40; state.v = 13; if (!state.buses) game.say('late'); }
+    if (state.phase === 'wait' && game.mode !== 'cut' && state.t > (state.buses ? 4 : 16)) { state.phase = 'arrive'; state.x = START; state.v = 6; }
     if (state.phase === 'arrive') {
       const d = STOP - state.x;
-      state.v = Math.min(13, Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
+      state.v = Math.min(state.v + dt * 2.6, topSpeed(state.x), Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
       state.x += state.v * dt;
+      if (!state.buses && !state.late && state.x > -34) { state.late = true; game.say('late'); }   // as it comes round the corner
       if (d < .02) { state.x = STOP; state.phase = 'open'; state.t = 0; game.sound('doors'); if (P.pos.x > 2 && !state.buses) game.say('busHere'); }
     }
     if (state.phase === 'open') {
@@ -169,10 +170,10 @@ export function build(game) {
       if (state.doors === 0) { state.phase = 'leave'; state.t = 0; }
     }
     if (state.phase === 'leave') {
-      state.v = Math.min(14, state.v + dt * 2.5); state.x += state.v * dt;
-      if (state.x > 60) { state.phase = 'wait'; state.t = 0; state.buses++; resetPeople(); }
+      state.v = Math.min(topSpeed(state.x), state.v + dt * 2.5); state.x += state.v * dt;
+      if (state.x > END) { state.phase = 'wait'; state.t = 0; state.buses++; resetPeople(); }
     }
-    B.position.x = state.x; B.setDoors(state.doors); B.visible = state.phase !== 'wait';
+    placeBus(B, state.x); B.setDoors(state.doors); B.visible = state.phase !== 'wait';
     // boarding through the middle door
     busFloor.on = state.phase !== 'wait' && !level.flags.boarding;
     busFloor.min[0] = state.x - 5.5; busFloor.max[0] = state.x + 5.5;

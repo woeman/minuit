@@ -14,6 +14,8 @@ import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
 import { Mischief } from '../mischief.js';
 import * as Props from '../mischief-props.js';
+import { postcard } from '../coach.js';
+import { NAME } from '../lines-cilla.js';
 
 export const MODELS = [...HOME_MODELS];
 
@@ -175,10 +177,16 @@ export function build(game) {
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
       owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
     } },
-    { t: 1.4, fn: () => { if (game.stats.mischief.size > 1) game.say('damage'); game.say(game.plan?.home || 'coda1'); owner.reach = .55; } },
+    { t: 1.4, fn: () => { if (game.stats.mischief.size > 1) game.say('damage'); game.say(game.plan?.home || 'coda1'); owner.reach = .55; if (game.plan?.id === 'quai') readCard();  } },
     { t: 3.4, hush: true, fn: () => { owner.reach = .1; } },   // out of the way of the photo
     { t: 4.3, hush: true, fn: () => game.finish() },
   ];
+
+  // Cilla got home: there is a postcard, and he reads it.
+  const readCard = () => {
+    const card = owner.held = postcard(NAME), eye = new THREE.Vector3(); owner.body.add(card); owner.reach = 0; owner.lookAt = eye;
+    game.anim(() => { card.getWorldPosition(eye); return owner.held === card; });
+  };
 
   const free = g => !g.player.locked && !g.player.arc;
   level.update = (dt) => {
