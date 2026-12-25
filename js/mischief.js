@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { POSES } from './cat.js';
-import { MUFFLED } from './mischief-lines.js';
+import { MUFFLED, CRIMES } from './mischief-lines.js';
+import { BILL } from './record-words.js';
 import { plain } from './assets.js';
 import { put } from './shapes.js';
 import { rng } from './materials.js';
@@ -127,7 +128,7 @@ export class Mischief {
   get P() { return this.game.player; }
   say(id, opts) { if (!this.quiet) this.game.say('m:' + id, opts); }
   later(secs, fn) { const at = this.t + secs; (this.todo = this.todo || []).push({ at, fn }); }
-  done(id) { this.game.stats.mischief.add(id); }
+  done(id) { this.game.stats.mischief.add(id); if (!this.quiet) this.game.havoc?.add(BILL[id] || 'Mischief', 25 + Math.min(200, (CRIMES[id] || 0) / 2), id); }
   sound(n) { if (!this.quiet) this.game.sound(n); }
   spot(at, r, label, fn, more) { const s = { pos: new V3(...at), r, label, fn, once: false, used: false, ...more }; this.level.spots.push(s); return s; }
   add(obj, at, rot = 0) { obj.position.set(...at); obj.rotation.y = rot * Math.PI / 180; this.scene.add(obj); return obj; }
