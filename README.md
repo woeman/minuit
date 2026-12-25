@@ -50,6 +50,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/lines.js` | Every line in the game: the French with its subtitle and what Pépin mutters about it, the things he can judge, and the moans behind the meow button. Add an ad lib to a list there and it is in the game. |
 | `js/attempts.js`, `js/lines-attempts.js` | The list of escape plans and which levels each is made of, and the words for the newer ones. |
 | `js/rail.js`, `js/station.js`, `js/bread.js` | What the newer levels are built from: the Métro train and luggage trolley; the station's roof, trains and signs; the bakery's bread, ovens and van. |
+| `js/cilla.js`, `js/lines-cilla.js` | Cilla: how she looks, follows and chips in; and every word she and the people at the coach say. Her name is `NAME` at the top of the lines file. |
+| `js/coach.js` | The coach to Liverpool, her basket, the booksellers' boxes, the barriers and the postcard. |
 | `js/mischief.js` | Pépin's bad behaviour, ready to use in any level: knocking things off, scratching, stealing cheese, boxes to sit in or go about under, and who turns to look. |
 | `js/mischief-props.js`, `js/mischief-lines.js` | The things he breaks, steals and hides in; what he says about each, and what it costs Théo. |
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
@@ -58,7 +60,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie`, `gare` or `toits` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `roofs-check.mjs` makes sure he can't fall off the rooftops or get stuck on them, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie`, `gare` or `toits` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `roofs-check.mjs` makes sure he can't fall off the rooftops or get stuck on them, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 
@@ -94,6 +96,7 @@ Théo turns up in every one of them.
 
 **The other plans.** Each is one level, then the sofa.
 
+- **The Liverpool coach** (`js/levels/quai.js`): let Cilla, a ginger Scouse cat, out of the waitress's basket while the waitress takes the coffees round. She walks with you to the coach. Tell her to kick off, and while the driver makes a fuss of her, climb the suitcases and press the green button. She gets home. Théo is behind you. A postcard comes later.
 - **The Métro** (`js/levels/metro.js`): keep behind the seats and drinks machines, past an accordionist and the woman who checks tickets, and be at the edge of the platform when the doors open. Théo is getting off.
 - **The bread van** (`js/levels/boulangerie.js`): through the shop at the customers' heels, make a noise in the bakery, and hide in the basket bound for Calais. It is Théo's order for the office.
 - **Gare du Nord** (`js/levels/gare.js`): ride the luggage trolley past the gate, then climb into the suitcase with YORKSHIRE on it. It is Théo's suitcase.

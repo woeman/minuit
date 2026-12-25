@@ -40,6 +40,7 @@ export const WARDROBE = {
       { key: 'moss', name: 'Moor green', yarn: ['#2f3a24', '#8c7c47'], bands: [12, 1], fr: 'Écharpe verte' },
       { key: 'oat', name: 'Oatmeal', yarn: ['#978566', '#6b5a40'], bands: [14, 1], fr: 'Écharpe beige' },
     ] },
+    { key: 'reds', name: 'Cilla\u2019s', cross: true, colours: [{ key: 'red', name: 'Red and white', yarn: ['#a3141c', '#d8d0c0'], bands: [6, 3], fr: 'Écharpe de supporter, rouge et blanche' }] },
     { key: 'theo', name: 'Théo\u2019s, but small', cross: true, colours: [{ key: 'red', name: 'Red', yarn: ['#5e2422', '#451917'], bands: [40, 1], fr: 'La même écharpe que son papa' }] },
   ],
 };

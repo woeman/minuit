@@ -2,6 +2,7 @@
 // name: on the title screen. home: the line Théo says at the end (in lines.js). To add an attempt, add it here.
 export const ATTEMPTS = [
   { id: 'bus', name: 'The 38 bus', levels: ['home', 'lobby', 'street', 'bus', 'office'], home: 'coda1' },
+  { id: 'quai', name: 'The Liverpool coach', levels: ['quai'], home: 'codaQuai' },
   { id: 'metro', name: 'The Métro', levels: ['metro'], home: 'codaMetro' },
   { id: 'boulangerie', name: 'The bread van', levels: ['boulangerie'], home: 'codaBread' },
   { id: 'gare', name: 'Gare du Nord', levels: ['gare'], home: 'codaGare' },

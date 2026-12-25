@@ -8,11 +8,12 @@
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
 import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
 import * as ROOFS from './lines-toits.js';
+import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpool
 import { MISCHIEF_LINES } from './mischief-lines.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
 
 export const WHO = {
-  ...MORE.WHO, ...ROOFS.WHO,
+  ...MORE.WHO, ...COACH.WHO, ...ROOFS.WHO,
   ...STREET_WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
@@ -21,7 +22,7 @@ export const WHO = {
 const P = (en) => ({ who: 'pepin', en });
 
 export const LINES = {
-  ...MORE.LINES, ...ROOFS.LINES,
+  ...MORE.LINES, ...COACH.LINES, ...ROOFS.LINES,
   // ---------- the flat, morning ----------
   leave1: { who: 'owner', fr: 'Bon, mon petit chou, je file au boulot\u00a0!', en: 'Right, my little cabbage, I\u2019m off to work!', called: 'cabbage', inOrder: true, back: [
     ['What did he just call me? Mon SHOE?', 'I\u2019m nobody\u2019s shoe, pal.'],
@@ -203,7 +204,7 @@ export const LINES = {
 // ---------- things to turn his nose up at ----------
 // Each level hands out the places; the words are here. label is what the prompt says.
 export const JUDGE = {
-  ...MORE.JUDGE, ...ROOFS.JUDGE,
+  ...MORE.JUDGE, ...COACH.JUDGE, ...ROOFS.JUDGE,
   fire: ['Judge the fireplace', '\u2018Cheminée.\u2019 Sounds like a perfume. It\u2019s a hole wi\u2019 soot in.'],
   books: ['Judge the books', 'Not one in English. Hundreds o\u2019 pages, and half t\u2019letters are silent.'],
   guitar: ['Judge the guitar', 'He sings to me on that. \u2018La la la.\u2019 That\u2019s t\u2019best French he does.'],
@@ -226,7 +227,7 @@ export const JUDGE = {
   bstop: ['Read the bus stop', '\u2018Arrêt.\u2019 It means stop. I wish they would.'],
 };
 for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
-export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT, ...ROOFS.JUDGE_AT };   // how many there are in each level
+export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT, ...COACH.JUDGE_AT, ...ROOFS.JUDGE_AT };   // how many there are in each level
 
 Object.assign(LINES, MISCHIEF_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
@@ -235,7 +236,7 @@ Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the wea
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.
 // They are shuffled and dealt like cards, so none comes round again until he has got through the lot.
 export const MOANS = {
-  ...MORE.MOANS, ...ROOFS.MOANS,
+  ...MORE.MOANS, ...COACH.MOANS, ...ROOFS.MOANS,
   any: [
     'Half their letters don\u2019t turn up for work.',
     '\u2018Oiseaux.\u2019 That\u2019s \u2018birds\u2019. Seven letters, and they say \u2018wazzo\u2019.',
@@ -311,7 +312,7 @@ export const MOANS = {
 
 // What he is up to: his own words, in the corner of the screen.
 export const UI = {
-  ...MORE.UI, ...ROOFS.UI,
+  ...MORE.UI, ...COACH.UI, ...ROOFS.UI,
   objHome: 'Get out o\u2019 this flat',
   objDoor: 'Get that front door open',
   objLeave: 'Leg it, before he comes back again',
@@ -327,6 +328,7 @@ export const DRESSING = {
   bobble: ['It\u2019s a hat wi\u2019 a ball on. It\u2019s warm. Say nowt.', 'Somebody\u2019s gran knitted that. Show some respect.'],
   beret: ['No. No. Get it off me.', 'A beret. On me. I can never go home now.', 'If anyone from Skipton sees this, I\u2019m on an exchange.'],
   wool: ['Proper wool, that. Off a proper sheep.', 'That\u2019ll do for a wet Tuesday at t\u2019match.'],
+  reds: ['Red and white. She\u2019d be unbearable about this.', 'It\u2019s a football scarf. It\u2019s a LANCASHIRE football scarf. \u2026It\u2019s right warm, mind.'],
   theo: ['It\u2019s HIS. It smells of him. Coffee and vowels.', '\u2018Écharpe.\u2019 Get this sneeze off me neck.'],
   hat: ['Draughty, now.', 'Ears are cold. Thanks for that.'],
   scarf: ['Neck\u2019s cold. That\u2019s Paris for you.', 'Collar\u2019s back, then. Like a parcel wi\u2019 a label on.'],
