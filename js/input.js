@@ -95,6 +95,7 @@ export class Input {
   get jump() { return this.enabled && (this.hit(' ') || this.tapped.has('jump')); }
   get act() { return this.enabled && (this.hit('e', 'enter') || this.tapped.has('act')); }
   get sneak() { return this.enabled && (this.down('c', 'shift', 'control') || this.btn.has('sneak')); }
+  get stance() { return this.enabled && (this.hit('f') || this.tapped.has('stance')); }
   get meow() { return this.enabled && (this.hit('m') || this.tapped.has('meow')); }
 
   endFrame() { this.pressed.clear(); this.tapped.clear(); this.look.x = this.look.y = 0; this.pinch = 1; }
