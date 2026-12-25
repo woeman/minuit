@@ -12,7 +12,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // Phones get fewer layers and hairs. (Tests without a browser get the small version too.)
 const small = typeof window === 'undefined' || matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-const LAYERS = small ? 14 : 30;
+const LAYERS = small ? 11 : 22;
 const HAIRS = small ? 7000 : 26000;
 const TUFTS = small ? 6000 : 19000;
 
@@ -118,7 +118,7 @@ void RE_Direct_Fur(const in IncidentLight l, const in vec3 p, const in vec3 n, c
   float a = dot(t, h) + .06 + furLean * .25, b = dot(t, h) - .12 + furLean * .35;
   float s1 = pow(max(0., 1. - a * a), 20.), s2 = pow(max(0., 1. - b * b), 11.);
   o.directDiffuse += l.color * facing * mix(.35, 1., across) * m.diffuseColor * RECIPROCAL_PI;
-  o.directSpecular += l.color * facing * furShade * uGloss * (uShine * s1 * .30 + uGlow * s2 * .30) * RECIPROCAL_PI;
+  o.directSpecular += l.color * facing * furShade * uGloss * (uShine * s1 * .30 + uGlow * s2 * .42) * RECIPROCAL_PI;
   // light coming through the edge of the coat from behind
   float through = pow(clamp(dot(-l.direction, v), 0., 1.), 2.) * .8 + .2;
   o.directSpecular += l.color * uGlow * furEdge * through * clamp(nl + .75, 0., 1.) * furShade * .8 * RECIPROCAL_PI;
@@ -138,7 +138,7 @@ function hook(mat, uniforms, vert, frag) {
 const SKY_HOOK = ['#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (furIs > .5) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * furShade * (uShine * (.10 + .34 * furEdge) + uGlow * (.14 + .75 * furEdge));
   // daylight in the levels is as strong as real daylight; black fur sends back very little of it
-  if (furIs > .5) { reflectedLight.directDiffuse *= .46; reflectedLight.directSpecular *= .55; reflectedLight.indirectDiffuse *= .52; reflectedLight.indirectSpecular *= .62; }`];
+  if (furIs > .5) { reflectedLight.directDiffuse *= .27; reflectedLight.directSpecular *= .17; reflectedLight.indirectDiffuse *= .52; reflectedLight.indirectSpecular *= .62; }`];
 // One bad pixel would bloom into a glowing spot on his forehead, so nothing on him may be brighter than a highlight.
 const CALM_HOOK = ['#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, 0., 3.); if (!(dot(outgoingLight, vec3(1.)) >= 0.)) outgoingLight = vec3(.01);\n#include <opaque_fragment>'];
 const LIGHT_HOOK = ['#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FRAG_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Fur\n'];
@@ -321,6 +321,24 @@ function eyeMaterial(U) {
   ]);
 }
 
+// Eyelids: short fur combed down towards the lashes, with a dark line where the lids meet.
+function lidMaterial(U) {
+  return hook(new THREE.MeshStandardMaterial({ name: 'pepin-lid', roughness: 1 }), U, [
+    ['#include <common>', '#include <common>\nvarying vec3 vStrand; varying vec3 vLid;'],
+    ['#include <begin_vertex>', `#include <begin_vertex>
+      vLid = position / ${DATA.eye.r.toFixed(5)}; vStrand = normalize(normalMatrix * (vec3(vLid.x * vLid.y, -dot(vLid.xz, vLid.xz), vLid.z * vLid.y) + vec3(0., -.001, 0.)));`],
+  ], [
+    ['#include <common>', '#include <common>\nuniform sampler2D uStrands; uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uWarm; varying vec3 vLid;'],
+    LIGHT_HOOK, SKY_HOOK, CALM_HOOK,
+    ['#include <map_fragment>', `
+      vec4 hair = texture2D(uStrands, vec2(atan(vLid.x, vLid.z) * .42, vLid.y * .07 + vLid.x * .02)), fine = texture2D(uStrands, vec2(atan(vLid.x, vLid.z) * .8 + .3, vLid.y * .13));
+      float lash = smoothstep(.03, .16, vLid.y), shade = mix(hair.r * .5 + hair.g * .5, fine.g, .4);
+      diffuseColor.rgb = mix(uRoot, mix(uTip, uWarm, fine.g * .4), .25 + .7 * shade) * mix(.12, .85, lash);
+      furShade = mix(.35, 1.1, shade) * mix(.1, 1., lash); furLean = (hair.g - .5) * .5;`],
+    ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n furEdge = .12;'],
+  ]);
+}
+
 // ---------- Pépin ----------
 export class PepinModel {
   constructor(cat) {
@@ -350,10 +368,10 @@ export class PepinModel {
     for (const k in at) coat.setAttribute(k, at[k]);
     // Every second layer comes first, so the far view and the mirror can stop halfway and still see the whole coat.
     const order = Array.from({ length: LAYERS }, (_, i) => i), half = order.filter(i => i % 2 === 0 || i === LAYERS - 1);
-    order.sort((a, b) => half.includes(b) - half.includes(a) || a - b);
+    order.sort((a, b) => half.includes(b) - half.includes(a) || b - a);   // outside in, so hidden ones cost little
     coat.setAttribute('layer', new THREE.InstancedBufferAttribute(Float32Array.from(order, i => (i / (LAYERS - 1)) ** .85 * .82), 1));
     coat.instanceCount = LAYERS;
-    this.coat = skinned(coat, coatMaterial(U)); this.coat.receiveShadow = true;
+    this.coat = skinned(coat, coatMaterial(U)); this.coat.receiveShadow = true; this.coat.renderOrder = 1;   // after the tufts, which hide most of it
     const here = new THREE.Vector3(), eye = new THREE.Vector3();
     this.coat.onBeforeRender = (r, scene, cam) => {
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
@@ -470,7 +488,7 @@ export class PepinModel {
   // Eyes, eyelids, teeth and tongue.
   _face(U) {
     const E = DATA.eye, H = this.bones.head, J = this.bones.jaw, K = HEAD_SCALE;
-    const lidMat = new THREE.MeshStandardMaterial({ color: '#0d0a0a', roughness: .75 }), eye = eyeMaterial(U);
+    const lidMat = lidMaterial(U), eye = eyeMaterial(U);
     const ball = new THREE.SphereGeometry(E.r - .0002, 32, 24), lidGeo = new THREE.SphereGeometry(E.r + .0004, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     this.eyes = [];
     for (const s of [1, -1]) {

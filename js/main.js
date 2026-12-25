@@ -206,7 +206,7 @@ function pause(on) {
 function backdrop() { return G.open('home', { backdrop: true }, dozing); }
 function dozing() {
   G.mode = 'title';
-  G.player.place(2.45, 0, 1.35, 150); G.player.posed = true; G.cat.setPose('curl', 50);
+  G.player.place(2.45, 0, 1.35, 113); G.player.posed = true; G.cat.setPose('curl', 50);
   G.level.owner.root.visible = false;
   let a = 0;
   G.rig.fixed = (dt) => {

@@ -273,7 +273,7 @@ for (let i = 0; i < Hd.P.length; i += 3) {
   const p = h.clone().applyMatrix4(headM);
   const nk = step(-.018, -.05, h.z) * .5;
   put(p, n.applyMatrix3(headR), lie.applyMatrix3(headR), [['head', (1 - isJaw) * (1 - nk) + 1e-4], ['jaw', isJaw], ['neck1', nk * (1 - isJaw)]],
-    [len, ao, len ? 1 : 0, nose ? 1 : inMouth ? .7 : socket || rim > .5 ? .5 : 0], tint);
+    [len, ao, len ? 1 : 0, nose ? 1 : inMouth ? .7 : 0], tint);
 }
 out.idx.push(...Array.from(Hd.I, i => i + base));
 
