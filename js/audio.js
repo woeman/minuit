@@ -2,6 +2,7 @@
 // What surrounds you (city, footsteps, engine) is in soundscape.js.
 import { Soundscape } from './soundscape.js';
 import { Voice } from './voice.js';
+import { NOISES } from './cat-noises.js';
 
 // Which recordings stand for a sound: [name, loudness, speed, seconds later]
 const TAKES = {
@@ -10,6 +11,7 @@ const TAKES = {
   nudge: [['glass', .4, () => 1.3 + Math.random() * .2]], nudgeMetal: [['clang', .16, 1.7]], nudgeCard: [['card', .3, 1.6]], smash: [['smash', .75, 1], ['smash', .5, 1.25, .05], ['glass', .35, 1.5, .16], ['glass', .25, 1.8, .3], ['glass', .18, 2.1, .46]],
   crash: [['china', .7, 1], ['smash', .4, .85, .03], ['china', .3, 1.7, .17], ['china', .2, 2.1, .33]], clang: [['clang', .6, () => .8 + Math.random() * .15]], crumple: [['card', .55, .8], ['soft', .3, .8, .08]], rake: [['scratch', .4, () => .85 + Math.random() * .25], ['rip', .3, () => .75 + Math.random() * .2, .06]],
   tap: [0, .22, .44].map(w => ['glass', .5, () => 1.1 + Math.random() * .1, w]), pad: [['soft', .4, 1.2], ['soft', .3, 1.35, .06]], thump: [['land', .55, 1.1], ['soft', .4, 1, .07]],
+  hiss: [['hiss', .4, () => .84 + Math.random() * .1]], growl: [['growl', .5, () => .8 + Math.random() * .1]], purr: [['purr', .42, 1]],   // any cat; Pépin's own noises are in cat-noises.js
 };
 export class Audio {
   constructor() { this.ctx = null; this.on = true; this.musicOn = true; this.music = null; this.voicesOn = true; this.voice = new Voice(this); }
@@ -45,6 +47,13 @@ export class Audio {
     const takes = TAKES[name];
     if (takes && this.scape?.clips[takes[0][0]]) { for (const [n, gain, rate, when] of takes) this.scape.clip(n, { gain, rate: typeof rate === 'function' ? rate() : rate, when }); return; }
     const f = this[name]; if (f) f.call(this);
+  }
+  // One of Pépin's cat noises. Returns how long it lasts, in seconds, or 0 if nothing can be heard.
+  cat(kind) {
+    if (!this.ctx || !this.on) return 0;
+    const N = NOISES[kind], clip = N.clips[(Math.random() * N.clips.length) | 0], rate = N.rate[0] + Math.random() * (N.rate[1] - N.rate[0]), n = this.scape?.clip(clip, { gain: N.gain, rate });
+    if (!n) { this[N.made]?.(); return .6; }
+    return n.s.buffer.duration / rate;
   }
   meow() {
     const c = this.ctx, t = this.t, o = c.createOscillator(), g = c.createGain();

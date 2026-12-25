@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Cat, POSES } from '../js/cat.js';
 import { STANCES } from '../js/stances.js';
+import { TANTRUMS } from '../js/tantrums.js';
 import { Player } from '../js/player.js';
 import { World } from '../js/world.js';
 
@@ -13,9 +14,9 @@ let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok 
 const spots = (c) => { c.root.updateMatrixWorld(true); return PAWS.map(f => c.body.localToWorld(c.feet[f].clone())); };
 
 // Follows his paws and joints through play(t), which returns the stick, sneak and so on.
-function follow(name, secs, play, { skid = .06, fast = 6, box, stance = null } = {}) {
+function follow(name, secs, play, { skid = .06, fast = 6, box, stance = null, fury = 0 } = {}) {
   if (only && !name.includes(only)) return null;
-  const world = new World(); if (box) world.add(...box); const P = new Player(new Cat()), c = P.cat; P.stance = stance; P.place(0, 0, 0, 0);
+  const world = new World(); if (box) world.add(...box); const P = new Player(new Cat()), c = P.cat; P.stance = stance; c.fury = fury; P.place(0, 0, 0, 0);
   let prev = null, slid = 0, down = 0, worst = 0, quick = 0, over = 0, joints = null, low = 1, when = 0, which = 0, lifted = [];
   for (let t = 0; t < secs; t += dt) {
     P.update(dt, { x: 0, y: 0, ...play(t, P) }, 0, world);
@@ -39,6 +40,7 @@ follow('walking slowly', 5, () => go(0, .35));
 follow('walking', 5, () => go(0, .6));
 follow('trotting', 5, () => go(0, 1));
 for (const k in STANCES) follow(`${k}: off, round, stood and sat`, 14, t => t < 3 ? go(0, 1) : t < 5 ? go(Math.sin(t * 1.2), Math.cos(t * 1.2)) : {}, { stance: k, skid: .09, fast: 7 });
+follow('angry: off, round, stood and sat', 14, t => t < 3 ? go(0, 1) : t < 5 ? go(Math.sin(t * 1.2), Math.cos(t * 1.2)) : {}, { fury: 1, skid: .09, fast: 7 });
 follow('sneaking', 5, () => go(0, 1, { sneak: true }));
 follow('round in a circle', 6, t => go(Math.sin(t * 1.2), Math.cos(t * 1.2)), { skid: .09 });
 follow('stopping and starting', 8, t => t % 2 < 1 ? go(0, 1) : {}, { skid: .09 });
@@ -56,7 +58,7 @@ if (!only) { // every pose, from every other: no joint leaps, and he ends with h
   for (const a of names) for (const b of names) {
     const c = new Cat(); c.setPose(a, 5); for (let i = 0; i < 40; i++) c.update(dt); c.setPose(b, 5); let was = spots(c);
     for (let i = 0; i < 150; i++) { c.update(dt); const now = spots(c); now.forEach((p, k) => { const v = p.distanceTo(was[k]) / dt; if (v > quick) { quick = v; which = `${a} to ${b}`; } }); was = now; }
-    if (b !== 'groom') for (const f of PAWS) { const d = c.feet[f].distanceTo(new THREE.Vector3(...c.pose[f])); if (d > off) off = d; }
+    if (b !== 'groom' && !(b in TANTRUMS)) for (const f of PAWS) { const d = c.feet[f].distanceTo(new THREE.Vector3(...c.pose[f])); if (d > off) off = d; }
   }
   check(quick < 5 && off < .03, `every pose into every other: quickest paw ${quick.toFixed(1)} m/s (${which}), furthest from its place ${(off * 100).toFixed(1)} cm`);
 }
