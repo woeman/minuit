@@ -19,7 +19,11 @@ Théo has two files of his own. `theo.py` makes his head (`owner.glb`, with the 
 
 then pack them with the same command as above. A new look is an entry in `LOOKS` in `theo.py` and one in `js/wardrobe.js`.
 
-It needs Python with numpy and Pillow. How they move is in `js/human.js`, how skin, hair and cloth catch the light is in `js/people.js`.
+`MORPH` in `build.py` lists the shapes a face can make. After adding one, build everybody again; after adding a line, give it a face and moves in
+`js/acting.js` (`node tools/acting-check.mjs` says which are missing; until then its punctuation decides).
+
+It needs Python with numpy and Pillow. How they move is in `js/human.js`, how they act (faces, gestures, and
+which go with which line) is in `js/acting.js`, how skin, hair and cloth catch the light is in `js/people.js`.
 
 ## Licence
 

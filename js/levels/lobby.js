@@ -1,5 +1,6 @@
 // Level 2: the building's hall. The concierge watches from her lodge; Pépin waits for someone to open the big door.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, sign, facade, sky, shaft, tree } from './common.js';
@@ -16,7 +17,7 @@ export const MODELS = ['chair.dining', 'plant.table', 'decor.vase-brass'];
 const X0 = -3, X1 = 3, Z0 = 0, Z1 = 12, C = 4.2;
 
 export function build(game) {
-  const scene = new THREE.Scene();
+  const hour = nightfall('lobby'), scene = new THREE.Scene();
   const world = new World();
   const blockers = [];
   const g = new THREE.Group(); scene.add(g);
@@ -71,7 +72,7 @@ export function build(game) {
   flat(24, 4, surface('paving'), 0, -.01, -2.3); flat(24, 8, surface('asphalt'), 0, -.12, -8.2); box(24, .13, .2, surface('stone', '#cfc8ba'), 0, -.13, -4.3, g);
   const opp = facade(14, { seed: 3, shop: { name: 'Boulangerie Martin', color: '#6e2a2a', awning: '#8a2f2a', lit: true } }); opp.position.set(0, 0, -13); opp.userData.dynamic = true; g.add(opp);
   const tr = tree(4); tr.position.set(3.4, 0, -3.4); g.add(tr);
-  const SUN = [-2.2, 5.2, -7.5]; sky(scene, { sun: SUN }); const beam = shaft(scene, [0, 3.75, -.1], 2.1, .55, SUN, 6.5, .03);
+  sky(scene, hour); const beam = shaft(scene, [0, 3.75, -.1], 2.1, .55, hour.dir, 6.5, .03, hour.warm);
 
   // The concierge's lodge: glazed front, lace curtain, desk.
   const LX = 1.85, lz0 = 2.4, lz1 = 6.4, LC = 2.9;
@@ -171,8 +172,8 @@ export function build(game) {
   }
   { const L = at(new THREE.Group(), 0, 2.95, 6, g); cyl(.006, .006, C - 3.5, iron, 0, .55, 0, L, 6); turned([[0, .56], [.02, .55], [.05, .5], [.16, .44], [.17, .42]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2; tube([[Math.sin(a) * .165, .43, Math.cos(a) * .165], [Math.sin(a) * .13, .02, Math.cos(a) * .13]], .007, brass, L, 1, 6); } lathe([[.13, .02], [.163, .42]], M.glass(.22), 0, 0, 0, L, 6).castShadow = false; turned([[0, -.05], [.012, -.045], [.03, 0], [.14, .015], [.14, .03], [0, .03]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 3; i++) { const a = i * 2.09; cyl(.009, .009, .08, plain('#efe7d2'), Math.sin(a) * .045, .1, Math.cos(a) * .045, L, 10); turned([[0, 0], [.011, .014], [.006, .035], [0, .05]], glow, Math.sin(a) * .045, .18, Math.cos(a) * .045, L, 10); } lamps.push({ pos: [0, 3.18, 6], color: [1, .86, .7], power: 11, r: .12 }); }
   lamps.push({ pos: [2.3, 1.04, 3.62], color: [1, .82, .62], power: 2.2, r: .06, dir: [0, -1, 0], edge: -.2 }, { pos: [2.45, 2.6, 4.6], color: [1, .82, .62], power: 2.6, r: .1 }, { pos: [1.4, 2.0, 10.4], color: [1, .86, .7], power: 1.6, r: .1 }, { pos: [-2.1, 3.0, 13.6], color: [1, .88, .62], power: 5, r: .4 });
-  // the morning sun reaches in over the door, and through it when it opens
-  lights(scene, { sun: '#ffe9cc', sunPos: [SUN[0] * 2, 1 + SUN[1] * 2, 6 + SUN[2] * 2], sunAt: [0, 1, 6], sunI: 16, hemi: 1.5, sky: '#d9e2e8', ground: '#5a4a3a', shadowSize: 10, mapSize: game.low ? 2048 : 4096 });
+  // the moon reaches in over the door, and through it when it opens
+  lights(scene, { hour, sunPos: [hour.dir[0] * 2, 1 + hour.dir[1] * 2, 6 + hour.dir[2] * 2], sunAt: [0, 1, 6], hemi: 1.5, shadowSize: 10, mapSize: game.low ? 2048 : 4096 });
 
   // People.
   const concierge = new Human(PEOPLE.concierge);
@@ -187,7 +188,7 @@ export function build(game) {
     id: 'lobby', scene, world, blockers, camOpts: { ceiling: C, floor: 0 },
     spawn: { x: -1.0, y: 0, z: 9.0, rot: 180 },
     objective: UI.objHall, humans: [concierge, resident, postman, owner], owner, flags: {},
-    light: { exposure: 1.15, sun: SUN, sky: 1.4, lamps, box: [[-3.2, 0, -5], [3.2, C, 14]], cell: .15, probes: [{ pos: [0, 1.7, 3.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [-.2, 1.7, 8.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [2.4, 1.8, 5.2], min: [LX, 0, lz0], max: [X1, LC, lz1] }, { pos: [0, 2.5, -3] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.4, lamps, box: [[-3.2, 0, -5], [3.2, C, 14]], cell: .15, probes: [{ pos: [0, 1.7, 3.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [-.2, 1.7, 8.2], min: [X0, 0, 0], max: [X1, C, Z1] }, { pos: [2.4, 1.8, 5.2], min: [LX, 0, lz0], max: [X1, LC, lz1] }, { pos: [0, 2.5, -3] }] },
   };
 
   // Door: 0 shut, 1 open.

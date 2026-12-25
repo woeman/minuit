@@ -4,6 +4,7 @@ import { M, rng } from './materials.js';
 import { surface, plain, metric } from './assets.js';
 import { put, box, rbox, cyl, turned, tube, sheet, curve, pillow } from './shapes.js';
 import { drawing } from './props.js';
+import { now } from './night.js';
 
 export const L = 11, W = 2.5, FLOOR = .35, H = 2.45;   // H: inside height
 const V2 = THREE.Vector2, TOP = 2.98, SIDE = W / 2, DOORS = [L / 2 - 1.1, -.4], WHEELS = [L / 2 - 2.3, -L / 2 + 2.2], DOORW = 1.24;
@@ -45,7 +46,7 @@ export function shell(o = {}) {
   end(.32, 1.02, paint); end(1.02, 1.16, teal); end(2.44, 2.95, plain('#0c0d0e', { roughness: .1, clearcoat: 1 })); const ws = end(1.16, 2.44, plain('#26302f', { roughness: .02, transparent: true, opacity: o.inside ? .08 : .3, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2 })); ws.castShadow = false;
   box(2.3, .09, .05, rub, 0, .3, L / 2 + .015, g); display('38  QUAI DES LUMIÈRES', 1.9, .27, 0, 2.66, L / 2 - .055, g);
   for (const s of [-1, 1]) {
-    for (const [x, r, c] of [[.93, .085, 1], [.73, .065, 1]]) { const c0 = turned([[0, 0], [r, 0], [r + .012, .02], [r + .012, .03], [r, .032], [r * .9, .012], [0, .004]], ch, s * x, .74, L / 2 - .07 - (x > .9 ? .05 : .012), g, 28); c0.rotation.x = Math.PI / 2; const l = put(new THREE.SphereGeometry(r * .95, 22, 10, 0, 7, 0, 1.1), plain('#eef4f6', { roughness: .04, emissive: '#fff3d8', emissiveIntensity: 2.2 }), s * x, .74, L / 2 - .1 - (x > .9 ? .05 : .012), g); l.rotation.x = Math.PI / 2; l.scale.y = .6; }
+    for (const [x, r, c] of [[.93, .085, 1], [.73, .065, 1]]) { const c0 = turned([[0, 0], [r, 0], [r + .012, .02], [r + .012, .03], [r, .032], [r * .9, .012], [0, .004]], ch, s * x, .74, L / 2 - .07 - (x > .9 ? .05 : .012), g, 28); c0.rotation.x = Math.PI / 2; const l = put(new THREE.SphereGeometry(r * .95, 22, 10, 0, 7, 0, 1.1), plain('#eef4f6', { roughness: .04, emissive: '#fff3d8', emissiveIntensity: now.lamps ? 24 : 2.2 }), s * x, .74, L / 2 - .1 - (x > .9 ? .05 : .012), g); l.rotation.x = Math.PI / 2; l.scale.y = .6; }
     rbox(.12, .07, .03, .012, plain('#d8791c', { roughness: .15 }), s * 1.08, .6, L / 2 - .1, g);
     tube([[s * (SIDE - .06), 2.55, L / 2 - .15], [s * (SIDE + .1), 2.6, L / 2 + .16], [s * (SIDE + .14), 2.42, L / 2 + .24]], .018, rub, g, 16, 8); rbox(.2, .4, .09, .04, rub, s * (SIDE + .14), 2.02, L / 2 + .24, g); face(.16, .35, M.mirror(), s * (SIDE + .14), 2.22, L / 2 + .193, g, Math.PI);
     tube([[s * .25, 1.17, L / 2 + .02], [s * .55, 1.3, L / 2 + .035], [s * .95, 1.95, L / 2 - .07]], .009, rub, g, 12, 6);
@@ -98,4 +99,13 @@ export function cabin(o = {}) {
 const adverts = i => drawing('advert' + i % 6, 1024, 152, (c) => { const P = [['#223a5e', '#f0d9a0', 'Musée du Quai · les nocturnes du jeudi'], ['#b8432f', '#fff1dc', 'Le Marché de Minuit, tous les vendredis'], ['#e3d7bd', '#26323a', 'Apprendre le piano, même tard'], ['#2d6152', '#f1ead6', 'Prenez le vélo, prenez votre temps'], ['#d5a13a', '#231d18', 'Festival des Toits · du 3 au 12 juin'], ['#48365c', '#f0dfe6', 'Perdu ? Trouvé ! Le bureau des objets trouvés']][i % 6], r = rng(i + 3); c.fillStyle = P[0]; c.fillRect(0, 0, 1024, 152); c.globalAlpha = .35; for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? P[1] : '#000'; c.beginPath(); c.arc(760 + r() * 260, r() * 152, 14 + r() * 50, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = P[1]; c.font = '600 48px Georgia'; c.textBaseline = 'middle'; c.fillText(P[2], 36, 78, 760); });
 
 // The whole bus as seen from the street. setDoors(0..1) opens both doors.
-export function bus(o = {}) { const s = shell(o), c = cabin(); c.position.y = FLOOR; s.add(c); return s; }
+export function bus(o = {}) { const s = shell(o), c = cabin(); c.position.y = FLOOR; s.add(c); if (now.lamps) headlights(s); return s; }
+// After dark: the glow of its lamps, the lit cabin, and the light they throw on the road ahead.
+function headlights(s) {
+  s.userData.glow = [...[-1, 1].map(q => ({ at: [q * .83, .74, L / 2 + .02], color: [1, .84, .58], k: .55 })), { at: [0, 2.0, 2.5], color: [1, .8, .55], k: .12 }, { at: [0, 2.0, -2.5], color: [1, .8, .55], k: .12 }];
+  const g = new THREE.PlaneGeometry(6.4, 13); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+    fragmentShader: 'varying vec2 u; void main(){ float z = 1. - u.y, x = ( u.x - .5 ) * 2., w = .22 + .75 * z, k = exp( -pow( abs( abs( x ) - .26 ) / ( w * .55 ), 2. ) ) * smoothstep( 0., .06, z ) * pow( 1. - z, 1.4 ) * smoothstep( 1., .7, abs( x ) ); gl_FragColor = vec4( vec3( 1., .86, .62 ) * k * 5., 1. ); }' }));
+  m.position.set(0, .012, L / 2 + 6.4); m.rotation.y = 0; m.renderOrder = 1; m.raycast = () => { }; s.add(m);
+}
