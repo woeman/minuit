@@ -64,7 +64,7 @@ export function build(game) {
   // Street furniture: a café terrace, a kiosk, an advertising column, trees, lamps, a scooter.
   const terr = [];
   for (const [x, z] of [[-1.6, -1.2], [.4, -1.2]]) {
-    const t = bistroTable(); t.g.position.set(x, 0, z); g.add(t.g);
+    const his = x > 0, t = bistroTable({ bare: his }); t.g.position.set(x, 0, z); g.add(t.g); t.g.userData.dynamic = his;   // Marcel's own table, which gets knocked about (life/duel.js)
     world.add([x - .32, .7, z - .32], [x + .32, .76, z + .32], 'table'); world.add([x - .08, 0, z - .08], [x + .08, .7, z + .08], 'table');
     world.addHide([x - .45, 0, z - .45], [x + .45, .6, z + .45], 'terrace');
     for (const s of [-1, 1]) { const c = bistroChair(); c.g.position.set(x + s * .55, 0, z); c.g.rotation.y = -s * Math.PI / 2; g.add(c.g); world.add([x + s * .55 - .21, .45, z - .21], [x + s * .55 + .21, .49, z + .21], 'chair'); }
@@ -153,7 +153,7 @@ export function build(game) {
   let studentT = 0;
   level.update = (dt) => {
     const P = game.player; sunlight.follow(P.pos.x + 2, -4);
-    state.t += dt;
+    if (!(life.marcel.duel.on && (state.phase === 'wait' || state.phase === 'open'))) state.t += dt;   // the 38 can wait
     // student mostly looks at the phone, glancing up now and then
     studentT += dt;
     const up = studentT % 9 > 6.8;
@@ -223,7 +223,7 @@ export function build(game) {
     weather: { light: sunlight, area: [-26, -17.6, 34, .7], drips: [...awn, [7.68, 2.5, -4.02, 11.12], [7.68, 2.5, -2.48, 11.12]], roofs: [...awn.map(([a, , , b]) => [a, -1.0, b, .4]), [7.7, -4.0, 11.1, -2.5]] },
     flock: { n: 16, homes: [[-3.2, -2.9, .9], [-.6, -2.7, 1.1], [4.9, -.9, .7], [15.2, -2.3, 1.2], [-9.6, -1.8, 1.1]],
       perches: [...[-7.2, -6.7, -3.4, -1.7, -1.2, 1.4, 1.8, 3.1, 6.4, 8.9, 9.3, 12.2].map(x => [x, 8.545, -.13, Math.PI]), ...[8.2, 8.55, 9.4, 10.5].map(x => [x, 2.59, -3.95, Math.PI]), [3.0, 2.47, -3.45, 2.6], [3.5, 2.47, -3.52, 3.1], [-7.4, 8.545, -.13, Math.PI], [-9.0, 8.545, -.13, Math.PI]] },
-    marcel: { seat: [2.5, -.08, 215], off: [[1.0, -.04], [-3.4, -.04], [-7.0, -.04]] },
+    marcel: { seat: [2.5, -.08, 215], off: [[-2.9, -1.95], [-3.4, -.04], [-7.0, -.04]], way: [1.55, -1.75, 2.2, -.75], near: (p) => p.z > -3.6, mine: 'marcel2', ring: [-3.1, -3.3, 1.0, -1.62], table: { g: terr[1].g, x: .4, z: -1.2, y: .757 } },
     crowd: (c) => {
       // Camille and Lucas are off to catch the bus as well
       const bus = () => state.phase === 'open' && state.t > 1.8 && state.t < 5, ride = [[11.9, -1.7], [12.6, -3.5], [13.1, -4.6]], mum = c.add({ who: 'mother', bus, ride, route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
@@ -239,8 +239,8 @@ export function build(game) {
     { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
     { go: [.45, -1.45] }, { until: g => unseen(g, 4.5), sneak: true },
     { go: [4.7, -1.3] }, { go: [4.85, -2.25] },
-    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },
-    { go: [5.3, -1.45] }, { go: [7.25, -1.45] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
+    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },   // between the column and the newspapers, and round the back: she hears a cat go by
+    { go: [5.35, -2.3] }, { go: [5.35, -3.45] }, { go: [7.6, -3.65] }, { go: [MID, -3.95] }, { wait: 3 },
   ];
   return level;
 }

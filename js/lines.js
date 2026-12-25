@@ -13,9 +13,9 @@ import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpoo
 import { MISCHIEF_LINES } from './mischief-lines.js';
 import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
-import { THEO_LINES } from './lines-theo.js';   // Théo's hot air
 import * as MIMES from './lines-mimes.js';
 import { LINES as LURES } from './lines-lure.js';
+import { THEO_LINES } from './lines-theo.js';   // Théo's hot air
 import { FIND_LINES } from './lines-keepsakes.js';
 import { TEMPER_LINES } from './lines-temper.js';
 

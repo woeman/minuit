@@ -13,6 +13,7 @@ import { suitcase } from '../rail.js';
 import { coach, COACH, basket, bookbox, barrier, slate } from '../coach.js';
 import { Cilla } from '../cilla.js';
 import { Life } from '../life/index.js';
+import { seeOff } from '../life/marcel.js';
 import { UI } from '../lines.js';
 
 export const MODELS = ['planter.box-long'];
@@ -47,8 +48,8 @@ export function build(game) {
   // ---------- the café side ----------
   const seeds = [[-44, 24], [-33, 21], [-22, 22, 'Librairie du Pont'], [-11, 23], [0, 20, 'Café du Quai'], [11, 25], [22, 26, 'Fromagerie'], [33, 27], [44, 28], [55, 24]], fronts = seeds.map(([x, seed, name]) => { const f = facade(11, { seed, shop: name ? { name, color: name[0] === 'C' ? '#6a2424' : name[0] === 'L' ? '#23345e' : '#28503c', awning: name[0] === 'C' ? '#8f2f2a' : '#d8c9a3', lit: true } : null }); f.position.set(x, 0, FRONT); g.add(f); return f; });
   solid([WEST - 1, 0, FRONT - .6], [EAST + 1, 9, FRONT + .24], 'facade');
-  const tables = []; for (const [x, bare] of [[-3.6, 1], [-1.5, 0], [.6, 1], [2.7, 0]]) {
-    const z = -4.55, t = bistroTable({ bare: !!bare }); t.g.position.set(x, 0, z); g.add(t.g); tables.push(x);
+  let his = null; const tables = []; for (const [x, bare] of [[-3.6, 1], [-1.5, 0], [.6, 1], [2.7, 0]]) {
+    const z = -4.55, t = bistroTable({ bare: !!bare }); t.g.position.set(x, 0, z); g.add(t.g); tables.push(x); if (x === .6) { t.g.userData.dynamic = true; his = t.g; }
     world.add([x - .32, .7, z - .32], [x + .32, .76, z + .32], 'table'); world.add([x - .08, 0, z - .08], [x + .08, .7, z + .08], 'table'); world.addHide([x - .5, 0, z - .5], [x + .5, .6, z + .5], 'terrace');
     for (const s of [-1, 1]) { const c = bistroChair(); c.g.position.set(x + s * .56, 0, z); c.g.rotation.y = -s * Math.PI / 2; g.add(c.g); world.add([x + s * .56 - .21, .45, z - .21], [x + s * .56 + .21, .49, z + .21], 'chair'); }
   }
@@ -106,14 +107,24 @@ export function build(game) {
   addMime(game, level, 'mimette', { range: 5, roam: [-5.2, -3.7, 5.6, -1.2], beats: [{ x: .2, z: -3.2, face: 90, act: 'wall', secs: 8, look: -90 }, { x: 3.2, z: -2.2, face: 0, act: 'brolly', secs: 8, look: 250 }] });
   const kitty = level.cilla = new Cilla(game, level, [HOME.x, HOME.z + .06, 20]);
   const nest = basket(); nest.userData.bake = true; nest.position.set(HOME.x, 0, HOME.z); nest.rotation.y = 20 * Math.PI / 180; g.add(nest); world.add([HOME.x - .29, 0, HOME.z - .31], [HOME.x + .29, .44, HOME.z + .3], 'basket');
-  const life = new Life(game, level, { flock: { n: 9, homes: [[-1.4, -2.9, 1.1], [-8.2, 5.8, 1.0], [10.6, 5.4, .8]], perches: [-5.4, 3.4, 5.2, 14.2].map(x => [x, TOP, WALL + .2, Math.PI]) } });
+  const life = new Life(game, level, { flock: { n: 9, homes: [[-1.4, -2.9, 1.1], [-8.2, 5.8, 1.0], [10.6, 5.4, .8]], perches: [-5.4, 3.4, 5.2, 14.2].map(x => [x, TOP, WALL + .2, Math.PI]) },
+    // Marcel has a second terrace, and a second chance at you
+    marcel: { seat: [1.5, -3.85, -60], off: [[2.05, -3.5], [2.1, -3.95]], way: [-1.2, -3.8, 1.4, -2.7], near: (p) => p.z < -1.6, says: ['quaiMarcel1', 'quaiMarcel2'], mine: 'marcel2', ring: [-2.4, -4.05, 1.8, -2.55], table: { g: his, x: .6, z: -4.55, y: .757 }, view: 1, plan: ['slap', 'table'], title: 'By the river', lift: .06 } });
+  // Cilla wouldn't miss it: from her basket, or from a seat at the end.
+  life.marcel.onDuel = (e) => {
+    const say = (k) => game.say(k, { quiet: e === 'hit' }), out = kitty.state !== 'caged';
+    if (e === 'start') { heckled = 0; if (out) { kitty.busy = true; kitty.go([[-2.85, -3.4]], 2.2, () => { kitty.yaw = Math.PI / 2; kitty.act('sit', 5); }); } game.anim((() => { let t = 0; return dt => { t += dt; if (!life.marcel.duel.on) return false; if (t > 4 && !game.talking) { say('ringside1'); return false; } return true; }; })()); }
+    else if (e === 'hit') { if (++heckled === 4) say('ringside2'); else if (heckled === 6) say('ringside3'); }
+    else { say(e === 'won' ? 'ringside4' : 'ringside5'); if (out) { kitty.busy = false; kitty.follow(); } }
+  };
 
+  let heckled = 0;
   // ---------- the waitress goes to and fro; the driver minds his door ----------
   const F = level.flags, atNest = () => { const L = level.freed; if (F.ending || game.mode !== 'play') return; if (!L) game.say('waitGo', { quiet: true }); else if (!F.missed) { F.missed = true; game.say('waitGone', { quiet: true }); } };
   const rounds = [{ x: HOME.x + .62, z: -5.05, face: -125, wait: 5.5, fn: atNest }, { x: HOME.x + 1.2, z: -5.75 }, { x: 1.9, z: -5.75 }, { x: 2.55, z: -5.45, face: 12, wait: 9.5, fn: () => { if (!F.ending) game.say('waitCoffee', { quiet: true }); } }, { x: 1.6, z: -5.8 }, { x: HOME.x + 1.2, z: -5.75 }];
   const POST = { x: DOOR + .85, z: 5.0 };
   const reset = () => {
-    level.freed = false; F.missed = F.near = F.met = false; F.kick = 0; nest.userData.door(0); kitty.reset();
+    level.freed = false; F.missed = F.near = F.met = false; F.kick = 0; nest.userData.door(0); kitty.reset(); life.marcel.reset();
     waitress.root.position.set(HOME.x + .62, 0, -5.05); waitress.yaw = -125 * Math.PI / 180; waitress.setPath(rounds, true); driver.root.position.set(POST.x, 0, POST.z); driver.yaw = driver.faceTo = -Math.PI / 2; driver.setPath([]); driver.crouch = driver.reach = 0; driver.lookAt = null; driver.keepLook = false; knock.used = true; latch.used = false; press.used = false; seen = {};
   };
 
@@ -201,7 +212,7 @@ export function build(game) {
   const busy = () => waitress.pi >= 3 && waitress.pi < 5 && waitress.root.position.x > .5;
   level.autopilot = [
     { go: [-8.2, -4.3] }, { go: [-7.6, -3.9], sneak: true }, { until: busy, sneak: true }, { go: [-6.2, -4.4] }, { go: [HOME.x + .2, HOME.z + .72], r: .18 }, { act: true }, { wait: 2.6 },
-    { go: [-6.6, -4.2] }, { go: [-6.4, -2.2] }, { go: [-5.4, .8] }, { go: [-5.0, 4.6] }, { go: [-5.0, 6.7] }, { act: true }, { wait: 3 }, { go: [-1.4, 6.3] }, { until: g => !g.talking && kitty.d < 1.5 },
+    { go: [-6.6, -4.2] }, { go: [-4.4, -3.3] }, { go: [-1.1, -3.1] }, ...seeOff(life.marcel), { go: [-4.4, -2.9] }, { go: [-6.4, -2.2] }, { go: [-5.4, .8] }, { go: [-5.0, 4.6] }, { go: [-5.0, 6.7] }, { act: true }, { wait: 3 }, { go: [-1.4, 6.3] }, { until: g => !g.talking && kitty.d < 1.5 },
     { go: [1.4, 5.9] }, { until: () => !knock.used }, { act: true }, { until: () => F.kick > 5 && driver.crouch }, { go: [4.9, 5.3] }, { go: [5.5, 5.25] }, { jump: [5.55, .3, 4.62] }, { wait: .25 }, { jump: [6.2, .58, 4.62] }, { wait: .25 }, { jump: [6.86, .86, 4.6] }, { wait: .5 }, { act: true }, { wait: 60 },
   ];
   return level;

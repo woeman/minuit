@@ -19,6 +19,12 @@ export const LINES = {
   heyAgain: C('Back already, are yer? Come ’ead, lad. Same again, only good this time.'),
   stuck: C('Any time yer like, la! It’s only me ’ole life in ’ere!'),
 
+  ringside1: C('A SCRAP! Go ’ead, Pépin! Batter ’im!'),
+  ringside2: C('Get in! Right in the baguette!'),
+  ringside3: C('Mind yer whiskers, lad! ’E’s a dirty fighter, that one!'),
+  ringside4: C('Ta-ra, croissant ’ead! …I’ve not laughed like that since Birkenhead.'),
+  ringside5: C('Ah, never mind, la. ’E only won on points.'),
+
   waitGo: { who: 'waitress', fr: 'Sois sage, ma petite Clémentine, je reviens\u00a0!', en: 'Be good, my little Clementine, I’ll be right back!', inOrder: true, back: [
     [C('CLÉMENTINE! I’m a CAT, girl! I’m not a satsuma!'), 'She’s named after a fruit. I’m named after a pip. They just want their dinner.'],
     [C('She’s off! Now, lad! While she’s doin’ the coffees!')],

@@ -45,7 +45,7 @@ export class Stealth {
       if (!h.catcher) { this._shrug(h, v, dt); continue; }
       const m = h.mime; if (m) m.sees = v > 0;
       // seeing
-      if (v > 0) { h.meter = Math.min(most, h.meter + v * dt * 1.05 * N.see * ease * (P.sprinting ? 1.3 : 1)); h.calm = 0; }
+      if (v > 0) { h.meter = Math.min(most, h.meter + v * dt * 1.05 * N.see * ease * g.comeback.mercy * (P.sprinting ? 1.3 : 1)); h.calm = 0; }
       // hearing, less well through a wall
       if (sound && !truce && !(m && h.blind)) {
         const e = h.eye, at = sound.at.clone(); at.y += .2; const d = Math.hypot(e.x - at.x, e.z - at.z), r = sound.r * N.hear * (W.lineClear(e, at) ? 1 : .55);
