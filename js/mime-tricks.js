@@ -10,13 +10,13 @@
 // One trick at a time, with a rest after each. Only mimes with a Mime (mime.js) do it. game.tricks.holding: he is caught
 // in one, so nobody's meter fills (stealth.js) and this file sets the mime's own meter, as the time that is left.
 import * as THREE from 'three';
+import { nerve } from './nerve.js';
 import { drawing } from './props.js';
 import { BOXED, WRONG, FREED, ROPED, SNAPPED, SNAGGED, DODGED, HINTS } from './lines-tricks.js';
 
 const HALF = .6, WALL = .47, TALL = .95;          // the box: where its sides are drawn, where he stops, how high
 const DRAW = 1.2, CLOCK = 8.5, LOOSE = .45;       // seconds to put it up, to collect him, and to push the loose side open
 const TWIRL = 1.0, LOCK = .7, FLY = .35, HOOP = .44; // the lasso: in the air, when its aim is fixed, on its way, how wide it catches
-const REST = 11;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -104,7 +104,7 @@ export class MimeTricks {
     const m = WALL - .1, px = clamp(P.pos.x, a.at.x - m, a.at.x + m), pz = clamp(P.pos.z, a.at.z - m, a.at.z + m), k = Math.min(1, dt * 12);
     P.pos.x += (px - P.pos.x) * k; P.pos.z += (pz - P.pos.z) * k;
     if (a.path && a.t > .9) { h.walk = .55; h.setPath(a.path); a.path = null; }
-    this.clock = CLOCK * (this.game.easy ?? 1); h.meter = .5 + .47 * Math.min(1, a.t / this.clock);
+    this.clock = CLOCK * nerve.now.slack; h.meter = .5 + .47 * Math.min(1, a.t / this.clock);
     SIDES.forEach(([x, z], i) => {
       const at = (P.pos.x - a.at.x) * x + (P.pos.z - a.at.z) * z, on = push && at > WALL - .15 && push.x * x + push.z * z > .55;
       if (!on) { a.side[i] = Math.max(0, a.side[i] - dt * 2); return; }
@@ -118,7 +118,7 @@ export class MimeTricks {
     });
     this.props.ajar(a.out, clamp((a.open || 0) * .25, 0, .25));
     if (a.open >= 1) return this._freed(a, h);
-    if (a.t > this.clock && flat(h.root.position, P.pos) < 1.9 || a.t > this.clock + 4) this._collect(a, h, 'mimeBox');
+    if (a.t > this.clock && flat(h.root.position, P.pos) < 1.9 || a.t > this.clock + 4) this._collect(a, h, h.id + 'Box');
   }
   _freed(a, h) {
     this._unwall(a); this.game.sound('creak'); this.speak(FREED, true);
@@ -144,7 +144,7 @@ export class MimeTricks {
     const from = h.root.position, d = flat(from, P.pos), ux = (P.pos.x - from.x) / d, uz = (P.pos.z - from.z) / d;
     const away = push ? push.x * ux + push.z * uz : 0, pulling = away > .35;
     // hand over hand, so it comes in tugs
-    const tug = (a.t % 1.1) < .5, rate = (tug ? 1.25 : .12) * (pulling ? .45 : 1); if (a.tug !== tug) { a.tug = tug; if (tug) this.game.sound('haul'); }
+    const tug = (a.t % 1.1) < .5, rate = (tug ? 1.25 : .12) * (pulling ? .45 : 1) / nerve.now.slack; if (a.tug !== tug) { a.tug = tug; if (tug) this.game.sound('haul'); }
     a.long -= rate * dt;
     if (d > a.long) { const s = Math.min(d - a.long, .12); P.slide(-ux * s, -uz * s, this.level.world); }
     if (P.dashing && !a.dashed) a.strain += .3; a.dashed = P.dashing;
@@ -159,7 +159,7 @@ export class MimeTricks {
       const x = from.x - ux * .35, z = from.z - uz * .35; if (a.m.free(x, z)) { a.m.held = 'walk'; h.setPath([{ x, z }]); h.walk = .9; }
       return this._after(a, 3.4);
     }
-    if (flat(from, P.pos) < .85 && a.t > .6) this._collect(a, h, 'mimeRope');
+    if (flat(from, P.pos) < .85 && a.t > .6) this._collect(a, h, h.id + 'Rope');
   }
   _hand(h) { const b = h.B?.handR; return b ? b.getWorldPosition(new V3()) : h.root.position.clone().add(new V3(Math.sin(h.yaw) * .35, 1.25, Math.cos(h.yaw) * .35)); }
 
@@ -171,13 +171,13 @@ export class MimeTricks {
   _after(a, secs) { const h = a.m.h; a.phase = 'after'; a.t = 0; a.secs = secs; a.blind = h.blind; h.blind = true; h.meter = .2; h.reach = 0; }
   _done() {
     const { m, blind } = this.act; m.h.blind = blind; m.h.mood = null; m.h.lookAt = null; m.held = false; m.go('sulk'); m.h.setPath([]);
-    this.act = null; this.rest = REST; this.props.clear();
+    this.act = null; this.rest = nerve.now.rest; this.props.clear();
   }
   _collect(a, h, line) { const own = h.lines; h.lines = [line]; this.drop(); this.game.caught(h); h.lines = own; }
   _unwall(a) { if (a.walls) { const W = this.level.world; W.boxes = W.boxes.filter(b => !a.walls.includes(b)); a.walls = null; } }
   // Let everybody go, at once: a scene has started, or he has been caught.
   drop() {
-    const a = this.act; if (!a) return; this._unwall(a); this.act = null; this.rest = REST; this.props.clear();
+    const a = this.act; if (!a) return; this._unwall(a); this.act = null; this.rest = nerve.now.rest; this.props.clear();
     a.m.held = false; if (a.phase === 'after') a.m.h.blind = a.blind; a.m.h.mood = null; a.m.h.setPath([]); a.m.go('search');
   }
 

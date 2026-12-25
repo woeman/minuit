@@ -195,7 +195,7 @@ const SAID = {
   fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
   backQuai: 'tender smack@.6', codaQuai: 'puzzled brow@.2',
   // the mimes, who never say a word
-  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
+  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimetteBox: 'gleeful glassBox@0', mimetteRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
 };
 const names = new Map(Object.entries(LINES).map(([k, l]) => [l, k]));
 const read = (s) => { const [face, ...m] = s.split(' '); return { face, moves: m.map(x => { const [n, t] = x.split('@'); return [n, +t]; }) }; };

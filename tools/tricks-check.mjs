@@ -1,10 +1,11 @@
 // The mimes' tricks: can each be dodged, got out of, and lost to? In every level with mimes.
-// Run: node tools/tricks-check.mjs [level]   (after tools/sync.sh, from /tmp/mt)
+// Run: node tools/tricks-check.mjs [level] [relaxed|normal|yorkshire]   (after tools/sync.sh, from /tmp/mt)
 import * as THREE from 'three';
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
+import { nerve } from '../js/nerve.js';
 let seed = 5; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; globalThis.setTimeout = () => 0;
-const dt = 1 / 30, V = (x, z) => ({ x, z }), only = process.argv[2]; let bad = 0;
+const dt = 1 / 30, V = (x, z) => ({ x, z }), only = process.argv[2]; nerve.pick = process.argv[3] || 'normal'; let bad = 0;
 const off = (a, b) => { const d = Math.hypot(a.x - b.x, a.z - b.z) || 1; return V((a.x - b.x) / d, (a.z - b.z) / d); };
 
 // Puts Pépin in the open in front of a mime who has seen him, and plays until the trick is over.

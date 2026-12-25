@@ -11,6 +11,9 @@ export const LINES = {
     'There’s no rope. THERE’S NO ROPE. Why am I moving?',
     'Grown man. Pulling nowt. And it works.',
   ] },
+  // the same two, when it is her (mime-tricks.js)
+  mimetteBox: { who: 'mimette', silent: true, fr: '(Elle mime une boîte. Tu es dedans.)', en: '(She mimes a box. You are in it.)', back: ['It’s not even a real box. I’ve been done by a box that’s not there.'] },
+  mimetteRope: { who: 'mimette', silent: true, fr: '(Elle te ramène avec une corde. Il n’y a pas de corde.)', en: '(She reels you in on a rope. There is no rope.)', back: ['There’s no rope. THERE’S NO ROPE. Why am I moving?'] },
   mimeWall: { who: 'mimette', silent: true, fr: '(Elle mime un mur. Tu es du mauvais côté.)', en: '(She mimes a wall. You are on the wrong side of it.)', back: [
     'I could walk straight through that. I’m choosing not to.',
     'France. Even t’walls are made up.',
