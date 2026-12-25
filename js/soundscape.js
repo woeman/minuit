@@ -14,6 +14,7 @@ const PLACES = {
   office: { ring: .5, wet: .08, city: .10, muffle: 800, things: [['bird', 8, 5, -6, .16, 7], ['bird', -9, 5, -5, .13, 9], ['typing', 1.4, .8, 2, .10, 8], ['bell', 6, 1, -10, .10, 31], ['crowd', -7, 1, -17, .07, 0], ['leaves', -9, 4, -5, .10, 14]] },
   metro: { ring: 1.7, wet: .36, city: .035, muffle: 170, things: [['crowd', 5, 1.2, 1.5, .07, 0], ['paper', -3, 1, 1, .07, 19], ['thud', -9, 0, -3, .05, 23]] },
   boulangerie: { ring: .5, wet: .12, city: .07, muffle: 700, things: [['bird', 5, 5, 8, .10, 9], ['crowd', 1, 1.2, -2, .06, 0], ['paper', .6, 1, -3.6, .11, 8], ['ding', -1, 1, -4, .05, 21], ['bell', 9, 1, 9, .06, 33]] },
+  toits: { ring: .9, wet: .07, city: .09, muffle: 330, things: [['bell', 9, -4, -60, .07, 31], ['dog', -10, -18, -20, .06, 37], ['cup', -1.7, 1, -12.4, .04, 23], ['paper', .9, 1, -39, .08, 14]] },
   quai: { ring: .6, wet: .08, city: .07, muffle: 700, things: [['bird', -5, 5, -2, .15, 7], ['bird', 6, 5, 7, .15, 9], ['crowd', 1, 1.2, -5, .08, 0], ['cup', 1.8, .8, -4.6, .12, 9], ['leaves', 4, 5, 7, .10, 13], ['bell', -30, 14, -40, .10, 29], ['page', -6, 1, 8, .10, 17]] },
   gare: { ring: 2.8, wet: .44, city: .05, muffle: 420, things: [['crowd', -9, 1.2, 2, .15, 0], ['crowd', 10, 1.2, 4, .10, 0], ['cup', -9.6, 1, -2.6, .10, 12], ['bird', 3, 9, -4, .08, 11], ['paper', 14, 1, 1, .07, 15]] },
 };
@@ -55,7 +56,7 @@ export class Soundscape {
 
   // What is underfoot: wood, carpet or concrete.
   floor(p) {
-    const id = this.level.id; if (id === 'bus') return 'carpet'; if (id === 'metro' || id === 'boulangerie' || id === 'gare' || id === 'quai') return 'concrete'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
+    const id = this.level.id; if (id === 'toits') return p.z > -17.2 && p.z < -8.1 || p.z < -36 ? 'wood' : 'concrete'; if (id === 'bus') return 'carpet'; if (id === 'metro' || id === 'boulangerie' || id === 'gare' || id === 'quai') return 'concrete'; if (id === 'street' || id === 'office') return p.y > .3 || (id === 'office' && p.z > .4) ? 'wood' : 'concrete';
     if (id === 'lobby') return Math.abs(p.x + .2) < .55 && p.z > .3 && p.z < 8.9 ? 'carpet' : 'concrete';
     if (p.y > .12) return 'carpet'; const r = APARTMENT.rooms.find(r => p.x >= r.x && p.x <= r.x + r.w && p.z >= r.z && p.z <= r.z + r.d);
     if (r && /tomette|marble/.test(r.floor)) return 'concrete'; const rug = APARTMENT.items.some(i => i.type === 'rug' && Math.abs(p.x - i.x) < (i.w || 2) / 2 && Math.abs(p.z - i.z) < (i.d || 1.4) / 2); return rug ? 'carpet' : 'wood';

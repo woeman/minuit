@@ -29,6 +29,12 @@ export const HOURS = {
     hemi: '#8f9ac0', ground: '#5a4a3a', exposure: 1, adapt: .2, panes: [1, 2, 5], win: 1.4, lamps: true, shop: 1.4,
     mist: { dens: .004, base: .008, fall: 4, amb: ['#5a5570', .03], beam: .6 }, coat: [2, 1.6, 1.6], birds: 0,
   },
+  toits: {   // up and down: the light that comes back off the sky and off the lit streets (it works its own light out, see js/roofs.js)
+    time: [23, 0], dir: [5, 2.75, -9], color: '#9db8ff', power: 3.4, warm: '#a9c0ff',
+    sky: { top: '#070d26', low: '#2f3d70', glow: '#e08046', gk: .30, k: 1.15, cloud: .5, stars: 1, disc: '#fff1d6', dk: 1.6, size: .105, moon: true },
+    hemi: '#6a80b8', ground: '#5a4234', up: ['#5f78bf', .62], down: ['#ff9448', .8], fog: ['#4a3f6e', .55, 40, 620], exposure: 1.15, adapt: .08, panes: [1, 2, 5, 7], win: 1.5, lamps: true, shop: 1.4,
+    coat: [1.6, 1, 1.8], birds: 0,
+  },
   street: {
     time: [0, 0], dir: [-9, 8.2, -4.2], color: '#8fb0ff', power: .62, warm: '#9db8ff',
     sky: { top: '#050a1e', low: '#22315a', glow: '#c87a45', gk: .13, k: 1.5, cloud: .6, stars: 1, disc: '#fff1d6', dk: 6, size: .032, moon: true },
