@@ -156,6 +156,7 @@ const SAID = {
   forgot: 'delighted start@0 facepalm@.42', daddy: 'tender smack@.75', leave4: 'fond finger@.02 kiss@.55',
   coda1: 'tender sigh@.15 heart@.45', damage: 'shocked start@0 shake@.4',
   // the hall
+  lureC: 'wary crane@0 ask@.35', lureC2: 'weary shake@.1 huff@.5', lureA: 'puzzled ask@.1', lureV: 'shocked start@0 shake@.4', lureB: 'cross crane@0 finger@.4', lureW: 'fond coucou@.05', lureD: 'puzzled brow@.05 crane@.3',
   read: 'cross shake@.2 huff@.6', read2: 'weary eyeroll@.15 shrug@.5', huh: 'wary crane@0 brow@.6',
   bye: 'polite bow@0 wave@.5', byeBack: 'polite nod@0 coucou@.4', post: 'jolly wave@0 lively@.45', postBye: 'jolly wave@.1',
   hallT1: 'delighted coucou@0 ask@.55', hallT2: 'polite shrug@0 ask@.55', hallT3: 'fond heart@.05 kiss@.6',

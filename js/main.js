@@ -66,6 +66,8 @@ const ui = {
   meter(v, hidden, info) {
     gauge.set(v, hidden, info);
   },
+  // Tucked into a hiding place (hiding.js), or not.
+  den(on) { $('#den').classList.toggle('on', on); },
   // One line of the run-through at the start (lesson.js), or null when it is over. text: for keys, and for a touch screen if that differs.
   lesson(l) {
     const e = $('#lesson'); e.classList.toggle('on', !!l); if (!l) return;

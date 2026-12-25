@@ -76,7 +76,7 @@ export function build(game) {
   for (const x of [-8, 14, 22]) { const t = tree(x + 30); t.position.set(x, 0, -3.3); g.add(t); world.add([x - .2, 0, -3.5], [x + .2, 3, -3.1], 'tree'); }
   for (const x of [-11, 1, 17]) { const l = streetLamp(); l.position.set(x, 0, -3.7); g.add(l); world.add([x - .15, 0, -3.85], [x + .15, 3, -3.55], 'lamp'); }
   const sc = scooter(); sc.position.set(-6.5, 0, -3.3); sc.rotation.y = 1.3; g.add(sc);
-  world.add([-7.1, 0, -3.65], [-5.9, .9, -2.95], 'scooter'); world.addHide([-7.1, 0, -3.65], [-5.9, .5, -2.95], 'scooter');
+  world.add([-7.1, 0, -3.65], [-5.9, .9, -2.95], 'scooter'); world.addHide([-7.1, 0, -4.1], [-5.9, .5, -3.6], 'scooter');
   const pl = planter(1.6, .5); pl.position.set(12.4, 0, -.4); g.add(pl); world.add([11.6, 0, -.65], [13.2, .45, -.15], 'planter');
 
   { const R = rack(4); R.position.set(-13.6, 0, -3.3); g.add(R); for (const [i, c, y] of [[0, '#7c2f2b', 1.62], [2, '#23384f', 1.5]]) { const b = bicycle(c); b.position.set(-13.45 + i * .9, 0, -3.3); b.rotation.set(-.06, y, 0, 'YXZ'); g.add(b); } }
