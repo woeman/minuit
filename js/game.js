@@ -217,7 +217,7 @@ export class Game {
     // people: French, with an English subtitle. Pépin and Cilla: their own words, as they come.
     const cat = !l.fr, text = l.fr || l.en;
     this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat, id: l.who });
-    speak(l.who, .4 + text.length * .055);
+    speak(l.who, .4 + text.length * .055, l.of || l);
     this.lineT = Math.max(1.9, text.length * .05 + 1);
     if (l.who === 'pepin' && Math.random() < .5) this.sound('grumble');
   }
@@ -355,7 +355,7 @@ export class Game {
     const cam = new THREE.PerspectiveCamera(48, 4 / 3, .03, 200);
     if (own) {
       const o = h.root.position, f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw));
-      h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; this.carry(h); h.update(0); this.cat.update(0);
+      h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; h.mood = 'delighted'; this.carry(h); h.update(0); this.cat.update(0);
       cam.position.set(o.x + f.x * 1.4 + f.z * .35, 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, 1.42, o.z + f.z * .1);
     } else {
       cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, .55, P.z - dir.z * 1.3 - dir.x * .35);
