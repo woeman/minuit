@@ -1,25 +1,38 @@
 # Builds the people of Minuit, one .glb each. Théo is made by theo.py.  See README.md in this folder.
 from human import *
 from PIL import ImageOps, ImageFilter
+import extras as X
+from extras import I
 def rgb(h): return np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
 def dye(im,color,amt=1.0,dark=0):
     # greyscale cloth/hair times a colour, keeping folds and strands
     a=np.asarray(im).astype(np.float32); g=a[...,:3].mean(-1,keepdims=True); out=np.clip(g/max(dark or 200,1)*rgb(color),0,255)
     a=a.copy(); a[...,:3]=a[...,:3]*(1-amt)+out*amt; return Image.fromarray(a.astype(np.uint8),im.mode)
-MORPH=dict(blink={'eye-left-closure':1,'eye-right-closure':1},smile={'mouth-corner-puller':.9,'eye-left-slit':.25,'eye-right-slit':.25,'mouth-retraction':.2},open={'mouth-open':1},browUp={'eyebrows-left-up':1,'eyebrows-right-up':1,'eyebrows-left-inner-up':.4,'eyebrows-right-inner-up':.4},browDown={'eyebrows-left-down':1,'eyebrows-right-down':1})
+# Everything a face can do. js/acting.js mixes these; the names are the ones used there. lr: the same on both sides.
+lr=lambda k,v=1:{k.replace('*','left'):v,k.replace('*','right'):v}
+MORPH=dict(blink=lr('eye-*-closure'),squint=lr('eye-*-slit',.8),wide=lr('eye-*-opened-up'),
+  browUpL={'eyebrows-left-up':1,'eyebrows-left-extern-up':.4},browUpR={'eyebrows-right-up':1,'eyebrows-right-extern-up':.4},browIn=lr('eyebrows-*-inner-up'),browDown=lr('eyebrows-*-down'),
+  smile={'mouth-corner-puller':.9,'mouth-retraction':.2,**lr('eye-*-slit',.25)},frown={'mouth-depression':.6,'mouth-corner-puller':-.6,'mouth-compression':.2},
+  open={'mouth-open':1},pout={'mouth-pursing':1,'mouth-protusion':.35,'mouth-open':-.1},ee={'mouth-retraction':.7,'mouth-parling':.4},press={'mouth-compression':1},
+  puff={'cheek/l-cheek-volume-incr':1,'cheek/r-cheek-volume-incr':1,'mouth-compression':.4},sneer={**lr('nose-*-elevation'),'nose-compression':.5,'mouth-elevation':.4})
+WHISKERS=('smile','frown','open','pout','puff')      # what moves a beard
 def morphs(race):
     M={}
     for n,u in MORPH.items():
         D=np.zeros_like(BASE)
         for k,v in u.items():
-            i,d=target(f'expression/units/{race}/{k}'); np.add.at(D,i,d*v)
+            i,d=target(k if '/' in k else f'expression/units/{race}/{k}'); np.add.at(D,i,d*v)
         M[n]=D
     return M
 def pmorph(M,f):
     m,a=load(f); r=a['refs'].reshape(-1,3); w=a['weights'].reshape(-1,3); return {n:(D[r]*w[:,:,None]).sum(1) for n,D in M.items()}
+def cling(P,V,M,names=WHISKERS):          # hairs move with the nearest bit of skin
+    vis=np.unique(BA['faceVerts'].reshape(-1,4)[(VW[:,[I('head'),I('jaw')]].sum(1)>.6)[BA['faceVerts'].reshape(-1,4)].all(1)].astype(int)); out={n:np.zeros((len(V),3)) for n in names}
+    for a in range(0,len(V),2000):
+        d=((V[a:a+2000,None]-P[vis][None])**2).sum(-1); k=np.argpartition(d,4,1)[:,:4]; w=1/np.maximum(np.take_along_axis(d,k,1),1e-4); w/=w.sum(1,keepdims=True)
+        for n in names: out[n][a:a+2000]=(M[n][vis][k]*w[...,None]).sum(1)
+    return out
 def tex(n,size): return img(n,size,'RGBA' if n.endswith('.png') else 'RGB')
-import extras as X
-from extras import I
 from PIL import ImageDraw
 rs=np.random.RandomState(5)
 def comps(F):
@@ -109,7 +122,7 @@ def person(name,p,out):
     G.part(shoe,G.mat('shoes',map=G.image(si,82),rough=.45),None if p.get('tights') else (shoe['V'][shoe['F']][:,:,1]<shoe['V'][:,1].min()+1.0).all(1),lift=lift,name='shoes')   # nothing above the ankle may show through trousers
     if p.get('hat'):
         g,m=fit('hats',p['hat'][0]); G.part(g,G.mat('hat',map=G.image(felt(tex(m['diffuse'],512),p['hat'][1]),84),normal=G.image(tex(m['normal'],512).convert('RGB'),84),rough=.9,double=True),lift=lift,name='hat')
-    if bd: G.part(bd,G.mat('beard',color=bc,rough=.7,double=True),lift=lift,name='beard')
+    if bd: G.part(bd,G.mat('beard',color=bc,rough=.7,double=True),lift=lift,name='beard',morphs=cling(P,bd['V'],M))
     for k,fn,kind,rough in(('scarf',X.scarf,'knit',.95),('apron',X.apron,'linen',.9),('bag',X.bag,'leather',.5),('cap',X.cap,'linen',.85),('glasses',X.glasses,None,.25)):
         if not p.get(k): continue
         v=p[k]; g=fn(P,cloth) if k=='scarf' else fn(cloth,P) if k=='apron' else fn(P,cloth,**p.get('bagopt',{})) if k=='bag' else fn(P,hair,p.get('brim',.75)) if k=='cap' else fn(P)

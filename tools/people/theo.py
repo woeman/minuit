@@ -24,7 +24,7 @@ def bake(g,n):
     return pos,face
 def wrap(g,pos,face,ok):
     sj={n:joint(STD,n) for n in ORDER}; W=g['W'][g['F']].mean(1); G=lambda *n:W[:,[I(x) for x in n]].sum(1)
-    part=np.argmax(np.stack([G('hips','spine','chest','neck','clavL','clavR','head'),G('armL','foreL','handL','thumbL','fingL','tipsL'),G('armR','foreR','handR','thumbR','fingR','tipsR'),G('thighL','shinL','footL','toesL'),G('thighR','shinR','footR','toesR')]),0)[face[ok]]
+    part=np.argmax(np.stack([G('hips','spine','chest','neck','clavL','clavR','head'),G('armL','foreL','handL','thumbL','fingL','tipsL','pointL','ptipL'),G('armR','foreR','handR','thumbR','fingR','tipsR','pointR','ptipR'),G('thighL','shinL','footL','toesL'),G('thighR','shinR','footR','toesR')]),0)[face[ok]]
     p=pos[ok].astype(float); u=np.arctan2(p[:,0],p[:,2]-.1)*1.5; v=p[:,1].copy()
     for k,s in((1,'L'),(2,'R')):
         m=part==k; q=p[m]; A,B,C=(sj[x+s] for x in('arm','fore','hand')); d1=(B-A)/np.linalg.norm(B-A); d2=(C-B)/np.linalg.norm(C-B); h=(d1+d2)/np.linalg.norm(d1+d2); t=((q-B)@h)>0; o=np.where(t[:,None],q-B,q-A); d=np.where(t[:,None],d2,d1); al=(o*d).sum(1); r=o-d*al[:,None]; e=np.clip(((q-B)@h)/1.4+.5,0,1); e=e*e*(3-2*e); down=(1-e)*((q-A)@d1)+e*(np.linalg.norm(B-A)+(q-B)@d2)
@@ -121,7 +121,7 @@ def knot(cloth,w=.17):
     return geo(V,quads(17,13,False)[:,::-1],uv,wt(len(V),{'neck':.3,'chest':.7}))
 def coat(cloth,length=5.9,belt=False):
     # the long part of an overcoat, from the waist to below the knee, open in front
-    legs_=cloth['F'][(cloth['W'][:,[I(x+s) for x in('arm','fore','hand','fing','tips','thumb') for s in 'LR']].sum(1)[cloth['F']]<.2).all(1)]; T=tris([dict(V=cloth['V'],F=legs_)]); hip=joint(P,'hips'); y0=hip[1]+1.25; c=np.array([0,0,.12]); NX,NY=89,34; ys=np.linspace(y0,y0-length,NY); A=np.zeros((NY,NX)); R=np.zeros((NY,NX))
+    legs_=cloth['F'][(cloth['W'][:,[I(x+s) for x in('arm','fore','hand','fing','tips','point','ptip','thumb') for s in 'LR']].sum(1)[cloth['F']]<.2).all(1)]; T=tris([dict(V=cloth['V'],F=legs_)]); hip=joint(P,'hips'); y0=hip[1]+1.25; c=np.array([0,0,.12]); NX,NY=89,34; ys=np.linspace(y0,y0-length,NY); A=np.zeros((NY,NX)); R=np.zeros((NY,NX))
     for i,y in enumerate(ys):
         s=i/(NY-1); g=.015+.20*np.clip(s-.2,0,1); A[i]=np.linspace(g,2*np.pi-g,NX); R[i]=[cast(c+[0,y,0],np.array([np.sin(t),0,np.cos(t)]),T) if y>-2 else np.nan for t in A[i]]
     for i in range(NY): R[i]=np.where(np.isnan(R[i]),R[i-1]*1.0 if i else 1.5,R[i])

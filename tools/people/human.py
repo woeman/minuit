@@ -44,10 +44,10 @@ def shape(p):
 # ---- the smaller skeleton
 KEEP={'root':'hips','spine04':'spine','spine02':'chest','neck01':'neck','head':'head','jaw':'jaw'}
 for s in 'LR': KEEP.update({f'eye.{s}':'eye'+s,f'clavicle.{s}':'clav'+s,f'upperarm01.{s}':'arm'+s,f'lowerarm01.{s}':'fore'+s,f'wrist.{s}':'hand'+s,f'finger1-1.{s}':'thumb'+s,
-  f'upperleg01.{s}':'thigh'+s,f'lowerleg01.{s}':'shin'+s,f'foot.{s}':'foot'+s,**{f'toe{k}-1.{s}':'toes'+s for k in range(1,6)},**{f'finger{k}-1.{s}':'fing'+s for k in range(2,6)},**{f'finger{k}-2.{s}':'tips'+s for k in range(2,6)}})
-MB={b['name']:b for b in BM['bones']}; ORDER=['hips','spine','chest','neck','head','jaw','eyeL','eyeR']+[x+s for s in 'LR' for x in ['clav','arm','fore','hand','thumb','fing','tips','thigh','shin','foot','toes']]
+  f'upperleg01.{s}':'thigh'+s,f'lowerleg01.{s}':'shin'+s,f'foot.{s}':'foot'+s,**{f'toe{k}-1.{s}':'toes'+s for k in range(1,6)},f'finger2-1.{s}':'point'+s,f'finger2-2.{s}':'ptip'+s,**{f'finger{k}-1.{s}':'fing'+s for k in range(3,6)},**{f'finger{k}-2.{s}':'tips'+s for k in range(3,6)}})
+MB={b['name']:b for b in BM['bones']}; ORDER=['hips','spine','chest','neck','head','jaw','eyeL','eyeR']+[x+s for s in 'LR' for x in ['clav','arm','fore','hand','thumb','point','ptip','fing','tips','thigh','shin','foot','toes']]
 PAR={'spine':'hips','chest':'spine','neck':'chest','head':'neck','jaw':'head','eyeL':'head','eyeR':'head'}
-for s in 'LR': PAR.update({'clav'+s:'chest','arm'+s:'clav'+s,'fore'+s:'arm'+s,'hand'+s:'fore'+s,'thumb'+s:'hand'+s,'fing'+s:'hand'+s,'tips'+s:'fing'+s,'thigh'+s:'hips','shin'+s:'thigh'+s,'foot'+s:'shin'+s,'toes'+s:'foot'+s})
+for s in 'LR': PAR.update({'clav'+s:'chest','arm'+s:'clav'+s,'fore'+s:'arm'+s,'hand'+s:'fore'+s,'thumb'+s:'hand'+s,'fing'+s:'hand'+s,'tips'+s:'fing'+s,'point'+s:'hand'+s,'ptip'+s:'point'+s,'thigh'+s:'hips','shin'+s:'thigh'+s,'foot'+s:'shin'+s,'toes'+s:'foot'+s})
 def owner(n):
     while n and n not in KEEP: n=MB[n].get('parent')
     return KEEP[n] if n else 'hips'
