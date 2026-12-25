@@ -73,10 +73,10 @@ export class Marcel {
     const at = Math.atan2(P.pos.x - this.p.x, P.pos.z - this.p.z), ready = free && !P.locked && !this.done && Math.abs(P.pos.y - this.p.y) < .3 && this.near(P.pos); this.cool -= dt;
     if (this.state === 'stare' && G.mode !== 'play') { P.locked = false; this.state = 'sit'; this.done = true; this.asked = 0; }
     if (this.state === 'sit') {
-      const foe = free && !this.done && d < 6.5; if (foe) { want = at; if (c.poseName !== 'glare') c.setPose('glare', 4); } else if (this.t > 6) { this.t = 0; c.setPose({ sit: 'groom', groom: 'proudSit', proudSit: 'scorn' }[c.poseName] || 'sit', 3); }   // he doesn't take his eyes off him
-      if (foe && d > 3.6 && this.said < this.says.length && this.t > 1 && !G.talking && !(this.cool > 0)) { this.cool = 8; G.sound('growl'); G.say(this.says[this.said++]); }
+      const foe = free && !this.done && d < 7; if (foe) { want = at; if (c.poseName !== 'glare') c.setPose('glare', 4); } else if (this.t > 6) { this.t = 0; c.setPose({ sit: 'groom', groom: 'proudSit', proudSit: 'scorn' }[c.poseName] || 'sit', 3); }   // he doesn't take his eyes off him
+      if (foe && d > 4 && this.said < this.says.length && this.t > 1 && !G.talking && !(this.cool > 0)) { this.cool = 8; G.sound('growl'); G.say(this.says[this.said++]); }
       if (this.beaten && free && d < 1.5 && !this.never && !G.talking) { this.never = true; c.setPose('scorn', 4); G.say('hateLater'); }
-      if (ready && d < 3.4 && !(this.rest > 0)) { this.state = 'storm'; this.t = 0; c.setPose('arch', 14); G.sound('yowl'); G.lineQ = []; G.lineT = 0; G.say(this.greeting()); }
+      if (ready && d < 3.9 && !(this.rest > 0)) { this.state = 'storm'; this.t = 0; c.setPose('arch', 14); G.sound('yowl'); G.lineQ = []; G.lineT = 0; G.say(this.greeting()); }
       this.rest -= dt;
     } else if (this.state === 'storm') { // up on his toes, twice the size, and then straight at him
       want = at; const [x0, z0, x1, z1] = this.way, x = Math.min(x1, Math.max(x0, P.pos.x + Math.sign(this.p.x - P.pos.x) * .3)), z = Math.min(z1, Math.max(z0, P.pos.z)), far = Math.hypot(x - this.p.x, z - this.p.z);
@@ -86,7 +86,7 @@ export class Marcel {
       want = at; if (c.poseName !== 'arch') c.setPose('arch', 10);
       if (!this.second && this.mine && this.t > 5 && d < 2 && !G.talking) { this.second = true; G.say(this.mine); }
       if (ready && P.grounded && d < 1.9 && this.t > .9 && !P.sprinting && (!G.talking || this.t > 2.4)) this.stare();   // there is no getting out of it
-      else if (free && this.t > .8 && d > 1.9 && d < 3.4 && (this.chased = (this.chased || 0) + 1) < 4) { this.state = 'storm'; this.t = .3; }
+      else if (free && this.t > .8 && d > 1.9 && d < 3.9 && (this.chased = (this.chased || 0) + 1) < 4) { this.state = 'storm'; this.t = .3; }
       else if (free && this.t > 1.2 && d > 2.6) { // he has got away: tell on him, and be ready for the next time
         this.state = 'tell'; this.t = 0; c.setPose('meow', 8); G.sound('yowl'); G.say('marcelTell'); this.tell(); this.rest = 9; this.chased = 0;
       }

@@ -68,7 +68,7 @@ export class War {
   target(P, far = 1.2) { let best = null, d = far; for (const s of this.of('fr')) if (['run', 'wind', 'swipe'].includes(s.state)) { const q = flat(P, s.p); if (q < d) { d = q; best = s; } } return best; }
   slapped(P, yaw, reach) {
     const s = this.target(P, reach + .06); if (!s) return; let off = aim(P, s.p) - yaw; off = Math.atan2(Math.sin(off), Math.cos(off)); if (Math.abs(off) > 1.1) return;
-    this.game.sound('slap'); this._fly(s, P); this._score();
+    this.game.sound('slap'); this.duel.learn('horde'); this.game.havoc?.add('Sent one home', 15); this._fly(s, P); this._score();
   }
   // Home by air.
   _fly(s, from) {
@@ -76,9 +76,14 @@ export class War {
     this.duel.shake = .06; this.duel.fluff.burst(s.p, this.duel.y + .22, s.cat.look.fur, 9, from); this.game.sound('swish');
   }
   _score() { const D = this.duel; D.dignity--; if (D.dignity <= 0) D._won(); else { D.show(); if (D.dignity % 3 === 0) D.say(D.turnOf(['warFr1', 'warFr2', 'warFr3']), true); } }
+  // The mark over a head, as over Marcel's: gold for one to slap, red when it is about to swipe.
+  cue(cues, dt) {
+    const D = this.duel, s = D.on && D.phase === 'fight' && !this.game.watch && this.target(this.game.player.pos, 1.0); if (!s) return cues.show(null);
+    const wind = .62 / D.pace; cues.show(s.state === 'wind' ? 'mind' : 'open', s.p, .5, s.state === 'wind' ? Math.min(1, s.t / wind) : 0, dt);
+  }
   // He has shouted.
   shout() {
-    const G = this.game, D = this.duel; if (this.cry > 0) return; this.cry = CRY;
+    const G = this.game, D = this.duel; if (this.cry > 0) return; this.cry = CRY; this.ready = false; D.learn(this.called ? 'again' : 'war'); G.havoc?.add('Called for England', 25);
     if (!this.called) { this.called = true; G.lineQ = []; G.lineT = 0; D.later = { t: 1.3, key: 'warLate' }; }
     this.of('en').forEach((s, k) => { if (s.state !== 'brawl') { s.p.copy(this.gate('en', s.i)); this._set(s, 'queue'); s.wait = .15 + k * .45; s.lane = this.game.player.pos.z; } }); G.sound('ding');
   }
@@ -88,7 +93,7 @@ export class War {
   update(dt) {
     if (!this.on) return; this.t += dt; const D = this.duel, G = this.game, P = G.player, fighting = D.phase === 'fight' && D.kind === 'war'; this.cry -= dt;
     if (fighting) {
-      this.fought = true; if (this.called && this.cry <= 0) D.tip('again', 'Moan again for another charge', 'M');
+      this.fought = true; if (this.called && this.cry <= 0 && !this.ready) { this.ready = true; D.tip('again', 'Moan again for another charge', 'M'); }
       if (this.t > 1.4 && !this.told) { this.told = true; D.tip('war', 'You’re outnumbered. Moan for help!', 'M'); }
       if (!this.called && this.t > 9) this.shout();
       if ((this.turn -= dt) < 0) { const busy = this.of('fr').filter(s => ['run', 'wind', 'swipe'].includes(s.state)).length, s = this.of('fr').find(q => q.state === 'wait' && q.t > .8); if (s && busy < (this.t > 10 ? 2 : 1)) { this._set(s, 'run'); this.turn = rand(.9, 1.6) / D.pace; if (busy < 1 && this.t > 3) D.tip('horde', 'Slap them before they swipe', 'E'); } else this.turn = .2; }

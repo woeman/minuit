@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/mirror.css">
 <link rel="stylesheet" href="css/record.css">
 <link rel="stylesheet" href="css/duel.css">
+<link rel="stylesheet" href="css/easy.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -34,10 +35,13 @@
       <button id="bSubs" class="tool" title="English subtitles for the humans">EN</button>
       <button id="bVoice" class="tool" title="Voices" aria-label="Voices"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg></button>
       <button id="bMusic" class="tool" title="Music">♪</button>
+      <button id="bHelp" class="tool" title="Where next? (H)" aria-label="Where next?">?</button>
       <button id="bPause" class="tool" title="Pause (Esc)">❚❚</button>
     </div>
     <div id="eye" aria-hidden="true"><svg viewBox="-6 -10 84 84"><clipPath id="eyeClip"><path d="M4 32 Q36 27 68 32 Q36 37 4 32Z"/></clipPath><path class="lid" d="M4 32 Q36 27 68 32 Q36 37 4 32Z"/><g clip-path="url(#eyeClip)"><rect class="fill" x="0" y="62" width="72" height="0"/><g class="ball"><circle class="iris" cx="36" cy="32" r="11"/><ellipse class="pupil" cx="36" cy="32" rx="2" ry="9"/></g></g><g class="marks"></g></svg><span class="word"></span></div>
     <div id="lesson" role="status"><p></p><div><span></span><button id="bLesson">Skip this</button></div></div>
+    <div id="nudge" role="status"></div>
+    <div id="havoc" aria-hidden="true"><b></b><span></span></div>
     <div id="doorRing"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="track"/><circle cx="20" cy="20" r="16" class="arc"/></svg><span>door</span></div>
     <div id="duel" aria-live="polite">
       <div class="side"><b>Pépin</b><i>Patience</i><div class="paws"></div></div>
@@ -71,15 +75,17 @@
       <h1>Minuit</h1>
       <p class="sub">Escape attempt no. <span class="no">47</span></p>
     </div>
-    <div id="plans" class="plans" role="radiogroup" aria-label="Which way out"></div>
-    <div class="nerve"><div role="radiogroup" aria-label="How hard the sneaking is"></div><span class="is"></span></div>
     <nav>
-      <button id="bPlay" class="big">Play</button>
+      <button id="bPlay" class="big">Play <small></small></button>
       <button id="bWatch">Watch me play</button>
       <button id="bMirror">The mirror</button>
       <button id="bRecord">The record <small></small></button>
     </nav>
-    <p class="keys"><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> hold to run · <kbd>I J K L</kbd> camera · <kbd>U O</kbd> zoom · <kbd>Space</kbd> jump · <kbd>Q</kbd> dash · <kbd>C</kbd> sneak on or off · <kbd>E</kbd> do it · <kbd>M</kbd> meow, and they come to look · <kbd>F</kbd> change stance</p>
+    <button id="bMore" aria-expanded="false" aria-controls="more"></button>
+    <div id="more">
+      <div id="plans" class="plans" role="radiogroup" aria-label="Which way out"></div>
+      <div class="nerve"><div role="radiogroup" aria-label="How hard the sneaking is"></div><span class="is"></span></div>
+    </div>
     <p class="note">Prototype. Everyone in it speaks French, except the cat, who wishes they wouldn’t.</p>
   </section>
 
@@ -151,6 +157,7 @@
       <div class="txt">
         <h2>Carried home</h2>
         <p class="sub">Yorkshire remains some way off.</p>
+        <p id="havocEnd"></p>
         <ul id="stats"></ul>
         <ul id="gains"></ul>
         <nav><button id="bNext" class="big">Next plan</button><button id="bReplay">Try again</button><button id="bEndRecord">The record</button><button id="bEndMirror">The mirror</button><button id="bMenu">Menu</button></nav>
@@ -181,6 +188,12 @@
       <button id="bResume" class="big">Carry on</button>
       <button id="bRestart">Start this bit again</button>
       <button id="bQuit">Menu</button>
+      <button id="bGuide" aria-pressed="true"></button>
+      <details class="how"><summary>Controls</summary>
+        <dl class="keysOnly"><dt><kbd>W A S D</kbd></dt><dd>walk</dd><dt>Mouse, <kbd>I J K L</kbd></dt><dd>camera</dd><dt><kbd>U O</kbd></dt><dd>zoom</dd><dt><kbd>Shift</kbd></dt><dd>hold to run</dd><dt><kbd>Space</kbd></dt><dd>jump</dd><dt><kbd>Q</kbd></dt><dd>dash</dd><dt><kbd>E</kbd></dt><dd>do it, slap</dd><dt><kbd>C</kbd></dt><dd>sneak on or off</dd><dt><kbd>M</kbd></dt><dd>meow, and they come to look</dd><dt><kbd>F</kbd></dt><dd>change stance</dd><dt><kbd>H</kbd></dt><dd>where next?</dd></dl>
+        <dl class="padOnly"><dt>Left stick</dt><dd>walk</dd><dt>Right stick</dt><dd>camera</dd><dt>A</dt><dd>jump</dd><dt>X</dt><dd>do it, slap</dd><dt>Right trigger</dt><dd>hold to run</dd><dt>Right bumper</dt><dd>dash</dd><dt>B</dt><dd>sneak on or off</dd><dt>Y</dt><dd>meow</dd><dt>Start</dt><dd>pause</dd></dl>
+        <p class="touchOnly">Left circle to walk, and push past its edge to run. Drag the picture to look round, pinch to zoom. The ? button shows where to go next.</p>
+      </details>
       <h3>Sneaking</h3>
       <div class="nerve"><div role="radiogroup" aria-label="How hard the sneaking is"></div><span class="is"></span></div>
       <h3>Picture <span id="pace"></span></h3>
