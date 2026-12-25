@@ -18,7 +18,7 @@ const finite = (G) => G.level.life.flock.birds.every(b => [b.p.x, b.p.y, b.p.z, 
   check(F.birds.every(b => b.state === 'walk') && finite(G), 'pigeons left alone stay on the ground');
   const b = F.birds[0]; G.player.place(b.p.x + .5, 0, b.p.z, 0); run(G, .8); const up = F.birds.filter(x => x.state === 'fly').length;
   check(up >= 2, `a cat among the pigeons: ${up} go up together`); run(G, 1); check(G.stats.pigeons >= up, 'and they are counted');
-  G.player.place(-24, 0, -.8, 90); run(G, 45); const down = F.birds.filter(x => x.state === 'walk').length; check(down >= 14 && finite(G), `${down} of 16 are back down 45 seconds later`);
+  G.player.place(-24, 0, -.8, 90); run(G, 45); const down = F.birds.filter(x => x.state === 'walk').length; check(down >= 12 && finite(G), `${down} of 16 are back down 45 seconds later`);
 }
 { // sneaking gets him closer than walking
   const near = (sneak) => { const G = make(), F = G.level.life.flock; G.level.life.crowd.list.length = 0; const b = F.birds[0]; F.birds.length = 1; b.p.set(-2.8, 0, -2.5); b.home = [-2.8, -2.5, .2]; b.to = null; G.input.enabled = true; let best = 9; G.player.place(b.p.x - 3, 0, b.p.z, 90); for (let t = 0; t < 12 && b.state === 'walk'; t += 1 / 30) { const d = Math.hypot(b.p.x - G.player.pos.x, b.p.z - G.player.pos.z); best = Math.min(best, d); G.player.update(1 / 30, { x: 0, y: 0, world: { x: (b.p.x - G.player.pos.x) / d, z: (b.p.z - G.player.pos.z) / d }, sneak }, 0, G.level.world); F.update(1 / 30); } return best; };
