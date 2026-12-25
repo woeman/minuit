@@ -1,6 +1,7 @@
 // Sounds: recordings from art/sounds where there is one, otherwise made on the fly with Web Audio, and a quiet waltz.
 // What surrounds you (city, footsteps, engine) is in soundscape.js.
 import { Soundscape } from './soundscape.js';
+import { Voice } from './voice.js';
 
 // Which recordings stand for a sound: [name, loudness, speed, seconds later]
 const TAKES = {
@@ -9,13 +10,14 @@ const TAKES = {
   tap: [0, .22, .44].map(w => ['glass', .5, () => 1.1 + Math.random() * .1, w]), pad: [['soft', .4, 1.2], ['soft', .3, 1.35, .06]], thump: [['land', .55, 1.1], ['soft', .4, 1, .07]],
 };
 export class Audio {
-  constructor() { this.ctx = null; this.on = true; this.musicOn = true; this.music = null; }
+  constructor() { this.ctx = null; this.on = true; this.musicOn = true; this.music = null; this.voicesOn = true; this.voice = new Voice(this); }
   start() {
     if (this.ctx || typeof window === 'undefined') return;
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
     this.master = this.ctx.createGain(); this.master.gain.value = .8; const lid = this.ctx.createDynamicsCompressor(); lid.threshold.value = -12; lid.ratio.value = 8; lid.attack.value = .004; lid.release.value = .2; this.master.connect(lid).connect(this.ctx.destination); // never harsh
     this.sfx = this.ctx.createGain(); this.sfx.connect(this.master);
     this.mus = this.ctx.createGain(); this.mus.gain.value = .22; this.mus.connect(this.master);
+    this.voices = this.ctx.createGain(); this.voices.gain.value = 1.25; this.voices.connect(this.master);
     const len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noiseBuf = b;
@@ -111,6 +113,9 @@ export class Audio {
     };
     tick();
   }
+  toggleVoices() { this.voicesOn = !this.voicesOn; if (!this.voicesOn) this.voice.hush(); return this.voicesOn; }
+  // The pause menu stops every sound where it is.
+  pause(on) { if (on) this.ctx?.suspend(); else this.ctx?.resume(); }
   stopMusic() { clearTimeout(this.music); this.music = null; }
   toggleMusic() { this.musicOn = !this.musicOn; if (this.musicOn) this.startMusic(); else this.stopMusic(); return this.musicOn; }
 }

@@ -6,6 +6,7 @@ import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO, JUDGE, MOANS } from './lines.js';
 import { speak } from './human.js';
+import { spoken } from './voice.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
@@ -71,7 +72,7 @@ export class Game {
   load(id, opts = {}) {
     this.cat.root.removeFromParent();
     if (this.level) this.dispose(this.level.scene);
-    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null);
+    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
     const L = LEVELS[id].build(this);
     this.level = L; this.levelId = id;
     L.scene.add(this.cat.root);
@@ -126,6 +127,7 @@ export class Game {
     this.lineQ.push(line);
     // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
     if (line.back && this.lineQ.length < 5) for (const en of this.retort(line.back, line.inOrder)) this.lineQ.push({ who: 'pepin', en });
+    if (this.audio) for (const l of this.lineQ) this.audio.voice.fetch(l);
     if (this.lineT <= 0) this._nextLine();
   }
   get talking() { return this.lineT > 0 || this.lineQ.length > 0; }
@@ -167,13 +169,18 @@ export class Game {
   _nextLine() {
     const l = this.lineQ.shift();
     this.speaker = l ? l.who : null;
-    if (!l) { this.ui.say(null); return; }
+    if (!l) { this.ui.say(null); this.audio?.voice.hush(); return; }
     // people: French, with an English subtitle. Pépin: his own words, as they come.
     const cat = l.who === 'pepin', text = cat ? l.en : l.fr;
     this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat });
-    speak(l.who, .4 + text.length * .055);
-    this.lineT = Math.max(1.9, text.length * .05 + 1);
-    if (cat && Math.random() < .5) this.sound('grumble');
+    // The recording sets the pace; without one, the time it takes to read. A moan starts with the meow itself.
+    const secs = this.audio?.voicesOn === false ? 0 : spoken(l), delay = l.moan ? .45 : 0;
+    speak(l.who, secs || .4 + text.length * .055);
+    this.lineT = secs ? Math.max(1.4, delay + secs + .3) : Math.max(1.9, text.length * .05 + 1);
+    if (secs) {
+      const from = cat ? null : [...(this.level.humans || []), ...(this.level.people || [])].find(h => h.id === l.who);
+      this.audio?.voice.say(l, { delay, from, started: s => { this.lineT = Math.max(this.lineT, s + .3); speak(l.who, s); } });
+    } else { this.audio?.voice.hush(); if (cat && Math.random() < .5) this.sound('grumble'); }
   }
   objective(o) { this.ui.objective(o); }
   sound(n) { this.audio?.play(n); }
@@ -307,7 +314,11 @@ export class Game {
     this.sound('caught');
     this.ui.say(null); this.lineQ = []; this.lineT = 0; this.speaker = null;
     this.failed();
-    this.ui.caught({ photo, who: h.look.name, own, line, mutter: this.retort(line.back)[0], count: this.stats.caught }, () => {
+    const mutter = this.retort(line.back)[0], lines = [line, { who: 'pepin', en: mutter }];
+    this.audio?.voice.run(lines, 1.1);
+    const talk = this.audio?.voicesOn ? 1.1 + lines.reduce((t, l) => t + spoken(l) + .35, 0) : 0;
+    this.ui.caught({ photo, who: h.look.name, own, line, mutter, talk, count: this.stats.caught }, () => {
+      this.audio?.voice.hush();
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
       const id = this.levelId;
@@ -375,7 +386,7 @@ export class Game {
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
     const L = this.level; if (!L || this.loading) return;
-    this.audio?.scape?.update(dt, this);
+    this.audio?.scape?.update(dt, this); this.audio?.voice.place();
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }

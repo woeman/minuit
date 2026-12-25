@@ -43,6 +43,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Watch me play": plays each level from a list of steps kept in the level file. |
+| `js/voice.js`, `js/voice-list.js`, `art/voices/` | Everyone's spoken lines. The list and the recordings are written by `tools/voices/`. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
@@ -72,3 +73,17 @@ Théo turns up in every one of them.
 Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge along the way.
 
 A scene is a list of steps in the level file. A step marked `hush` waits until everyone has finished talking, so ad libs can be any length.
+
+## Voices: adding or changing lines
+
+Write the line in `js/lines.js` as usual, then run:
+
+```sh
+sh tools/voices/build.sh
+```
+
+It records only what is new or reworded and drops what nobody says any more. It is free and needs no account. Until it has been run, a new line shows its caption and is silent. Add `--check` to have a speech recogniser listen to everything and print what it misheard.
+
+- Any `{ who, fr or en, back }` and any other list of strings exported from `lines.js` is found by itself.
+- Who sounds like what is at the top of `tools/voices/record.py`.
+- Pépin's accent is in `tools/voices/yorkshire.py`. Words in ‘curly quotes’ are read as French, so quoted English goes in its `ENGLISH` list. A word that comes out wrong goes in `SAY` or `FRENCH`.

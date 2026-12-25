@@ -26,6 +26,9 @@ body.noen #subs .en, body.noen .said .en { display: none; }
 #tools { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
 .tool { width: 44px; height: 44px; padding: 0; font-weight: 600; }
 .tool.off { opacity: .45; text-decoration: line-through; }
+.tool svg { display: block; margin: auto; }
+#bVoice.off svg { opacity: .5; }
+#bVoice.off { background-image: linear-gradient(to top right, transparent 48%, currentColor 48%, currentColor 52%, transparent 52%); }
 #eye { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); width: 64px; opacity: 0; transition: opacity .3s; text-align: center; }
 #eye svg { width: 64px; height: 40px; overflow: visible; }
 #eye .lid { fill: rgba(20, 22, 28, .55); stroke: var(--cream); stroke-width: 2; }

@@ -42,3 +42,7 @@ From the npm package `game-sound-effects`, which collects CC0 recordings: footst
 ## People (`art/people/`)
 
 See `art/people/LICENSE.txt`.
+
+## Voices (`art/voices/`)
+
+Synthetic; nobody was recorded and no real person is imitated. Made by `tools/voices/`. Pépin is a blend of two stock British voices from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), given Yorkshire pronunciation. The French speakers are stock voices from [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).
