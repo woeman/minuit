@@ -18,6 +18,7 @@ import { box, rbox, cyl, turned, tube, put } from '../shapes.js';
 import { drawing } from '../props.js';
 import { display, SEATS } from '../vehicle.js';
 import { UI } from '../lines.js';
+import { Airs, AIRS } from '../theo.js';
 
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 const span = (t, a, b) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -124,6 +125,9 @@ export class Ride {
     this.screens = world.boxes.filter(b => b.tag === 'seat' || b.tag === 'back').map(b => { const m = new THREE.Mesh(new THREE.BoxGeometry(...[0, 1, 2].map(i => b.max[i] - b.min[i]))); m.position.set(...[0, 1, 2].map(i => (b.max[i] + b.min[i]) / 2)); m.updateMatrixWorld(true); return m; });
     level.humans = [owner, mother, stander];
     for (const h of level.humans) h.blind = true;
+    // he holds forth, unless he is being blamed, looking round, about to drop his phone or nearly there
+    this.airs = level.airs = new Airs(game, owner, { talks: AIRS.bus, crowd: () => [mother, child, stander], first: 5, every: 7, when: () => this.on && !this.over && !this.drop && !(this.blamed > 0) && !(this.eyes[0].t > 0)
+      && !(this.t > 28 && this.t < 42 && !this.dropped) && this.t < this.length - 18 && !this.leaveAt });
     child.range = 3.4; child.fov = 1.7; child.meter = 0; this.told = 0; this.hush = 9; this.next = 7; this.turn = 0;
   }
   say(id, o) { this.game.say(id, o); }
@@ -205,7 +209,7 @@ export class Ride {
     const pull = (this.v - was) / Math.max(dt, 1e-4); this.pull += (pull - this.pull) * Math.min(1, dt * 7);
     this.roll(dt); this.lean();
     this.crimes.update(dt);
-    this.gaze(dt, play);
+    this.gaze(dt, play); this.airs.update(dt);
     this.duck(dt, play);
     if (!play) return;
     this.t += dt;
@@ -217,7 +221,7 @@ export class Ride {
     this.rest = P.speed < .05 && !P.arc && !P.locked ? (this.rest || 0) + dt : 0;
     if (this.under && this.rest > 2.5) P.idle = Math.max(P.idle, 22.1);
     if (!this.warned && this.t > LIGHTS[0][0]) { this.warned = true; this.say('brake', { quiet: true }); }
-    if (!this.hinted && this.t > 15 && !this.done.size && !this.tugs) { this.hinted = true; this.say('rideHint', { quiet: true }); }
+    if (!this.hinted && this.t > 15 && !this.done.size && !this.tugs && !g.talking) { this.hinted = true; this.say('rideHint', { quiet: true }); }
     if (!this.dropped && this.t > 31 && this.calm > 1 && !g.talking && !this.crimes.act && (!g.watch || this.under && this.rest > .3)) { this.dropped = true; this.drop = { t: 0 }; }
     if (this.drop) this.fetch(dt);
     if (!this.told1 && this.t > this.length - 16 && !this.leaveAt) { this.told1 = true; this.say('soon', { quiet: true }); }
@@ -259,6 +263,7 @@ export class Ride {
     if (!this.on) return;
     for (const e of this.eyes) {
       const h = e.h; if (h === this.owner && this.drop) continue;
+      if (h === this.owner && this.airs.at && !(e.t > 0)) { h.head.rotation.x = 0; continue; }   // telling somebody something
       if (h.meter > .3 && play) e.t = Math.max(e.t, .4);      // he has seen something, and keeps looking
       if (e.t > 0 && play) {
         e.wait -= dt; if (e.wait <= 0) { e.t -= dt; h.blind = e.wait > -.55; if (h.meter < .42) h.lookAt = e.look; h.head.rotation.x = 0; continue; }

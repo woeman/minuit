@@ -39,11 +39,13 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/mirror.js`, `js/album.js`, `css/mirror.css` | The mirror's panel, the photo album (kept on the player's device) and the posters photos open as. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
+| `js/wardrobe.js` | What Théo wears: ten looks, a new one for every escape and the same one all the way through it, always with a beret, a thin moustache and a baguette. |
+| `js/steps.js` | How people get about: the body has weight, and a foot on the floor stays put until it is lifted. Checked by `tools/people-check.mjs`. |
+| `js/theo.js`, `js/lines-theo.js` | Théo holding forth: what he comes out with when he has an audience, who answers back, and when. |
 | `js/stealth.js`, `js/gauge.js` | Who minds a cat, how they see and hear him, and the eye at the top of the screen that shows how much they know. |
 | `js/mime.js`, `js/lines-mimes.js` | The mimes: their acts, how they look about, come to a noise, chase and give up; and the stage directions they have instead of lines. To put one in a level, `addMime(...)`. |
 | `js/nerve.js` | How hard the sneaking is: relaxed, normal or proper Yorkshire, as one row of numbers each. |
 | `js/lesson.js` | The run-through at the start, the first time he is down in the hall. |
-| `js/wardrobe.js` | What Théo wears: ten looks, a new one in every scene, always with a beret, a thin moustache and a baguette. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |

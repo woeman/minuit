@@ -179,7 +179,7 @@ export function build(game) {
     close: () => game.sound('doors'),
     gone: () => { if (!level.flags.ending) waiters(); },
   }), farRun = drive(other, -1, -4.6, 8, 26);
-  const riders = (dt) => { for (const h of [commuter, student]) if (h.root.position.z < -4.4 && (state.phase === 'leave')) h.root.position.x += state.v * dt; if (state.phase === 'wait') for (const h of [commuter, student]) if (h.root.position.z < -4.4) h.root.visible = false; };
+  const riders = (dt) => { for (const h of [commuter, student]) if (h.root.position.z < -4.4 && (state.phase === 'leave')) h.shift(state.v * dt, 0); if (state.phase === 'wait') for (const h of [commuter, student]) if (h.root.position.z < -4.4) h.root.visible = false; };
 
   // ---------- the ending: Théo is getting off ----------
   const board1 = (D) => {
