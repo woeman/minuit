@@ -32,6 +32,8 @@ import { Lure } from './lure.js';
 import { Hiding } from './hiding.js';
 import { record } from './record.js';
 import { hide } from './keepsakes.js';
+import { Drama } from './drama.js';
+import { liveU } from './live.js';
 import { Temper } from './temper.js';
 import { NOISES } from './cat-noises.js';
 import { Guide } from './guide.js';
@@ -116,6 +118,7 @@ export class Game {
     nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
     L.hour = now.day ? null : now; lampsOn(L, this.low);
+    this.drama = new Drama(this, L, id);
     this.level = L; this.levelId = id; L.start = { ...L.spawn };
     this.comeback.enter(id, opts.returned); if (opts.returned) this.comeback.place(L);
     if (!opts.backdrop && !opts.scene) this.guide.enter(L); else this.guide.level = null;
@@ -582,11 +585,13 @@ export class Game {
     this.player.others = this.mode === 'play' ? this._legs() : [];
     this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0, scene: true }, this.rig.yaw, L.world);
     this._inArms();
-    L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
+    liveU.lvDim.value.set(1, 1, 1); L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
     const live = this.mode === 'play' && !L.cinematic && !this.switching && !this.duel;   // nobody interrupts a duel
     this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
     if (live) { this.comeback.update(dt); this.havoc.update(dt); if (I.hit('h')) this.guide.ask(true); }
     this.guide.update(dt, live && !this.tricks?.holding);
+
+    this.drama.update(dt);
 
     // things to do nearby
     let near = null;

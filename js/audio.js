@@ -111,6 +111,8 @@ export class Audio {
   taut() { this.tone(120, .3, 'triangle', .25, .003, 0, 210); this.noise(.2, 900, 4, 'bandpass', .15, .02); }
   haul() { this.tone(95, .35, 'sawtooth', .035, .08, 0, 125); this.noise(.3, 420, 5, 'bandpass', .1, .08); }
   snap() { this.noise(.05, 2600, 1, 'highpass', .45, .001); this.tone(420, .5, 'triangle', .2, .002, 0, 70); }
+  spotOn() { this.noise(.07, 1500, 1.5, 'bandpass', .4, .001); this.noise(.16, 190, 1, 'lowpass', .5, .002, .02); }   // a big lamp being thrown on
+  spotOff() { this.noise(.05, 1100, 1.5, 'bandpass', .2, .001); this.noise(.1, 160, 1, 'lowpass', .25, .002, .02); }
   chime() { [784, 1175].forEach((f, i) => this.tone(f, .5, 'triangle', .1, .01, i * .11)); }
   medal() { [523, 784, 988].forEach((f, i) => this.tone(f, .55, 'triangle', .1, .01, i * .12)); }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .6, 'triangle', .14, .01, i * .14)); }

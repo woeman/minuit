@@ -225,3 +225,29 @@ export class Fireworks {
   burst(at, color, near, r = 26) { const s = this.shells[this.i++ % 5], c = new THREE.Color(color); s.t = 0; s.m.position.set(...at); s.m.material.uniforms.c.value.set(c.r, c.g, c.b); s.m.material.uniforms.r.value = r * this.size; s.l.color = [c.r, c.g, c.b]; s.l.pos = near || at; }
   update(dt) { for (const s of this.shells) { if (s.t > 4) { s.m.visible = false; s.l.power = 0; continue; } s.t += dt; s.m.visible = true; s.m.material.uniforms.t.value = s.t; s.l.power = (calm ? 160 : 620) * Math.min(1, s.t * 12) * Math.exp(-s.t * 1.9); } }
 }
+
+// ---------- sparks ----------
+// burst(at) throws a handful off a rail. They fall, bounce once or twice on the floor and go from white to orange to nothing.
+export class Sparks {
+  constructor(level, floor = 0, n = 120) {
+    this.n = n; this.floor = floor; this.i = 0; this.left = 0; this.p = new Float32Array(n * 6).fill(-99); this.v = new Float32Array(n * 3); this.a = new Float32Array(n * 2);
+    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('age', new THREE.BufferAttribute(this.a, 1));
+    this.m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float age; varying float k; void main(){ k = age; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+      fragmentShader: `varying float k; void main(){ gl_FragColor = vec4( mix( vec3( 1., .22, .03 ), vec3( .9, .95, 1. ), k * k ) * k * 7., 1. );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.raycast = () => { }; this.m.userData.dynamic = true; level.scene.add(this.m);
+  }
+  burst(at, push = 0, many = this.n / 5) {
+    for (let k = 0; k < many; k++) { const i = this.i = (this.i + 1) % this.n, r = Math.random; this.p.set(at, i * 6); this.p.set(at, i * 6 + 3); this.v.set([push + (r() - .5) * 3.4, .6 + r() * 2.6, (r() - .35) * 2.8], i * 3); this.a[i * 2] = this.a[i * 2 + 1] = .6 + r() * .4; }
+    this.left = 1.4; this.m.visible = true;
+  }
+  update(dt) {
+    if (this.left <= 0) return; if ((this.left -= dt) <= 0) { this.m.visible = false; this.a.fill(0); return; } const { p, v, a, n } = this;
+    for (let i = 0; i < n; i++) if (a[i * 2] > 0) {
+      const o = i * 6, w = i * 3; v[w + 1] -= 9.8 * dt; for (let c = 0; c < 3; c++) p[o + c] += v[w + c] * dt; if (p[o + 1] < this.floor) { p[o + 1] = this.floor; v[w + 1] *= -.4; }
+      for (let c = 0; c < 3; c++) p[o + 3 + c] = p[o + c] - v[w + c] * .022; a[i * 2] = a[i * 2 + 1] = Math.max(0, a[i * 2] - dt * 1.1);
+    }
+    for (const k of ['position', 'age']) this.g.attributes[k].needsUpdate = true;
+  }
+}
