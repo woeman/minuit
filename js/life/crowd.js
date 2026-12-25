@@ -53,7 +53,7 @@ export class Crowd {
       if (!h.root.visible) continue;
       h.walk = (m.walk || 1.1) * (1 + rain * .22);
       // nobody walks through the middle of a staring match
-      const M = this.level.life?.marcel; if (M?.busy) { const dx = (M.p.x + P.pos.x) / 2 - q.x, dz = (M.p.z + P.pos.z) / 2 - q.z, r = Math.hypot(dx, dz); if (r > 1 && r < 4 && Math.sin(h.yaw) * dx + Math.cos(h.yaw) * dz > 0) h.walk = .02; }
+      const M = this.level.life?.marcel; if (M?.busy) { const dx = (M.p.x + P.pos.x) / 2 - q.x, dz = (M.p.z + P.pos.z) / 2 - q.z, r = Math.hypot(dx, dz); if (r > .45 && r < 4 && Math.sin(h.yaw) * dx + Math.cos(h.yaw) * dz > 0) h.walk = .02; }
       const d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z);
       if (m.state === 'walk') {
         if (!m.noticed && m.says && play && this.cool < 0 && !G.talking && !P.locked && !M?.busy && d < 2.7 && h.sees(P, this.level.world) > 0) this._notice(m);
