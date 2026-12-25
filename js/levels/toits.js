@@ -10,6 +10,7 @@ import { box, rbox, cyl } from '../shapes.js';
 import { surface, plain } from '../assets.js';
 import { M } from '../materials.js';
 import { Flock } from '../life/pigeons.js';
+import { visit, seeOff } from '../life/marcel.js';
 import { litTower, city, sparks, skylight, pitched, stack, aerial, streetSide, under, hatch, ladder, telescope, cassette, candle, garland, zinc, lead } from '../roofs.js';
 import { UI } from '../lines.js';
 
@@ -164,7 +165,7 @@ export function build(game) {
     tower.sparkle(t, level.flags.shine ? 1 : Math.max(0, Math.min(1, (64 - t) / 4)));
     const lit = shine > .35 && world.lineClear(eye.copy(p).setY(p.y + .16), up.set(p.x - 1.98, p.y + 2, p.z - 5.66)); level.lit = lit; for (const h of [garnier, student]) h.range = (h === garnier ? 6.5 : 5) * (lit ? 1.7 : 1);
     if (game.mode !== 'caught') rota(dt, play && p.z < -7 && p.z > -17.5);
-    for (const h of level.people) h.update(dt); birds.update(dt); level_(dt);
+    for (const h of level.people) h.update(dt); marcel.update(dt); birds.update(dt); level_(dt);
     if (!play) return;
     if (!P.arc && world.groundAt(p.x, p.z, p.y) > -3) safe.copy(p); else if (p.y < -4) { P.place(safe.x, safe.y, safe.z, P.yaw * 180 / Math.PI); }   // should never happen
     if (lit && !shone && p.z < -2) { shone = 1; game.say('toitsLight', { quiet: true }); }
@@ -184,8 +185,11 @@ export function build(game) {
   ];
   const P0 = () => { game.player.posed = true; }, view = () => { game.rig.pitch = .13; };   // low behind him, so that the Tower and the moon are in the picture
   level.returned = { from: [.8, 2.9], y: 1, line: 'backToits', cam: [-1.5, 2.25, -1.9] };
-  level.afterReturn = () => { view(); t = 5; owner.root.visible = false; owner.blind = true; };
+  level.afterReturn = () => { view(); t = 5; owner.root.visible = false; owner.blind = true; marcel.reset(); };
   level.spots = [['pylon', -1.9, .6, 1], ['zinc', 2.3, -7.0], ['scope', 1.2, -12.7, .75], ['aerial', 2.5, -32.7, 1.35]].map(([k, x, z, y]) => { const q = at(x, z, y); return game.judgeSpot(k, x, z, .85, q[1]); }).concat([{ pos: new V3(.6, 1.35, -35), r: 1.1, label: 'Shout “Ey up!”', once: true, used: false, fn: call }]);
+
+  // One last fight, by moonlight, with the way home just over the wall.
+  const marcel = visit(game, level, { seat: [.9, -34.55, 0], off: [[2.3, -34.9]], way: [-.4, -34.3, 1.9, -33.1], near: (p) => p.z < -31.2, says: ['toitsMarcel1', 'toitsMarcel2'], ring: [-1.0, -34.7, 2.6, -32.5], y: 1.35, view: 1, plan: ['slap', 'loaf'], title: 'By moonlight' });
 
   // Watch-me-play: along the ridge, past the telescope while he has his eye to it, over the gap, round the blind side, across the ladder.
   const peeping = () => watch.peep && watch.t > .3 && watch.t < 1.6;
@@ -193,7 +197,7 @@ export function build(game) {
     { go: [.8, -1.6] }, { go: [.8, -4] }, { pose: 'meerkat', for: 1.6 }, { go: [.8, -7.1] }, { jump: [.8, 1.55, -7.85] }, { until: peeping, sneak: true }, { jump: [.8, .75, -9.1] }, { wait: .4, sneak: true }, { until: peeping, sneak: true },
     { go: [-.75, -9.6] }, { go: [-.85, -12.6] }, { go: [-.7, -15.2] }, { go: [.6, -16.2] }, { jump: [.6, 1.05, -17.1] }, { wait: .5 }, { jump: [.6, 1.2, -18.9] },
     { go: [1.9, -18.9] }, { go: [1.9, -19.8] }, { go: [1.4, -22.4] }, { go: [1.3, -26.2], sneak: true }, { wait: 1.2 }, { go: [1.15, -27.5] }, { go: [1.15, -27.95] }, { pose: 'hunt', for: 1.4 }, { go: [1.15, -29.4], speed: .6 }, { go: [1.15, -31.5] },
-    { go: [.7, -34.2] }, { pose: 'question', for: 2 }, { go: [.6, -34.9] }, { jump: EDGE }, { wait: 40 },
+    { go: [1.1, -32.2] }, ...seeOff(marcel), { go: [.7, -34.2] }, { pose: 'question', for: 2 }, { go: [.6, -34.9] }, { jump: EDGE }, { wait: 40 },
   ];
   return level;
 }

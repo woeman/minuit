@@ -65,6 +65,23 @@ export const STREET_LINES = {
   duelLost: { who: 'marcel', fr: 'Angleterre\u00a0: zéro.', en: 'England: nil.', back: ['I\u2019m not ENGLAND. I\u2019m YORKSHIRE.'] },
   duelWon: P('Yorkshire one, France nil. Put that on a stamp.'),
   duelClose: P('I\u2019m this close, pal. THIS close.'),
+  // ---------- Marcel again, somewhere else ----------
+  marcelAgain: { who: 'marcel', fr: 'Encore vous\u00a0! …Enfin\u00a0: on se connaît\u00a0?', en: 'You again! …I mean: have we met?', back: ['You\u2019re still wearing it. You\u2019re still wearing t\u2019croissant.'] },
+  marcelFashion: { who: 'marcel', fr: 'Ce n\u2019est pas un croissant. C\u2019est la mode.', en: 'It is not a croissant. It is fashion.', back: ['It\u2019s two croissants. One\u2019s gone green.'] },
+  marcelThree: { who: 'marcel', fr: 'Trois croissants. C\u2019est une collection.', en: 'Three croissants. It is a collection.', back: ['It\u2019s a bakery, is that. You\u2019ve a bakery on your head.'] },
+  marcelGloat: { who: 'marcel', fr: 'Ah\u00a0! Mon vaincu préféré\u00a0!', en: 'Ah! My favourite loser!', back: ['It were best of three. I never said it weren\u2019t.', 'I had summat in me eye. It were your paw.'] },
+  revancheAsk: { who: 'marcel', fr: 'J\u2019avais mon béret dans les yeux. Je veux ma revanche\u00a0!', en: 'I had my beret in my eyes. I want a rematch!', back: ['You\u2019ll want a hat box.', 'Right you are. Bring your own croissant.'] },
+  revancheMore: { who: 'marcel', fr: 'Encore une leçon\u00a0? La maison offre.', en: 'Another lesson? On the house.', back: ['I\u2019ll put YOU on t\u2019house.'] },
+  revancheSpeech: { who: 'marcel', fr: 'J\u2019ai beaucoup réfléchi à notre dernier duel…', en: 'I have thought a great deal about our last duel…', back: ['I haven\u2019t. I had me tea.'] },   // quick
+  duelHat: { who: 'marcel', fr: 'Mon chapeau\u00a0! Il était frais\u00a0!', en: 'My hat! It was fresh!', back: ['It were never fresh.'] },
+  revancheWin: { who: 'marcel', fr: 'La revanche de la revanche, alors\u00a0?', en: 'A rematch of the rematch, then?', back: ['I\u2019m washing me tail that night.'] },
+  duelWonAgain: P('And again. They\u2019ll run out o\u2019 croissants before I run out o\u2019 paw.'),
+  quaiMarcel1: { who: 'marcel', fr: 'Ma deuxième terrasse. Vue sur la Seine.', en: 'My second terrace. With a view of the Seine.', back: ['How many\u2019s he GOT?', 'View of a coach park, is that.'] },
+  quaiMarcel2: { who: 'marcel', fr: 'Au bord de l\u2019eau, je pense mieux.', en: 'I think better by the water.', back: ['Go and think IN it.'] },
+  gareMarcel1: { who: 'marcel', fr: 'Je pars. Vers la gloire.', en: 'I am leaving. For glory.', back: ['It\u2019s t\u2019slow train to Amiens.'] },
+  gareMarcel2: { who: 'marcel', fr: 'On ne court pas dans une gare. On arrive en retard, avec grâce.', en: 'One does not run in a station. One is late, with grace.', back: ['He\u2019s missed it, then.'] },
+  toitsMarcel1: { who: 'marcel', fr: 'La lune. Les toits. Moi. Quel tableau.', en: 'The moon. The rooftops. Me. What a picture.', back: ['He\u2019s climbed six floors to look at himself.'] },
+  toitsMarcel2: { who: 'marcel', fr: 'Ce soir, l\u2019un de nous descend par l\u2019escalier.', en: 'Tonight, one of us goes down by the stairs.', back: ['They\u2019re nice stairs. You\u2019ll like \u2019em.'] },
   // ---------- people going by ----------
   kidCat: { who: 'child', fr: 'Maman\u00a0! Maman\u00a0! Un minou\u00a0!', en: 'Mummy! Mummy! A kitty!', back: [
     'There\u2019s nowt here, lad. Eat your biscuit.',

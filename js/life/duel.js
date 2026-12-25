@@ -1,6 +1,6 @@
 // The duel: Pépin against Marcel, on the pavement in front of the café. Nobody is hurt, except in their feelings.
-// Marcel has dignity and Pépin has patience, and whoever runs out first has lost. It goes in three rounds, and each one
-// costs Marcel something he is proud of: his beret, his baguette, then his terrace.
+// Marcel has dignity and Pépin has patience, and whoever runs out first has lost. It goes in rounds, and each one
+// costs Marcel something he is proud of: his beret, his baguette, then his terrace. A rematch somewhere else has fewer.
 //   slap: E. walk, jump (Space) or dash (Q) out of the way. moan (M): the only cure for a speech.
 // Marcel can only be slapped when he has missed, or while he is talking. marcel.js starts this and takes over afterwards.
 import * as THREE from 'three';
@@ -16,7 +16,14 @@ const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), aim = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 
-export const PATIENCE = 6, DIGNITY = [5, 6, 4];   // what Pépin can put up with, and what each round takes to win
+export const PATIENCE = 6;                        // what Pépin can put up with
+// The kinds of round: what each takes to win, its card, and the moves Marcel makes in it.
+export const ROUNDS = {
+  slap: { dignity: 5, card: 'La gifle', moves: ['slap', 'pounce', 'speech', 'slap'] },
+  loaf: { dignity: 6, card: 'La baguette', moves: ['spin', 'lunge', 'spin', 'speech'] },
+  table: { dignity: 4, card: 'La terrasse' },
+};
+const NTH = ['one', 'two', 'three'], BRISK = new Set(['slap', 'pounce', 'spin', 'lunge', 'fling']);
 const REACH = .74, GAP = .37;                     // how far a slap carries, and how near they can stand
 const DODGE = 'Q';                              // the key for a dash (js/input.js)
 const COMBO = 3;                                  // slaps he can land before Marcel gets away
@@ -48,8 +55,8 @@ function put(cat, name, rate = 14) { const p = POSE[name]; if (cat.target !== p)
 
 // ---------- bits of fur in the air ----------
 class Fluff {
-  constructor(scene, n = 44) {
-    this.n = n; this.i = 0; this.left = 0; this.p = new Float32Array(n * 3).fill(-99); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.turn = new Float32Array(n); this.c = new Float32Array(n * 3);
+  constructor(scene, floor = 0, n = 44) {
+    this.floor = floor + .01; this.n = n; this.i = 0; this.left = 0; this.p = new Float32Array(n * 3).fill(-99); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.turn = new Float32Array(n); this.c = new Float32Array(n * 3);
     const g = this.g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['life', this.life, 1], ['turn', this.turn, 1], ['tint', this.c, 3]]) g.setAttribute(k, new THREE.BufferAttribute(a, s));
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
@@ -74,7 +81,7 @@ class Fluff {
     for (let i = 0; i < this.n; i++) if (this.life[i] > 0) {
       this.life[i] = Math.max(0, this.life[i] - dt / 2.4); this.turn[i] += dt * (i % 2 ? 1.6 : -1.3);
       for (let c = 0; c < 3; c++) this.v[i * 3 + c] *= drag; this.v[i * 3 + 1] -= dt * 1.1;                  // it drifts down
-      for (let c = 0; c < 3; c++) this.p[i * 3 + c] += this.v[i * 3 + c] * dt; this.p[i * 3 + 1] = Math.max(.01, this.p[i * 3 + 1]);
+      for (let c = 0; c < 3; c++) this.p[i * 3 + c] += this.v[i * 3 + c] * dt; this.p[i * 3 + 1] = Math.max(this.floor, this.p[i * 3 + 1]);
     }
     for (const k of ['position', 'life', 'turn']) this.g.attributes[k].needsUpdate = true;
   }
@@ -90,18 +97,25 @@ function halfLoaf(side) {
 }
 
 export class Duel {
-  // ring: [x0, z0, x1, z1] the pavement they fight on. table: { g, x, z, y } the one he makes his last stand on.
-  constructor(marcel, { ring, table }) {
-    this.marcel = marcel; this.game = marcel.game; this.level = marcel.level; this.cat = marcel.cat; this.ring = ring; this.table = table;
-    const S = this.level.scene; this.on = false; this.round = 0; this.told = {}; this.bits = []; this.fluff = new Fluff(S);
+  // ring: [x0, z0, x1, z1] the pavement they fight on, and y its height. table: { g, x, z, y } the one he makes his last stand on.
+  // lift: how much to lighten Pépin's fur, for a shady place. plan: the kinds of round, in order. view: which side we watch from, -1 for smaller z or 1 for larger. The table is on the other.
+  constructor(marcel, { ring, table = null, y = 0, view = -1, plan = ['slap', 'loaf', 'table'], title = 'Pépin against Marcel', lift = .035 }) {
+    this.marcel = marcel; this.game = marcel.game; this.level = marcel.level; this.cat = marcel.cat; this.ring = ring; this.table = table; this.y = y; this.view = view; this.plan = plan; this.title = title; this.shade = lift; this.hats = [];
+    const S = this.level.scene; this.on = false; this.round = 0; this.told = {}; this.bits = []; this.fluff = new Fluff(S, y);
     const loose = (o) => { o.userData.dynamic = o.userData.mover = true; S.add(o); return o; };
     this.sword = loose(new THREE.Group()); this.halves = [1, -1].map(s => { const h = halfLoaf(s); this.sword.add(h); return h; }); this.sword.visible = false;
-    this.ammo = [0, 1, 2].map(i => { const c = loose(croissant(36, 10)); c.scale.setScalar(1.25); return c; }); this._restock();
+    this.bake = () => { const c = loose(croissant(36, 10)); c.scale.setScalar(1.25); return c; }; this.ammo = table ? [0, 1, 2].map(this.bake) : []; this._restock();
     const blob = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; this.blob = loose(blob); blob.visible = false;
     this.tilt = 0; this.wob = 0;
   }
+  get kind() { return this.plan[this.round]; }
+  get up() { return this.kind === 'table'; }                     // Marcel is out of reach, and it is the table that gets slapped
+  get mark0() { return this.up ? V(this.table.x, 0, this.table.z) : this.p; }
+  // How many croissants he is wearing: one for each time he has lost.
+  wear(n) { while (this.hats.length > n) this.hats.pop().removeFromParent(); while (this.hats.length < n) this._don(this.bake()); }
+  _don(o) { const i = this.hats.length; this.bits = this.bits.filter(b => b.o !== o); this.cat.model.bones.head.add(o); o.position.set(i % 2 ? .006 : 0, .05 + i * .027, .012 - i * .003); o.rotation.set(-.1, .1 + i * 2.1, i % 2 ? -.12 : .05); o.scale.setScalar(1.05); this.hats.push(o); }
   _restock() { this.ammo.forEach((c, i) => { c.position.copy(this._plate(i)); c.rotation.set(0, i * 1.7, 0); }); this.left = 3; }
-  _plate(i) { const T = this.table; return V(T.x - .13 + i * .13, T.y + .004, T.z - .2 + Math.abs(i - 1) * .05); }
+  _plate(i) { const T = this.table; return V(T.x - .13 + i * .13, T.y + .004, T.z + this.view * (.2 - Math.abs(i - 1) * .05)); }
 
   // ---------- talking ----------
   // over: he interrupts whatever is being said. Otherwise only if it is quiet.
@@ -110,26 +124,32 @@ export class Duel {
   // How to play, the first couple of times each thing happens
   tip(id, text, key) { const n = this.told['tip' + id] = (this.told['tip' + id] || 0) + 1; this.hint = n > 2 ? null : { text, key }; this.hintT = 2.6; this.show(); }
   show(card) {
-    const G = this.game, d = DIGNITY.map((n, i) => i < this.round ? 0 : i > this.round ? 1 : clamp(this.dignity / n, 0, 1));
+    const G = this.game, d = this.plan.map((k, i) => i < this.round ? 0 : i > this.round ? 1 : clamp(this.dignity / ROUNDS[k].dignity, 0, 1));
     G.ui.duel?.({ patience: this.patience, of: PATIENCE, dignity: d, tip: G.watch ? null : this.hint, ...card && { card } });
   }
 
   // ---------- beginning and end ----------
   start(round = 0) {
+    this.marcel.onDuel?.('start');
     const G = this.game, P = G.player, [x0, z0, x1, z1] = this.ring, z = (z0 + z1) / 2, x = (x0 + x1) / 2;
-    this.on = true; G.duel = this; this.round = round; this.patience = PATIENCE; this.dignity = DIGNITY[round]; this.shake = 0; this.safe = 0; this.paw = null; this.reel = null; this.wait = 0; this.press = 0; this.dir = 1; this.hint = null; this.pan = 0; this.lift = 0; this.near = 0;
-    P.locked = false; P.posed = false; P.sneaking = false; G.posing = false; P.arc = null; P.place(x + .8, 0, z, -90); this.p = this.marcel.p; this.p.set(x - .6, 0, z); this.yaw = Math.PI / 2;   // Pépin on the left, as seen from the road this.speed = 0;
-    G.cat.update(0); this._clear(); this.dist0 = G.rig.dist; this.camYaw = Math.PI; this.mid = null; this.rig0 = { pitch: G.rig.pitch };
-    const U = G.cat.model.uniforms; this.lift0 = U.uLift?.value; if (U.uLift) U.uLift.value = Math.max(this.lift0, .035);   // the café window catches his fur
+    this.on = true; G.duel = this; this.round = round; this.patience = PATIENCE; this.dignity = ROUNDS[this.kind].dignity; this.pace = 1 + Math.min(3, this.marcel.wins) * .08; this.won = false; this.shake = 0; this.safe = 0; this.paw = null; this.reel = null; this.wait = 0; this.press = 0; this.dir = 1; this.hint = null; this.pan = 0; this.lift = 0; this.near = 0;
+    P.locked = false; P.posed = false; P.sneaking = false; G.posing = false; P.arc = null; const V_ = this.view; P.place(x - .8 * V_, this.y, z, 90 * V_); this.p = this.marcel.p; this.p.set(x + .6 * V_, this.y, z); this.yaw = -Math.PI / 2 * V_; this.speed = 0;   // Pépin on the left, as seen from the road
+    G.cat.update(0); this._clear(); this.dist0 = G.rig.dist; this.camYaw = this.behind = this.view < 0 ? Math.PI : 0; this.mid = null; this.rig0 = { pitch: G.rig.pitch };
+    const U = G.cat.model.uniforms; this.lift0 = U.uLift?.value; if (U.uLift) U.uLift.value = Math.max(this.lift0, this.shade);   // the café window catches his fur
     G.rig.fixed = (dt) => this._camera(dt); G.audio?.habanera?.(true); this._phase(round ? 'break' : 'intro');
   }
   // Anyone walking through the middle of it is a step further on, now that we are looking from somewhere else.
   _clear() { const c = this.level.life?.crowd, m = V((this.ring[0] + this.ring[2]) / 2, 0, (this.ring[1] + this.ring[3]) / 2); for (const w of c?.list || []) { const q = w.h.root.position; if (w.h.root.visible && w.state === 'walk' && Math.abs(q.x - m.x) < 2.6) q.x = m.x + (Math.sin(w.h.yaw) > 0 ? -2.7 : 2.7); } }
-  _phase(p) { this.phase = p; this.t = 0; this.cue = 0; if (p === 'fight') { this.go(this.round === 2 ? 'perch' : 'circle'); this.show(); } }
+  _phase(p) { this.phase = p; this.t = 0; this.cue = 0; if (p === 'fight') { this.go(this.up ? 'perch' : 'circle'); this.show(); } }
+  // Leave Pépin in the open, not under a chair, with room behind him for the camera, and looking at what he has done.
+  _apart(won) {
+    const P = this.game.player, p = this.p, [x0, z0, x1, z1] = this.ring, s = this.view, edge = s < 0 ? z0 : z1; if (!won && this.up) p.set(clamp(P.pos.x < (x0 + x1) / 2 ? P.pos.x + 1 : P.pos.x - 1, x0, x1), this.y, (z0 + z1) / 2);
+    const z = clamp(P.pos.z, Math.min(edge, edge - s * .8), Math.max(edge, edge - s * .8)); P.place(clamp(P.pos.x, x0 + .3, x1 - .3), this.y, z, 0); if (flat(P.pos, p) < .7) P.place(clamp(p.x + (p.x > (x0 + x1) / 2 ? -.9 : .9), x0, x1), this.y, z, 0); P.yaw = aim(P.pos, p);
+  }
   stop(won) {
-    const G = this.game, P = G.player; this.on = false; G.duel = null; this.blob.visible = false; P.posed = P.locked = false; if (this.lift0 != null) G.cat.model.uniforms.uLift.value = this.lift0; G.rig.dist = this.dist0; G.rig.pitch = this.rig0.pitch;
+    const G = this.game, P = G.player; this.on = false; G.duel = null; this.blob.visible = false; P.arc = null; this._apart(won); P.posed = P.locked = false; if (this.lift0 != null) G.cat.model.uniforms.uLift.value = this.lift0; G.rig.dist = this.dist0; G.rig.pitch = this.rig0.pitch;
     if (G.mode === 'play') { G.rig.fixed = null; G.rig.snap(P); } G.ui.duel?.(null); G.audio?.habanera?.(false);
-    this.sword.visible = false; this.marcel.after(won);
+    this.sword.visible = false; this.marcel.after(won); this.marcel.onDuel?.(won ? 'won' : 'lost');
   }
 
   // ---------- Pépin ----------
@@ -144,15 +164,15 @@ export class Duel {
     return { ...ctrl, jump: false, act: false, sneak: false, speed: this.paw ? .35 : ctrl.speed };
   }
   _swing() {
-    const G = this.game, P = G.player, T = this.table; this.side = !this.side; this.paw = { t: 0 }; this.wait = .2; P.posed = true; G.posing = false;
-    const at = this.round === 2 ? V(T.x, 0, T.z) : this.p; if (flat(P.pos, at) < 1.1) P.yaw = aim(P.pos, at);   // he knows who he is hitting
+    const G = this.game, P = G.player; this.side = !this.side; this.paw = { t: 0 }; this.wait = .2; P.posed = true; G.posing = false;
+    const at = this.mark0; if (flat(P.pos, at) < 1.1) P.yaw = aim(P.pos, at);   // he knows who he is hitting
     G.sound('swish');
   }
   _slapping(dt) {
     const G = this.game, P = G.player, a = this.paw; if (!a) return; a.t += dt; put(G.cat, this.side ? 'slapR' : 'slapL', 26);
-    const at = this.round === 2 ? V(this.table.x, 0, this.table.z) : this.p, d = flat(P.pos, at);
+    const at = this.mark0, d = flat(P.pos, at);
     if (a.t < .1 && d > GAP + .08 && d < 1.1) P.slide(Math.sin(P.yaw) * dt * 2.2, Math.cos(P.yaw) * dt * 2.2, this.level.world);
-    if (!a.done && a.t > .07) { a.done = true; if (this.round === 2) this._hitTable(d); else if (d < REACH && Math.abs(angDiff(P.yaw, aim(P.pos, at))) < 1 && this.p.y < .15) this._landed(); }
+    if (!a.done && a.t > .07) { a.done = true; if (this.up) this._hitTable(d); else if (d < REACH && Math.abs(angDiff(P.yaw, aim(P.pos, at))) < 1 && this.p.y < this.y + .15) this._landed(); }
     if (a.t > .2) { this.paw = null; P.posed = false; }
   }
   // Pépin's paw has arrived.
@@ -163,16 +183,16 @@ export class Duel {
       if (this.m === 'circle') { this.m = 'parry'; this.mt = 0; this.parried = (this.parried || 0) + 1; G.sound('pad'); if (this.parried % 2) this.say(this.turnOf(['duelParry', 'duelParry2']), false); this.tip('parry', 'Wait until he’s missed, or he’s talking'); }
       return;
     }
-    this.combo++; this.dignity--; this.shake = .05; G.sound('slap'); this.fluff.burst(this.p, .24, '#5a5f69', 7, G.player.pos); this.mside = !this.mside; this.hit = .24;
+    this.combo++; this.dignity--; this.shake = .05; G.sound('slap'); this.fluff.burst(this.p, this.y + .24, '#5a5f69', 7, G.player.pos); this.mside = !this.mside; this.hit = .24;
     const a = aim(G.player.pos, this.p); this._move(Math.sin(a) * .05, Math.cos(a) * .05);
     if (this.dignity <= 0) return this._won();
-    if (this.combo >= COMBO) { this.say(this.turnOf(['duelOw', 'duelOw2', 'duelOw3', 'duelOw4']), true); this.go('flee'); } this.show();
+    this.marcel.onDuel?.('hit'); if (this.combo >= COMBO) { this.say(this.turnOf(['duelOw', 'duelOw2', 'duelOw3', 'duelOw4']), true); this.go('flee'); } this.show();
   }
   // Marcel's has.
   _struck(from, push = .55) {
     const G = this.game, P = G.player; if (this.safe > 0 || P.dashing || this.reel) return false;
-    this.patience--; this.safe = 1.5; this.paw = null; P.arc = null; P.pos.y = 0; const a = aim(from, P.pos); this.reel = { t: 0, x: Math.sin(a) * push, z: Math.cos(a) * push }; P.yaw = a + Math.PI; P.posed = true; G.posing = false; this.shake = .08;
-    G.sound('slap'); this.fluff.burst(P.pos, .24, '#2a2019', 8, from); this.show();
+    this.patience--; this.safe = 1.5; this.paw = null; P.arc = null; P.pos.y = this.y; const a = aim(from, P.pos); this.reel = { t: 0, x: Math.sin(a) * push, z: Math.cos(a) * push }; P.yaw = a + Math.PI; P.posed = true; G.posing = false; this.shake = .08;
+    G.sound('slap'); this.fluff.burst(P.pos, this.y + .24, '#2a2019', 8, from); this.show();
     if (this.patience <= 0) this._phase('lost'); else if (this.patience === 2) this.say('duelClose', true); else this.say(this.turnOf(['duelTouche', 'duelTouche2', 'duelTouche3']), true, this.patience === PATIENCE - 1);
     return true;
   }
@@ -189,9 +209,9 @@ export class Duel {
   // ---------- Marcel ----------
   // open: he can be slapped
   get open() { return this.phase === 'fight' && (this.m === 'speech' || this.m === 'missed'); }
-  go(m, o = {}) { this.m = m; this.mt = 0; this.hitDone = false; this.speed = 0; if (this.round < 2) this.p.y = 0; Object.assign(this, o); if (m === 'missed' || m === 'speech') this.combo = 0; if (m === 'speech') this.broken = false; }
+  go(m, o = {}) { this.m = m; this.mt = 0; this.hitDone = false; this.speed = 0; if (!this.up) this.p.y = this.y; Object.assign(this, o); if (m === 'missed' || m === 'speech') this.combo = 0; if (m === 'speech') this.broken = false; }
   _pick() {
-    const list = [['slap', 'pounce', 'speech', 'slap'], ['spin', 'lunge', 'spin', 'speech']][this.round], i = this.told['move' + this.round] = (this.told['move' + this.round] ?? -1) + 1; return list[i % list.length];
+    const list = ROUNDS[this.kind].moves, i = this.told['move' + this.round] = (this.told['move' + this.round] ?? -1) + 1; return list[i % list.length];
   }
   _move(dx, dz) { const [x0, z0, x1, z1] = this.ring; this.p.x = clamp(this.p.x + dx, x0, x1); this.p.z = clamp(this.p.z + dz, z0, z1); }
   _face(dt, rate = 7) { const d = angDiff(this.yaw, aim(this.p, this.game.player.pos)); this.yaw += clamp(d, -rate * dt, rate * dt); }
@@ -199,28 +219,28 @@ export class Duel {
   _missed(p, secs) { this.go('missed', { as: p, secs }); this.tip('open', 'He’s missed. Slap him!', 'E'); if (!this.told.meant || Math.random() < .3) { this.told.meant = true; this.say('duelMeant'); } }
 
   _fight(dt) {
-    const G = this.game, P = G.player.pos, c = this.cat, d = flat(P, this.p), low = G.player.pos.y < .1; this.mt += dt; const t = this.mt, was = t - dt, at = (s) => was < s && t >= s;
+    const G = this.game, P = G.player.pos, c = this.cat, d = flat(P, this.p), low = P.y < this.y + .1; if (BRISK.has(this.m)) dt *= this.pace; this.mt += dt; const t = this.mt, was = t - dt, at = (s) => was < s && t >= s;
     if (this.m === 'circle') {
       this._face(dt); const a = aim(this.p, P), far = d - 1.05; this._walk(a + this.dir * 1.35, .42, dt); if (Math.abs(far) > .08) this._walk(a, clamp(far * 2, -.7, .8), dt);
       if (this.speed > .1) c.setPose('question', 8); if (t > 1.1 + (this.first ? 0 : .5)) { this.first = false; this.dir = Math.random() < .5 ? 1 : -1; this.go(this._pick()); }
     } else if (this.m === 'parry') { put(c, 'parry', 22); this._face(dt); if (t > .4) this.go(this.parried % 3 ? 'circle' : 'slap'); }
     else if (this.m === 'flee') { // one bound, and he is out of reach
-      if (!this.to) { const a = aim(P, this.p), [x0, , x1] = this.ring; this.from = this.p.clone(); this.to = V(clamp(this.p.x + Math.sin(a) * 1.0, x0, x1), 0, this.p.z); if (Math.abs(this.to.x - P.x) < .7) this.to.x = P.x < (x0 + x1) / 2 ? P.x + 1.2 : P.x - 1.2; G.sound('leap'); }
+      if (!this.to) { const a = aim(P, this.p), [x0, , x1] = this.ring; this.from = this.p.clone(); this.to = V(clamp(this.p.x + Math.sin(a) * 1.0, x0, x1), this.y, this.p.z); if (Math.abs(this.to.x - P.x) < .7) this.to.x = P.x < (x0 + x1) / 2 ? P.x + 1.2 : P.x - 1.2; G.sound('leap'); }
       this._bound(t / .42, .3); this._face(dt, 12); put(c, 'leap', 20); if (t > .42) { this.to = null; this.go('circle'); G.sound('pad'); }
     } else if (this.m === 'slap') {
       if (!this.set) { this._face(dt); if (d > .55 && t < 1.6) { this._walk(this.yaw, 1.0, dt); c.setPose('question', 8); } else { this.set = true; this.mt = 0; G.sound('growl'); this.tip('slap', 'He’s winding up. Back off!', DODGE); } }
       else if (t < .72) { put(c, 'wind', 12); this._face(dt, t < .5 ? 5 : 0); }
-      else { put(c, 'slapR', 30); if (t < .82) this._walk(this.yaw, 1.6, dt); if (t > .78 && !this.hitDone) { this.hitDone = true; G.sound('swish'); if (d < .68 && P.y < .25 && this._struck(this.p)) { this.set = false; this.go('circle'); return; } } if (t > .95) { this.set = false; this._missed('over', 1.7); } }
+      else { put(c, 'slapR', 30); if (t < .82) this._walk(this.yaw, 1.6, dt); if (t > .78 && !this.hitDone) { this.hitDone = true; G.sound('swish'); if (d < .68 && P.y < this.y + .25 && this._struck(this.p)) { this.set = false; this.go('circle'); return; } } if (t > .95) { this.set = false; this._missed('over', 1.7); } }
     } else if (this.m === 'pounce') {
       if (t < 1.0) { c.setPose('hunt', 9); if (t < .82) { this._face(dt); this.mark = P.clone(); } if (at(.05) || was === 0) { this.tip('pounce', 'He’s going to pounce. Get out of the way!', DODGE); } }
       else {
-        if (!this.to) { const a = aim(this.p, this.mark), L = clamp(flat(this.p, this.mark) + .06, .5, 2.0), [x0, z0, x1, z1] = this.ring; this.from = this.p.clone(); this.to = V(clamp(this.p.x + Math.sin(a) * L, x0, x1), 0, clamp(this.p.z + Math.cos(a) * L, z0, z1)); G.sound('leap'); G.sound('yowl'); }
+        if (!this.to) { const a = aim(this.p, this.mark), L = clamp(flat(this.p, this.mark) + .06, .5, 2.0), [x0, z0, x1, z1] = this.ring; this.from = this.p.clone(); this.to = V(clamp(this.p.x + Math.sin(a) * L, x0, x1), this.y, clamp(this.p.z + Math.cos(a) * L, z0, z1)); G.sound('leap'); G.sound('yowl'); }
         this._bound((t - 1) / .4, .34); put(c, 'leap', 24);
-        if (t > 1.4) { this.to = null; G.sound('thump'); G.player.dust.puff(this.level.scene, this.p, .7); if (d < .36 && P.y < .2 && this._struck(this.from, .6)) { this.go('circle'); return; } this._missed('flop', 2.1); }
+        if (t > 1.4) { this.to = null; G.sound('thump'); G.player.dust.puff(this.level.scene, this.p, .7); if (d < .36 && P.y < this.y + .2 && this._struck(this.from, .6)) { this.go('circle'); return; } this._missed('flop', 2.1); }
       }
     } else if (this.m === 'speech') {
       this.speed = 0; put(c, this.broken ? 'over' : 'speech', 9); this._face(dt, 2);
-      if (was === 0) { this.say(this.turnOf(['duelIdea', 'duelPoet', 'duelWhat']), true); this.tip('speech', 'He’s making a speech. Moan at him!', 'M'); }
+      if (was === 0) { this.say(this.turnOf(this.marcel.wins ? ['revancheSpeech', 'duelPoet', 'duelIdea', 'duelWhat'] : ['duelIdea', 'duelPoet', 'duelWhat']), true); this.tip('speech', 'He’s making a speech. Moan at him!', 'M'); }
       if (t > (this.broken ? 2.0 : 4.6)) this.go('circle');
     } else if (this.m === 'spin') { // the baguette, all the way round
       if (t < .85) { if (d > .8 && t < .5) this._walk(aim(this.p, P), .9, dt); else this.speed *= .8; this._face(dt); put(c, 'coil', 10); if (was === 0) { this.tip('spin', 'Here comes the loaf. Jump it!', 'Space'); G.sound('growl'); } }
@@ -229,7 +249,7 @@ export class Duel {
     } else if (this.m === 'lunge') { // the baguette, straight at him
       if (t < .95) { if (t < .78) this._face(dt); put(c, 'coil', 10); this.point = Math.min(1, t / .5); if (was === 0) { this.tip('lunge', 'He’s taking aim. Step aside!', DODGE); G.sound('growl'); } }
       else if (t < 1.3) { if (was < .95) { G.sound('leap'); this.from = this.p.clone(); } put(c, 'leap', 24); this._walk(this.yaw, 4.4, dt); this.speed = 0;
-        const tip = this.p.clone().add(V(Math.sin(this.yaw) * .32, 0, Math.cos(this.yaw) * .32)); if (!this.hitDone && P.y < .25 && Math.min(flat(P, tip), d) < .27 && this._struck(this.from, .65)) this.hitDone = true; }
+        const tip = this.p.clone().add(V(Math.sin(this.yaw) * .32, 0, Math.cos(this.yaw) * .32)); if (!this.hitDone && P.y < this.y + .25 && Math.min(flat(P, tip), d) < .27 && this._struck(this.from, .65)) this.hitDone = true; }
       else { this.point = 0; G.sound('thump'); this._missed('over', 1.9); }
     } else if (this.m === 'missed') {
       put(c, this.as, 12); this.speed = 0; if (t > .3 && this.as === 'flop' && t > this.secs - .35) c.setPose('stand', 9);
@@ -252,12 +272,12 @@ export class Duel {
         const k = (t - .55) / .7; o.position.lerpVectors(this.from2, this.mark, k); o.position.y = lerp(this.from2.y, .02, k) + 4 * .28 * k * (1 - k); o.rotation.set(k * 9, k * 5, 0); this._shade(this.mark, .5 + k * .5);
       } else {
         this.blob.visible = false; this.left--; o.rotation.set(0, t * 7, 0); G.sound('thump'); G.player.dust.puff(this.level.scene, this.mark, .4); if (flat(P.pos, this.mark) < .3 && P.pos.y < .2) this._struck(V(T.x, 0, T.z), .45);
-        this.bits.push({ o, v: V((Math.random() - .5) * .8, 1.1, -.4 - Math.random() * .4), w: 7 }); if (this.phase === 'fight') this.go('perch');
+        this.bits.push({ o, v: V((Math.random() - .5) * .8, 1.1, this.view * (.4 + Math.random() * .4)), w: 7 }); if (this.phase === 'fight') this.go('perch');
       }
     } else if (this.m === 'empty') { // nothing left to throw, until somebody brings some more
       put(c, 'search', 9); if (was === 0) this.say('duelEmpty'); if (t > 2.3) { this.go('serve'); this.say('duelWaiter'); }
     } else if (this.m === 'serve') {
-      put(c, 'speech', 9); this.bits.length = 0; const door = V(T.x + .3, 1.5, .15);
+      put(c, 'speech', 9); this.bits.length = 0; const door = V(T.x + .3, 1.5, T.z - this.view * 1.35);
       this.ammo.forEach((o, i) => { const k = clamp((t - i * .16) / .55, 0, 1), to = this._plate(i); if (k > 0) { o.position.lerpVectors(door, to, k); o.position.y += k * (1 - k) * .8; o.rotation.set(0, i * 1.7 + k * 6, 0); } });
       if (t > 1.0) { this._restock(); this.go('perch'); G.sound('clink'); }
     }
@@ -269,60 +289,63 @@ export class Duel {
   }
 
   // ---------- between rounds ----------
-  _won() { this.hint = null; this.show(); this.paw = null; this.blob.visible = false; this._phase(this.round === 2 ? 'finish' : 'break'); if (this.phase === 'break') { this.round++; this.dignity = DIGNITY[this.round]; this._lose(this.round); } }
+  _won() { this.hint = null; this.show(); this.paw = null; this.blob.visible = false; const last = this.round === this.plan.length - 1; this.won = true; this._lose(this.kind); this._phase(last ? 'finish' : 'break'); if (!last) { this.round++; this.dignity = ROUNDS[this.kind].dignity; } }
   // What the round has cost him.
-  _lose(n) {
+  _lose(kind) {
     const G = this.game, c = this.cat, S = this.level.scene, away = aim(G.player.pos, this.p);
-    if (n === 1) { const O = c.model.outfit, h = O?.hat; if (h) { S.attach(h.group); h.group.userData.dynamic = h.group.userData.mover = true; O.hat = null; O.on.hat = null; c.look.hat = null; O.flatten(); this.bits.push({ o: h.group, v: V(Math.sin(away) * .9, 2.5, Math.cos(away) * .5 + .3), w: 11, lie: .045 }); } this.say('duelBeret', true, true); }
-    if (n === 2) { this.sword.visible = true; this.halves.forEach((h, i) => { S.attach(h); h.userData.dynamic = true; this.bits.push({ o: h, v: V((i ? -1 : 1) * .7, 1.9, .3), w: i ? -9 : 9, lie: .018 }); }); this.sword.visible = false; this.broke = true; G.sound('snap'); this.say('duelLoaf', true, true); }
-    this.fluff.burst(this.p, .28, '#5a5f69', 16, G.player.pos);
+    if (kind === 'slap') { const O = c.model.outfit, h = O?.hat; if (h) { S.attach(h.group); h.group.userData.dynamic = h.group.userData.mover = true; O.hat = null; O.on.hat = null; c.look.hat = null; O.flatten(); this.bits.push({ o: h.group, v: V(Math.sin(away) * .9, 2.5, Math.cos(away) * .5 - this.view * .3), w: 11, lie: .045 }); this.say('duelBeret', true, true); }
+      else if (this.hats.length) { const o = this.hats.pop(); S.attach(o); this.bits.push({ o, v: V(Math.sin(away) * .9, 2.5, Math.cos(away) * .5 - this.view * .3), w: 11 }); this.say('duelHat', true, true); } else this.say(this.turnOf(['duelOw3', 'duelOw']), true, true); }
+    if (kind === 'loaf') { this.sword.visible = true; this.halves.forEach((h, i) => { S.attach(h); h.userData.dynamic = true; this.bits.push({ o: h, v: V((i ? -1 : 1) * .7, 1.9, -this.view * .3), w: i ? -9 : 9, lie: .018 }); }); this.sword.visible = false; this.broke = true; G.sound('snap'); this.say('duelLoaf', true, true); }
+    if (kind !== 'table') this.fluff.burst(this.p, this.y + .28, '#5a5f69', 16, G.player.pos);
   }
   _scene(dt) {
     const G = this.game, P = G.player, c = this.cat, t = this.t, step = (n, s, fn) => { if (this.cue === n && t >= s) { this.cue++; fn(); } }, quiet = !G.talking;
     this.speed = 0; if (this.phase !== 'lost') { P.posed = true; if (this.phase !== 'finish') G.cat.setPose('scorn', 6); } P.speed = 0;
     if (this.phase === 'intro') {
-      step(0, 0, () => { this.say('duelGarde', true, true); this.show(['Le duel', 'Pépin against Marcel']); G.sound('ding'); });
+      step(0, 0, () => { this.say('duelGarde', true, true); this.show([this.marcel.met ? 'La revanche' : 'Le duel', this.title]); G.sound('ding'); });
       if (t < 1.7) put(c, 'bow', 7); else put(c, 'garde', 9);
-      if (t > 2.6 && (quiet || t > 7) || this.hurry) this._ring('Round one', 'La gifle');
+      if (t > 2.6 && (quiet || t > 7) || this.hurry) { if (this.kind === 'slap') this._ring(); else { this.hurry = false; this._phase('break'); } }
     } else if (this.phase === 'break') {
-      const n = this.round;
-      if (this.cue === 0) { put(c, t < .7 ? 'reelA' : 'over', 14); if (t > 2.2 && (quiet || t > 7) || this.hurry || !this.broke && n === 2 && t > .1) { this.cue = 1; this.t = 0; this.hurry = false; } }
-      else if (n === 1) {
-        step(1, 0, () => this.say('duelSword', true, true)); put(c, t < .9 ? 'speech' : 'garde', 9); this.sword.visible = true;
-        if (t < .9) { const k = ease((t - .25) / .65), hand = this._mouth(); this.sword.position.lerpVectors(V(this.p.x + .4, 1.5, .1), hand, k); this.sword.position.y += k * (1 - k) * .9; this.sword.rotation.set(0, 0, k * 6.28); this.caught = false; } else if (!this.caught) { this.caught = true; G.sound('tap'); }
-        if (t > 2.0 && (quiet || t > 6) || this.hurry) { this.caught = true; this._ring('Round two', 'La baguette'); }
+      const n = this.kind;
+      if (this.cue === 0) { if (this.won) put(c, t < .7 ? 'reelA' : 'over', 14); if (t > 2.2 && (quiet || t > 7) || this.hurry || !this.won && t > .1) { this.cue = 1; this.t = 0; this.hurry = false; } }
+      else if (n === 'slap') this._ring();
+      else if (n === 'loaf') {
+        step(1, 0, () => this.say('duelSword', true, true)); put(c, t < .9 ? 'speech' : 'garde', 9); this.sword.visible = true; if (this.broke) { this.broke = false; for (const h of this.halves) { this.bits = this.bits.filter(b => b.o !== h); this.sword.add(h); h.position.set(0, 0, 0); h.quaternion.identity(); } }
+        if (t < .9) { const k = ease((t - .25) / .65), hand = this._mouth(); this.sword.position.lerpVectors(V(this.p.x + .4, this.y + 1.5, this.ring[this.view < 0 ? 3 : 1] - this.view * 1.7), hand, k); this.sword.position.y += k * (1 - k) * .9; this.sword.rotation.set(0, 0, k * 6.28); this.caught = false; } else if (!this.caught) { this.caught = true; G.sound('tap'); }
+        if (t > 2.0 && (quiet || t > 6) || this.hurry) { this.caught = true; this._ring(); }
       } else {
-        const T = this.table; step(1, 0, () => { this.from = this.p.clone(); this.to = V(T.x, T.y, T.z + .05); G.sound('leap'); this.ammo.forEach((o, i) => o.position.copy(this._plate(i))); this.left = 3; });
+        const T = this.table; step(1, 0, () => { this.from = this.p.clone(); this.to = V(T.x, T.y, T.z - this.view * .05); G.sound('leap'); this.ammo.forEach((o, i) => o.position.copy(this._plate(i))); this.left = 3; });
         if (t < .6) { this._bound(t / .6, .35); this._face(dt); put(c, 'leap', 18); } else { this.p.copy(this.to); step(2, .6, () => { G.sound('clink'); this.say('duelTerrace', true, true); }); put(c, 'speech', 9); this._face(dt); }
-        if (t > 2.4 && (quiet || t > 7) || this.hurry) { this.p.copy(this.to); this._ring('Round three', 'La terrasse'); }
+        if (t > 2.4 && (quiet || t > 7) || this.hurry) { this.p.copy(this.to); this._ring(); }
       }
     } else if (this.phase === 'finish') this._finish(dt, t, step, quiet);
     else if (this.phase === 'lost') {
-      step(0, 0, () => { this.say('duelLost', true, true); G.sound('caught'); }); put(c, 'speech', 8); if (this.round < 2) this._face(dt);
+      step(0, 0, () => { this.say('duelLost', true, true); G.sound('caught'); }); put(c, 'speech', 8); if (!this.up) this._face(dt);
       if (t < .5) put(G.cat, 'reelA', 18); else G.cat.setPose('sulk', 6); if (t > 3.2 && (quiet || t > 8)) this.stop(false);
     }
   }
-  _ring(name, french) { const G = this.game; this.hurry = false; this.first = true; this.safe = .6; this.dizzy = false; this.to = null; this.set = false; this.point = 0; G.player.posed = false; G.sound('ding'); this._phase('fight'); this.show([french, name]); }
-  // The table goes, and Marcel with it.
+  _ring() { const G = this.game; this.hurry = false; this.first = true; this.safe = .6; this.dizzy = false; this.to = null; this.set = false; this.point = 0; G.player.posed = false; G.sound('ding'); this._phase('fight'); this.show([ROUNDS[this.kind].card, this.plan.length > 1 ? 'Round ' + NTH[this.round] : 'One round only']); }
+  // The table goes, and Marcel with it. Where there is no table he manages it on his own.
   _finish(dt, t, step, quiet) {
-    const G = this.game, c = this.cat, T = this.table, P = G.player;
-    step(0, 0, () => { G.lineQ = []; G.lineT = 0; this.say('duelNoo', true); this.from = this.p.clone(); this.to = V(clamp(T.x - .5, this.ring[0], this.ring[2]), 0, T.z - .95); G.sound('creak'); if (flat(P.pos, this.to) < .6) { P.pos.x = clamp(this.to.x - .8, this.ring[0], this.ring[2]); } P.yaw = aim(P.pos, this.to); });
-    this.tilt = t < .55 ? -.5 * ease(t / .55) : -.5 * Math.exp(-(t - .55) * 3) * Math.cos((t - .55) * 9);
-    if (t < .45) { put(c, t % .2 < .1 ? 'reelA' : 'reelB', 18); this.p.z = lerp(this.from.z, this.from.z - .12, t / .45); G.cat.setPose('statue', 6); }
-    else if (t < 1.0) { step(1, .45, () => { this.from = this.p.clone(); this.ammo.slice(0, 2).forEach((o, i) => { this.bits = this.bits.filter(b => b.o !== o); o.position.copy(this._plate(i)); this.bits.push({ o, v: V(-.5 + i, 1.2, -1.2), w: 8 }); }); this.bits = this.bits.filter(b => b.o !== this.ammo[2]); this.ammo[2].position.copy(this._plate(2)); G.sound('yowl'); }); this._bound((t - .45) / .55, .2); this.yaw += dt * 9; put(c, 'back', 16); }
-    else if (t < 2.7) { step(2, 1, () => { G.sound('crash'); G.sound('thump'); this.shake = .14; this.fluff.burst(this.p, .12, '#5a5f69', 24); P.dust.puff(this.level.scene, this.p, 1); }); put(c, 'back', 12); G.cat.setPose('scorn', 4); }
-    else { // up he gets, with as much dignity as he can find, which is none
-      step(3, 2.7, () => { this.yaw = Math.PI + .4; }); c.setPose('statue', 5); const o = this.ammo[2];
-      if (t > 3.3 && t < 3.75) { const k = (t - 3.3) / .45, head = c.model.bones.head.getWorldPosition(V(0, 0, 0)); o.position.set(head.x, lerp(head.y + 1.1, head.y + .07, k * k), head.z); o.rotation.set(0, k * 4, 0); }
-      step(4, 3.75, () => { this.crown(); G.sound('pad'); }); step(5, 4.1, () => this.say('duelWin', true, true));
+    const G = this.game, c = this.cat, T = this.up ? this.table : null, P = G.player, [x0, , x1] = this.ring, s = this.view;
+    step(0, 0, () => {
+      this.from = this.p.clone(); const a = aim(P.pos, this.p), d = P.pos.x > (x0 + x1) / 2 ? -1 : 1; if (T) { G.lineQ = []; G.lineT = 0; this.say('duelNoo', true); G.sound('creak'); }
+      this.to = T ? V(clamp(T.x - .5, x0, x1), this.y, T.z + s * .95) : V(clamp(this.p.x + Math.sin(a) * .8, x0, x1), this.y, this.p.z); if (flat(P.pos, this.to) < .6) { if (T) P.pos.x = clamp(this.to.x - .8, x0, x1); else this.to.x = clamp(P.pos.x + d * .9, x0, x1); } P.yaw = aim(P.pos, this.to);
+    });
+    if (T) this.tilt = s * (t < .55 ? .5 * ease(t / .55) : .5 * Math.exp(-(t - .55) * 3) * Math.cos((t - .55) * 9));
+    if (t < .45) { put(c, t % .2 < .1 ? 'reelA' : 'reelB', 18); if (T) this.p.z = lerp(this.from.z, this.from.z + s * .12, t / .45); else this.yaw += dt * 5; G.cat.setPose('statue', 6); }
+    else if (t < 1.0) { step(1, .45, () => { this.from = this.p.clone(); this.ammo.forEach((o, i) => { if (!T) return; this.bits = this.bits.filter(b => b.o !== o); o.position.copy(this._plate(i)); this.bits.push({ o, v: V((i - 1) * .7, 1.2, s * (.9 + (i % 2) * .3)), w: 8 }); }); G.sound('yowl'); }); this._bound((t - .45) / .55, T ? .2 : .42); this.yaw += dt * 9; put(c, 'back', 16); }
+    else if (t < 2.7) { step(2, 1, () => { if (T) G.sound('crash'); G.sound('thump'); this.shake = .14; this.fluff.burst(this.p, this.y + .12, '#5a5f69', 24); P.dust.puff(this.level.scene, this.p, 1); }); put(c, 'back', 12); G.cat.setPose('scorn', 4); }
+    else { // up he gets, with as much dignity as he can find, which is none. Then a croissant arrives. Nobody knows where from.
+      step(3, 2.7, () => { this.yaw = (s < 0 ? Math.PI : 0) + .4; this.wear(Math.min(this.hats.length, 2)); this.pie = this.bake(); this.pie.visible = false; }); c.setPose('statue', 5); const o = this.pie;
+      if (t > 3.3 && t < 3.75) { const k = (t - 3.3) / .45, head = c.model.bones.head.getWorldPosition(V(0, 0, 0)); o.visible = true; o.position.set(head.x, lerp(head.y + 1.1, head.y + .07 + this.hats.length * .027, k * k), head.z); o.rotation.set(0, k * 4, 0); }
+      step(4, 3.75, () => { this._don(o); o.visible = true; G.sound('pad'); }); step(5, 4.1, () => this.say(this.marcel.wins ? 'revancheWin' : 'duelWin', true, true));
       if (t > 6 && quiet || t > 16) { G.stats.duels = (G.stats.duels || 0) + 1; this.stop(true); }
     }
-    this.p.y = Math.max(0, this.p.y);
+    this.p.y = Math.max(this.y, this.p.y);
   }
   // The challenge: he hasn't got a glove, so it is a paw.
   pat() { const G = this.game; put(this.cat, 'fling', 16); G.sound('pad'); }
-  // It suits him.
-  crown() { const o = this.ammo[2]; this.bits = this.bits.filter(b => b.o !== o); this.cat.model.bones.head.add(o); o.position.set(0, .05, .012); o.rotation.set(-.1, .1, .05); o.scale.setScalar(1.05); }
 
   // ---------- every frame ----------
   update(dt) {
@@ -339,7 +362,7 @@ export class Duel {
     G.cat.root.position.copy(P.pos); if (P.posed) G.cat.root.rotation.y = P.yaw;
     this._props(dt); const y0 = this.last ?? this.yaw; this.last = this.yaw;
     c.root.visible = true; c.root.rotation.y = this.yaw + (this.dizzy ? Math.sin(this.mt * 7) * .25 : 0);
-    c.update(dt, { speed: this.speed, turn: dt ? angDiff(y0, this.yaw) / dt * .3 : 0, air: this.p.y > .02 && this.round < 2, look: this.dizzy ? Math.sin(this.mt * 9) * .5 : 0 }); this.marcel.coat();
+    c.update(dt, { speed: this.speed, turn: dt ? angDiff(y0, this.yaw) / dt * .3 : 0, air: this.p.y > this.y + .02 && !this.up, look: this.dizzy ? Math.sin(this.mt * 9) * .5 : 0 }); this.marcel.coat();
     if (this.sword.visible && !this.broke && (this.phase === 'fight' || this.caught)) this._hold();
   }
   _mouth() { const h = this.cat.model.bones.head; h.updateWorldMatrix(true, false); return h.localToWorld(V(0, -.02, .05)); }
@@ -349,19 +372,19 @@ export class Duel {
   // Whatever has been knocked, thrown or broken. Also kept going by marcel.js once the duel is over.
   _props(dt) {
     this.fluff.update(dt);
-    for (const b of this.bits) { if (b.rest) continue; b.v.y -= 9.8 * dt; b.o.position.addScaledVector(b.v, dt); b.o.rotation.y += b.w * dt; b.o.rotation.x += b.w * .4 * dt; const r = b.lie ?? .006;
+    for (const b of this.bits) { if (b.rest) continue; b.v.y -= 9.8 * dt; b.o.position.addScaledVector(b.v, dt); b.o.rotation.y += b.w * dt; b.o.rotation.x += b.w * .4 * dt; const r = this.y + (b.lie ?? .006);
       if (b.o.position.y < r && b.v.y < 0) { b.o.position.y = r; if (b.v.y > -1) { b.rest = true; b.o.rotation.x = 0; b.o.rotation.z = 0; } else { b.v.y *= -.32; b.v.x *= .5; b.v.z *= .5; b.w *= .5; } } }
-    const T = this.table; T.g.rotation.x = this.tilt + Math.sin(this.wob * 19) * this.wob * .07; if (this.on && this.round === 2 && this.phase === 'fight') { this.p.y = T.y; this.cat.root.rotation.x = T.g.rotation.x; } else this.cat.root.rotation.x = 0;
+    const T = this.table; if (!T) return; T.g.rotation.x = this.tilt + Math.sin(this.wob * 19) * this.wob * .07; if (this.on && this.up && this.phase === 'fight') { this.p.y = T.y; this.cat.root.rotation.x = T.g.rotation.x; } else this.cat.root.rotation.x = 0;
     if (!this.on) this.tilt *= Math.exp(-5 * dt);
   }
 
   // ---------- the camera ----------
   // From the road, coming round behind Pépin as far as the shape of the screen needs.
   _camera(dt) {
-    const G = this.game, R = G.rig, P = G.player.pos, cam = G.camera, tall = cam.aspect < 1, I = G.input, k = I.camera(), up = this.round === 2 && this.p.y > .3;
+    const G = this.game, R = G.rig, P = G.player.pos, cam = G.camera, tall = cam.aspect < 1, I = G.input, k = I.camera(), up = this.up && this.p.y > .3;
     this.pan = clamp((this.pan + k.yaw * dt * 1.4 - I.look.x * .004) * Math.exp(-dt * .5), -.8, .8); this.lift = clamp((this.lift + k.pitch * dt + I.look.y * .003) * Math.exp(-dt * .3), -.25, .6); this.near = clamp(this.near + k.zoom * dt, -.4, .9);
-    const behind = aim(this.p, P), lean = clamp(angDiff(Math.PI, behind) * (tall ? .75 : .16), -1.25, 1.25), want = Math.PI + lean, still = !this.mid, e = still ? 1 : 1 - Math.exp(-dt * 2.2);
-    this.camYaw += angDiff(this.camYaw, want) * e; const m = P.clone().lerp(this.p, .5); m.y = up ? .66 : tall ? .2 : .25; if (still) this.mid = m; else this.mid.lerp(m, 1 - Math.exp(-dt * 5));
+    const behind = aim(this.p, P), lean = clamp(angDiff(this.behind, behind) * (tall ? .75 : .16), -1.25, 1.25), want = this.behind + lean, still = !this.mid, e = still ? 1 : 1 - Math.exp(-dt * 2.2);
+    this.camYaw += angDiff(this.camYaw, want) * e; const m = P.clone().lerp(this.p, .5); m.y = this.y + (up ? .66 : tall ? .2 : .25); if (still) this.mid = m; else this.mid.lerp(m, 1 - Math.exp(-dt * 5));
     const sep = flat(P, this.p), yaw = this.camYaw + this.pan, across = sep * Math.abs(Math.sin(angDiff(yaw, behind))), wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, close = this.phase === 'finish' && this.t > 1 || this.phase === 'lost' ? .8 : 1;
     const need = clamp((across / 2 + (tall ? .3 : .5)) / wide + sep * .5 * Math.abs(Math.cos(angDiff(yaw, behind))), up ? 2.3 : tall ? 1.3 : 1.15, 2.6) * close + this.near; this.d = still ? need : lerp(this.d, need, 1 - Math.exp(-dt * 2.5));
     R.yaw = yaw; R.pitch = (up ? .12 : tall ? .42 : .2) + this.lift; R.dist = this.d; R.airK = 0; R.target.copy(this.mid); if (this.shake) { R.target.x += Math.sin(this.t * 90) * this.shake * .25; R.target.y += Math.cos(this.t * 77) * this.shake * .25; }
@@ -375,8 +398,8 @@ export class Duel {
     if (this.phase !== 'fight') return no;
     const [x0, z0, x1, z1] = this.ring, side = (yaw) => { const s = [1, -1].map(k => { const x = P.x + Math.sin(yaw + k * 1.45), z = P.z + Math.cos(yaw + k * 1.45); return Math.max(0, x0 - x, x - x1) + Math.max(0, z0 - z, z - z1); }); return yaw + (s[0] <= s[1] ? 1 : -1) * 1.45; };
     const off = () => { const x = P.x + Math.sin(a) * .5; return x < x0 || x > x1 ? go(side(a)) : go(a); };       // away from him, or round him if there is no room
-    if (this.round === 2) {
-      const T = V(this.table.x - .1, 0, z1), near = flat(P, T); if (this.blob.visible && flat(P, this.mark) < .42) return go(P.x < x0 + .5 ? Math.PI / 2 : P.x > x1 - .3 ? -Math.PI / 2 : P.x >= this.mark.x ? Math.PI / 2 : -Math.PI / 2);
+    if (this.up) {
+      const T = V(this.table.x - .1, 0, this.view < 0 ? z1 : z0), near = flat(P, T); if (this.blob.visible && flat(P, this.mark) < .42) return go(P.x < x0 + .5 ? Math.PI / 2 : P.x > x1 - .3 ? -Math.PI / 2 : P.x >= this.mark.x ? Math.PI / 2 : -Math.PI / 2);
       if (near > .16) return this.blob.visible && flat(T, this.mark) < .4 ? no : go(aim(P, T)); return { ...no, act: this.wob < .3 && this.wait < -.1 };
     }
     if (this.open) {

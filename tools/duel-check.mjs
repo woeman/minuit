@@ -1,16 +1,19 @@
 // Checks the duel with Marcel without a browser: it can be won as "watch me play" does, lost by doing nothing and tried again,
 // won by somebody mashing the slap button only if they also keep out of the way, and it always lets go of Pépin afterwards.
-// Run: node tools/duel-check.mjs   (after tools/sync.sh, from /tmp/mt). Add a word to print what is said.
+// Run: node tools/duel-check.mjs   (after tools/sync.sh, from /tmp/mt). Name a place (street, quai, gare, toits) for its rematches only, or 'first' for the first
+// duel only, to run the parts side by side. Any other word prints what is said.
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
+import { record } from '../js/record.js';
 let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
-const loud = process.argv[2]; let duel = null, seen = 0; const none = () => { };
+const part = ['first', 'street', 'quai', 'gare', 'toits'].find(k => k === process.argv[2]), loud = process.argv.slice(2).find(k => k !== part); let duel = null, seen = 0; const none = () => { };
 const ui = new Proxy({ say: l => l && loud && console.log(`      ${l.who}: ${l.text}`), fade: (v, d, cb) => cb?.(), duel: s => { duel = s; seen++; } }, { get: (o, k) => o[k] || none });
-const make = () => { const G = new Game({ ui, input: new Input(), low: false }); G.forceWeather = 'fair'; G.load('street'); G.skipCut(); G.level.humans.forEach(h => { h.blind = true; }); return G; };
+const make = (id = 'street', past = {}) => { record.load(JSON.stringify(past)); const G = new Game({ ui, input: new Input(), low: false }); G.forceWeather = 'fair'; G.load(id); G.skipCut(); G.level.humans.forEach(h => { h.blind = true; }); return G; };
 const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { if (each?.(t) === false) return t; G.update(1 / 30); } return secs; };
 const free = (G) => G.mode === 'play' && !G.duel && !G.player.locked && !G.player.posed && !G.rig.fixed && G.cat.root.position.distanceTo(G.player.pos) < .01;
-const sane = (G) => { const D = G.duel, P = G.player.pos, m = D.p; return [P.x, P.y, P.z, m.x, m.y, m.z, D.yaw, G.camera.position.x].every(Number.isFinite) && P.x >= -3.11 && P.x <= 1.01 && m.y > -.01 && m.y < 1.4; };
+const sane = (G) => { const D = G.duel, P = G.player.pos, m = D.p; return [P.x, P.y, P.z, m.x, m.y, m.z, D.yaw, G.camera.position.x].every(Number.isFinite) && P.x >= D.ring[0] - .01 && P.x <= D.ring[2] + .01 && m.y > D.y - .01 && m.y < D.y + 1.4; };
 
+if (!part || part === 'first') {
 { // walking up to him leads to it
   const G = make(), M = G.level.life.marcel; G.player.place(1.2, 0, -1.7, 90); run(G, 9, () => { if (!M.spot.used) return false; }); check(M.state === 'face', 'Marcel comes out into the way');
   G.player.place(M.p.x - .8, 0, M.p.z, 90); M.spot.fn(); const t = run(G, 25, () => !G.duel); check(G.duel, `stared out, he asks for a duel (${t.toFixed(1)} s)`);
@@ -20,7 +23,7 @@ for (let i = 0; i < 6; i++) { // the game plays itself
   const G = make(), M = G.level.life.marcel; G.watch = true; let ok = true, near = 9, lost = 0, was = null; M.duel.start(0);
   const t = run(G, 240, () => { if (G.duel) { ok &&= sane(G); if (G.duel.phase === 'lost' && was !== 'lost') lost++; was = G.duel.phase; if (G.duel.phase === 'fight' && G.duel.p.y < .1 && G.player.pos.y < .1) near = Math.min(near, Math.hypot(G.player.pos.x - M.p.x, G.player.pos.z - M.p.z)); } return !(M.done); }); times.push(t);
   if (!M.done || !ok || near < .3 || lost) { check(M.done && ok, `watched ${i}: won ${M.done}, sane ${ok}`); console.log(`      lost ${lost}, nearest ${near.toFixed(2)}`); }
-  if (i === 0) { G.watch = false; run(G, 1); check(free(G) && duel === null && G.stats.duels === 1, 'afterwards Pépin is let go'); run(G, 40); check(M.state === 'sit' && M.cat.model.bones.head.children.some(c => M.duel.ammo.includes(c)), 'and Marcel goes home with a croissant on his head'); }
+  if (i === 0) { G.watch = false; run(G, 1); check(free(G) && duel === null && G.stats.duels === 1, 'afterwards Pépin is let go'); run(G, 40); check(M.state === 'sit' && M.duel.hats.length === 1 && M.duel.hats[0].parent === M.cat.model.bones.head, 'and Marcel goes home with a croissant on his head'); }
 }
 check(times.every(t => t < 200), `the game wins in ${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)} s`);
 { // doing nothing loses, and he can have another go from the same round
@@ -31,5 +34,20 @@ check(times.every(t => t < 200), `the game wins in ${Math.min(...times).toFixed(
 }
 { // caught or taken away in the middle
   const G = make(), M = G.level.life.marcel; M.duel.start(1); run(G, 6); G.load('street'); G.skipCut(); check(free(G) && duel === null, 'a restart in the middle clears it away');
+}
+}
+// ---------- the rematches ----------
+const PLACES = { street: [1.2, -1.7], quai: [-.9, -3.1], gare: [-4.4, 8.1], toits: [1.1, -32.4] };
+for (const id in PLACES) if (!part || part === id) for (const [past, want, hats] of [[{ duels: 2, marcel: 'lost' }, 'marcelFashion', 2], [{ marcel: 'won' }, 'marcelGloat', 0], [{}, 'marcel1', 0]]) {
+  const G = make(id, past), M = G.level.life.marcel, [x, z] = PLACES[id]; let first = null; const say = G.say.bind(G); G.say = (k, o) => { if (/^marcel/.test(k)) first ??= k; say(k, o); };
+  check(M.duel.hats.length === hats && !!M.cat.look.hat === (past.marcel !== 'lost'), `${id}: ${want}: he is wearing the right thing`);
+  G.player.place(x, M.duel.y, z, 180); G.watch = true; run(G, 12, () => { G.player.locked = true; return M.spot.used; }); G.player.locked = false; check(first === want && !M.spot.used, `      he comes out and says so (${first}, ${M.state})`);
+  M.spot.fn(); run(G, 25, () => !G.duel); let ok = true, lost = 0, was = null; const t = run(G, 200, () => { if (G.duel) { ok &&= sane(G); if (G.duel.phase === 'lost' && was !== 'lost') lost++; was = G.duel.phase; } return !M.done; });
+  check(M.done && ok && M.duel.hats.length === Math.min(3, hats + 1 - (hats ? 1 : 0)) && G.stats.marcel === 'lost', `      and is beaten in ${t.toFixed(0)} s, lost ${lost} times on the way, wearing ${M.duel.hats.length}`);
+  run(G, 1.2); G.watch = false; run(G, 1); check(free(G) && G.player.pos.y > M.duel.y - .02, '      and Pépin is let go'); check(record.data.marcel === 'lost' && record.data.duels === (past.duels || 0) || record.data.marcel === (past.marcel || ''), '      watching is not written down'); run(G, 20); check(M.state === 'sit', '      and Marcel has gone off to sit down');
+}
+{ // a real result goes in the record, and he knows about it the next time
+  const G = make('gare', { duels: 1, marcel: 'lost' }), M = G.level.life.marcel; M.duel.start(0); run(G, 120, () => !!G.duel); run(G, 1.5); record.note(G); check(record.data.marcel === 'won' && record.data.duels === 1, 'losing one is remembered');
+  G.load('toits'); G.skipCut(); check(G.level.life.marcel.last === 'won' && !!G.level.life.marcel.cat.look.hat && !G.level.life.marcel.duel.hats.length, 'and next time he has his beret back');
 }
 process.exit(bad ? 1 : 0);

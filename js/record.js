@@ -8,7 +8,7 @@ import { KEEPSAKES } from './keepsakes.js';
 import { MEDALS } from './medals.js';
 
 const KEY = 'minuit-record';
-const blank = () => ({ v: 1, attempt: 0, plans: {}, judged: {}, called: [], mischief: [], found: [], worn: [], poses: [], by: {}, pigeons: 0, stared: 0, duels: 0, moans: 0, medals: {} });
+const blank = () => ({ v: 1, attempt: 0, plans: {}, judged: {}, called: [], mischief: [], found: [], worn: [], poses: [], by: {}, pigeons: 0, stared: 0, duels: 0, marcel: '', moans: 0, medals: {} });   // marcel: what he did last time, 'won' or 'lost'
 const heard = new Set();
 let marks = new WeakMap();   // how much of each go has been written down already
 
@@ -33,6 +33,7 @@ export const record = {
     for (const k of ['called', 'mischief']) { const more = [...S[k]].filter(x => !m[k].has(x)); more.forEach(x => m[k].add(x)); if (!quiet && more.length) news = record.add(k, more) || news; }
     for (const k of S.judged) if (!m.judged.has(k)) { m.judged.add(k); if (!quiet && !D.judged[k]) { D.judged[k] = game.levelId; news = true; } }
     for (const k of ['pigeons', 'stared', 'duels', 'moans']) { const n = (S[k] || 0) - m[k]; m[k] += n; if (!quiet && n > 0) { D[k] += n; news = true; } }
+    if (S.marcel !== m.marcel) { m.marcel = S.marcel; if (!quiet && S.marcel) { D.marcel = S.marcel; news = true; } }
     for (const who of S.by.slice(m.by)) if (!quiet) { D.by[who] = (D.by[who] || 0) + 1; news = true; } m.by = S.by.length;
     if (quiet) return;
     const L = game.cat?.look || {}, on = ['hat', 'scarf'].filter(s => L[s]).map(s => `${s}:${L[s].split(':')[0]}`); news = record.add('worn', on) || news;
