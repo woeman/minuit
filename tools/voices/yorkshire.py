@@ -39,9 +39,19 @@ theer=ðˈɪə wheer=wˈɪə theer’s=ðˈɪəz wheer’s=wˈɪəz knaw=nˈɔː
 auf=ˈɔːf auf’s=ˈɔːfs tawk=tˈɔːk tawkin’=tˈɔːkɪn wawk=wˈɔːk bahn=bˈaːn gi’=ɡˈɪ gi=ɡˈɪ er=ə ere=ˈɪə ear=ˈɪə im=ɪm is=ɪz e=ɪ e’s=ɪz e’d=ɪd e’ll=ɪl ave=av ad=ad as=az ope=ˈɔːp ello=əlˈɔː
 one=wˈɒn once=wˈɒns none=nˈɒn one’s=wˈɒnz tongue=tˈɒŋ who=wˈɔː before=bɪfˈʊə door=dˈʊə four=fˈʊə more=mˈʊə stood=stˈʊd tea=tˈiː own=ˈɔːn so=sɔː go=ɡˈuː goes=ɡˈuːz no=nˈɔː said=sˈɛd says=sˈɛz bother=bˈɒðə bothered=bˈɒðəd nothing=nˈʊθɪŋk
 daft=dˈaft lad=lˈad folk=fˈɔːk boil=bˈɔɪl noise=nˈɔɪz eight=ˈɛɪt cup=kˈʊp sofa=sˈɔːfə yes=jˈaː by=bɪ after=ˈaftə tomatoes=təmˈaːtəz""".split())})
+# The very broadest
+SAY.update({k: f'/{v}/'.replace('dʒ', 'ʤ') for k, v in (w.split('=') for w in """med=mˈɛd seeam=sˈɪəm ageean=əɡˈɪən neeam=nˈɪəm neeams=nˈɪəmz feeace=fˈɪəs pleeace=plˈɪəs lickle=lˈɪkəl gert=ɡˈɜːt afooar=əfˈʊə efter=ˈɛftə fra=fɹə bin=bɪn intul=ɪntəl thi=ðɪ tha’rt=ðˈaːt tha’ll=ðal tha’d=ðad thee=ðˈiː ev=ɛv es=ɛz ed=ɛd ’cos=kəz cos=kəz
+yeear=jˈɪə yeears=jˈɪəz lewk=lˈuːk lewks=lˈuːks lewked=lˈuːkt bewk=bˈuːk bewks=bˈuːks tewk=tˈuːk cewk=kˈuːk pleease=plˈɪəz pleeases=plˈɪəzɪz teea=tˈɪə meeat=mˈɪət seea=sˈɪə reead=ɹˈɪəd cheeas=ʧˈɪəz
+wod=wˈɒd wods=wˈɒdz wark=wˈaːk eniff=ənˈɪf weet=wˈiːt oo=ˈuː sooa=sˈʊə gooa=ɡˈʊə gooas=ɡˈʊəz gooin’=ɡˈʊɪn nooa=nˈʊə awn=ˈɔːn shaw=ʃˈɔː fahve=fˈaːv tahme=tˈaːm lahke=lˈaːk lahfe=lˈaːf mahnd=mˈaːnd nahce=nˈaːs whahle=wˈaːl quaht=kwˈaːt quahet=kwˈaːət whaht=wˈaːt sahde=sˈaːd ahtsahde=aːtsˈaːd prahce=pɹˈaːs twahce=twˈaːs
+gi’e=ɡˈɪ gev=ɡˈɛv getten=ɡˈɛtən us=ʊz sud=sʊd mun=mʊn sal=sal sich=sˈɪʧ nor=nə yon=jˈɒn sithee=sˈɪðɪ reckon=ɹˈɛkən eck=ˈɛk by=bɪ ta=tˈaː champion=ʧˈampjən
+not=nʊt call=kˈɔː called=kˈɔːd calls=kˈɔːz all=ˈɔː wall=wˈɔː ball=bˈɔː fall=fˈɔː say=sˈɛː they=ðɛː day=dˈɛː way=wˈɛː says=sˈɛz just=dʒʊs two=tˈuː foot=fˈuːt good=ɡˈuːd hood=ˈuːd put=pʊt egg=ˈɛɡ kettle=kˈɛtəl little=lˈɪkəl language=lˈaŋɡwɪʤ french=fɹˈɛnʃ paper=pˈɛːpə people=pˈɪəpəl speak=spˈɛɪk english=ˈɪŋlɪʃ here=ˈɪə""".split())})
+# Broader still
+SAY.update({k: f'/{v}/' for k, v in (w.split('=') for w in """yam=jˈam sez=sˈɛz wor=wə shoo=ʃə shoe=ʃˈʊə lig-dahn=lˈɪɡdˈaːn bairns=bˈɛːnz bairn=bˈɛːn een=ˈiːn lugs=lˈʊɡz lug=lˈʊɡ gob=ɡˈɒb clemmed=klˈɛmd roar=ɹˈʊə roarin’=ɹˈʊəɹɪn
+laik=lˈɛːk laikin’=lˈɛːkɪn tummle=tˈʊməl reeks=ɹˈiːks reek=ɹˈiːk mucky=mˈʊkɪ muck=mˈʊk gawby=ɡˈɔːbɪ gawbies=ɡˈɔːbɪz jiggered=ʤˈɪɡəd cahn’t=kˈaːnt winder=wˈɪndə booil=bˈʊɪl eyg=ˈɛɪɡ pah=pˈaː eearth=ˈɪəθ appil=ˈapɪl
+laff=lˈaf laffs=lˈafs laffin’=lˈafɪn mill’on=mˈɪljən citeh=sˈɪtɛ pooaster=pˈʊəstə drap=dɹˈap pooark=pˈʊək frahnce=fɹˈans yonder=jˈɒndə lahve-lang=lˈaːvlˈaŋ ’tis=tɪz forced=fˈɒst beggar=bˈɛɡə""".split())})
 SAY['reyt'] = '/ɹˈɛɪt/'
 # Said with more weight at the start of a sentence or on their own
-STRONG = {'e’s': '/ˈiːz/', 'is': '/ˈɪz/', 'im': '/ˈɪm/', 'e': '/ˈiː/', 'ah': '/ˈaː/', 'ah’m': '/ˈam/', 'ah’ve': '/ˈav/', 'me': '/mˈiː/', 'were': '/wˈɜː/'}
+STRONG = {'a': '/ə/', 'e’s': '/ˈiːz/', 'is': '/ˈɪz/', 'im': '/ˈɪm/', 'e': '/ˈiː/', 'ah': '/ˈaː/', 'ah’m': '/ˈam/', 'ah’ve': '/ˈav/', 'me': '/mˈiː/', 'were': '/wˈɜː/'}
 
 # The words where the south says "ah" and Yorkshire does not
 BATH = set("""last past fast vast cast mast master plaster nasty castle grass glass class pass brass path bath laugh laughed after afternoon craft draft
@@ -77,9 +87,9 @@ def french(text):
 def broaden(word, p):
     """Received Pronunciation to broad Yorkshire, one word at a time."""
     p = p.replace('h', '') if word[0] == 'h' or word.startswith('’') else re.sub(r'(?<=[^ ])h', '', p)
-    p = re.sub(r'aɪ(?=[bdɡvðzʒʤmnlŋə]|$)', 'aː', p)       # time, tie, side; but like and life keep theirs
+    p = p.replace('aɪ', 'aː')                       # time, like, price
     p = p.replace('aʊə', 'aː').replace('aʊ', 'aː')          # sound, down
-    p = p.replace('əʊ', 'ɔː').replace('eɪ', 'eː').replace('æ', 'a').replace('ʌ', 'ʊ').replace('eə', 'ɛː')
+    p = re.sub('əʊ(?=[dtzsnmlθkp])', 'ʊə', p).replace('əʊ', 'ɔː').replace('eɪ', 'eː').replace('æ', 'a').replace('ʌ', 'ʊ').replace('eə', 'ɛː')
     if word in BATH: p = p.replace('ɑː', 'a').replace('aː', 'a')
     p = p.replace('ɑː', 'aː')                                # car, scarf: said at the front of the mouth
     if re.search(r'oo[lnmt]s?$|^school', word): p = p.replace('uː', 'ʊɪ')
@@ -112,7 +122,7 @@ def english(text):
         elif tok.lower() == 'wi’' and after[0].lower() in 'aeiou': p = 'wɪð'
         else: p = word(tok, strong, last)
         # t on the end of a little word: a catch before a consonant, an r before a vowel (get it: gerrit)
-        if re.search(r'^(it|that|what|but|not|get|got|let|put|at|shut|sat)$', tok.lower()) and not last:
+        if re.search(r'^(it|that|what|but|not|get|got|let|put|at|shut|sat|out|aht|reyt)$', tok.lower()) and not last:
             vowel = after.lstrip('’')[0].lower() in 'aeiou' or (after[0] == '’' and after.lower() != '’em')
             p = p[:-1] + ('ɹ' if vowel and tok.lower() in ('get', 'got', 'let', 'put', 'shut', 'but') else 't' if vowel else 'ʔ')
         out.append(' ' + p); strong = False
