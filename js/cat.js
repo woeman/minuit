@@ -9,6 +9,7 @@ import { TANTRUM_POSES, tantrum, fume, STOMP } from './tantrums.js';
 
 const AFLAT = [-.5, .3, -1];     // his ears when he is angry: out sideways and back, but still showing above the fur
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = t => t * t * (3 - 2 * t);
@@ -212,6 +213,7 @@ export class Cat {
   //   His paws follow how far his root has really moved; speed only says that he is walking, and is the most it can be.
   //   stance: which of STANCES he is walking in, if any
   //   air: his paws are off the ground
+  //   room: how much space there is behind him; short of it, his tail goes up instead of through the wall
   //   jump: a ready-made pose for this instant of a jump, pitch: nose up (radians), give: his Suspension
   update(dt, motion = {}) {
     this.time += dt; this.poseTime += dt;
@@ -258,7 +260,7 @@ export class Cat {
     });
     const feet = {}; for (const k of ['fl', 'fr', 'bl', 'br']) feet[k] = V(at[k].x, at[k].y, at[k].z);
     this.feet = feet;
-    const { trot, duty, lag } = this.paws.g, ph = this.paws.gait * Math.PI * 2, mid = duty * Math.PI;
+    const { trot, duty, lag, run } = this.paws.g, ph = this.paws.gait * Math.PI * 2, mid = duty * Math.PI;
     const going = this.going = lerp(this.going || 0, walk ? 1 : 0, clamp(dt * 9, 0, 1)), low = motion.crouch ? .35 : 1;
     // his weight goes over whichever side is holding him up; walking he rises over each leg, trotting he bounces between them
     const side = lerp(.0065, .003, trot) * going * (style?.sway ?? 1), rise = lerp(.0035, -.007, trot) * going * low * (style?.bounce ?? 1), fore = ph - lag * Math.PI * 2 - mid;
@@ -273,10 +275,13 @@ export class Cat {
     const bend = clamp(this.turn * .008, -.03, .03) * live;           // he curves into a turn, nose first
     const dig = this.push * .0022 * live * low;                         // back end down to set off, front end down to stop
 
+    // Galloping, he folds in the middle as his back feet come through, and stretches out as they push.
+    const gal = run * going, folds = Math.cos(ph - TAU * .95), rock = Math.sin(ph) * .016 * gal;
+
     // Spine.
-    const H = V(wig + hipX + shift + bend * .3, p.hipY + hipBob + breathe * .4 - Math.max(0, dig), p.hipZ);
-    const S = V(shX + shift * .6 + bend * .5, p.shY + bob + breathe + Math.min(0, dig), p.shZ);
-    const M = H.clone().lerp(S, .5); M.y += p.arch; M.x -= bend * .7;
+    const H = V(wig + hipX + shift + bend * .3, p.hipY + hipBob * (1 - gal) - rock - gal * .012 + breathe * .4 - Math.max(0, dig), p.hipZ + folds * .026 * gal);
+    const S = V(shX + shift * .6 + bend * .5, p.shY + bob * (1 - gal) + rock - gal * .012 + breathe + Math.min(0, dig), p.shZ - folds * .014 * gal);
+    const M = H.clone().lerp(S, .5); M.y += p.arch + folds * .028 * gal; M.x -= bend * .7;
     const rump = H.clone().add(V(wig * .5 + hipX * .5 + bend * .5, -.022, -.045));
     const chest = S.clone().add(V(bend * .6, -.028, .046));
     const pts = [rump, H.clone().lerp(M, .1), H.clone().lerp(M, .55), M, M.clone().lerp(S, .5), S, chest];
@@ -311,7 +316,7 @@ export class Cat {
     // on the move his neck goes forward and his head stays level, whatever the rest of him is doing
     const go = going * low * (style && !style.low ? .3 : 1), nod = (H0.sink * .012 + H0.sleepy * .01) * live;
     const look = clamp(p.headYaw + (H0.yaw + clamp(this.turn * .11, -.55, .55)) * live, -1.25, 1.25);
-    head.position.set(wig * .3 + bend * 1.5 + shift * .3 + Math.sin(look) * .012 * live, p.headY + bob * .2 + breathe * .6 + lickBob - go * lerp(.02, .012, trot) - nod, p.headZ + go * lerp(.012, .022, trot));
+    head.position.set(wig * .3 + bend * 1.5 + shift * .3 + Math.sin(look) * .012 * live, p.headY + bob * .2 + rock * .4 - gal * .03 + breathe * .6 + lickBob - go * lerp(.02, .012, trot) - nod, p.headZ + go * lerp(.012, .022, trot) + gal * .012);
     head.rotation.set(p.headP + lickBob * 6 + H0.pitch * live + go * .05 + nod * 6, look + (motion.look || 0), p.headRoll - bend * 2.5 + H0.roll * live, 'YXZ');
     const nb = S.clone().add(V(0, .012, -.006));
     const hb = new THREE.Vector3(0, -.025, -.03).applyEuler(head.rotation).add(head.position);
@@ -329,7 +334,10 @@ export class Cat {
     const cross = clamp((p.grump - .55) / .4, 0, 1) * (p.eyes < .1 ? 0 : 1);
     const T = this.tail; T.update(dt, { side: p.tailSide, sway: p.sway, cross: cross * live, rage: this.anger * live, walk: going, swing: Math.sin(ph), turn: this.turn });
     const free = [base.clone()], wrap = [base.clone()];
-    let pitch = p.tailUp + clamp(-this.push * .03, -.12, .12) * live;
+    // no room behind him: up it goes, as far as it has to
+    const up = Math.max(p.tailUp - gal * .25, motion.room < len ? Math.min(1.45, Math.acos(clamp(motion.room / len, 0, 1)) + .1) : -9);
+    this.tailLift = lerp(this.tailLift || 0, up - p.tailUp, clamp(dt * 11, 0, 1));
+    let pitch = p.tailUp + this.tailLift + clamp(-this.push * .03, -.12, .12) * live;
     const dir = new THREE.Vector3(), cur = base.clone();
     for (let i = 1; i < n; i++) {
       const u = i / (n - 1), yaw = T.yaw(i, p.tailSide);

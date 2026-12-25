@@ -181,10 +181,10 @@ export function build(game) {
   const at = (x, z, y = slopeAt(x, z)) => [x, y, z];
   level.intro = [
     { t: 0, fn: () => { P0(); game.cat.setPose('meerkat', 5); game.camShot([.05, 1.22, -.55], [.95, 1.46, 1.3], { slide: [.05, 0, .05] }); } },
-    { t: .7, fn: () => game.say('toits1') },
-    { t: 3.6, hush: true, fn: () => { game.cat.setPose('stand', 4); game.camShot([1.65, 1.62, 2.5], [-1.5, 2.3, -6], { slide: [-.1, .05, -.2] }); game.say('toits2'); } },
-    { t: 6.6, hush: true, fn: () => { game.camShot([.1, 1.2, 1.55], [2.2, 2.05, -3.4], { slide: [.05, 0, -.04] }); game.say('toits3'); } },
-    { t: 9.8, hush: true, fn: () => { game.player.posed = false; view(); game.endIntro(); } },
+    { t: .4, fn: () => game.say('toits1') },
+    { t: 3.2, fn: () => { game.cat.setPose('stand', 4); game.camShot([1.65, 1.62, 2.5], [-1.5, 2.3, -6], { slide: [-.1, .05, -.2] }); game.say('toits2'); } },
+    { t: 5.8, fn: () => { game.camShot([.1, 1.2, 1.55], [2.2, 2.05, -3.4], { slide: [.05, 0, -.04] }); game.say('toits3'); } },
+    { t: 8.4, fn: () => { game.player.posed = false; view(); game.endIntro(); } },
   ];
   const P0 = () => { game.player.posed = true; }, view = () => { game.rig.pitch = .13; };   // low behind him, so that the Tower and the moon are in the picture
   level.returned = { from: [.8, 2.9], y: 1, line: 'backToits', cam: [-1.5, 2.25, -1.9] };

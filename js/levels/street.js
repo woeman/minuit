@@ -53,7 +53,7 @@ export function build(game) {
   for (const [x, w, o] of fronts) { const f = facade(w, o); f.position.set(x, 0, .6); f.rotation.y = Math.PI; g.add(f); }
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
   // the ends of the street, and the far side
-  world.add([-26.5, -.12, -18], [-25.9, 6, .9], 'facade'); world.add([33.9, -.12, -18], [34.5, 6, .9], 'facade'); world.add([-26, -.12, -18], [34, 6, -17.1], 'facade');
+  world.add([-26.5, -.12, -18], [-25.9, 6, .9], 'facade'); world.add([33.9, -.12, -18], [34.5, 6, .9], 'facade'); world.add([-26, -.12, -18], [34, 6, -17.02], 'facade');
   world.add([-26, -.12, -17.2], [34, 0, -13.2], 'pavement');
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
@@ -73,7 +73,7 @@ export function build(game) {
   const k = kiosk(); k.position.set(3.4, 0, -2.4); g.add(k);
   world.add([2.5, 0, -3.3], [4.3, 3.2, -1.5], 'kiosk');
   const col = column(); col.position.set(6.3, 0, -2.6); g.add(col);
-  world.add([5.68, 0, -3.22], [6.92, 3.6, -1.98], 'column');
+  world.add([5.56, 0, -3.34], [7.04, 3.6, -1.86], 'column');
   for (const x of [-8, 14, 22]) { const t = tree(x + 30); t.position.set(x, 0, -3.3); g.add(t); world.add([x - .2, 0, -3.5], [x + .2, 3, -3.1], 'tree'); }
   for (const x of [-11, 1, 17]) { const l = streetLamp(); l.position.set(x, 0, -3.7); g.add(l); world.add([x - .15, 0, -3.85], [x + .15, 3, -3.55], 'lamp'); }
   const sc = scooter(); sc.position.set(-6.5, 0, -3.3); sc.rotation.y = 1.3; g.add(sc);
@@ -203,15 +203,14 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => game.camShot([-2.4, 1.3, -3.2], [-4.5, .4, -.4]) },
-    { t: .8, fn: () => game.say('street1') },
-    { t: 3.2, hush: true, fn: () => { // out of the café, on the phone, and going nowhere
+    { t: .4, fn: () => game.say('street1') },
+    { t: 3.0, fn: () => { // out of the café, on the phone, and going nowhere
       owner.root.visible = owner.active = true; owner.blind = true; owner.root.position.set(5.6, 0, -.2); owner.yaw = Math.PI; owner.walk = 1.2; owner.head.rotation.x = .4;
       owner.setPath([{ x: 5.6, z: -.95, face: 195, wait: 12 }, { x: 5.6, z: -1.35 }, { x: 11.4, z: -1.75 }, { ...STAND, face: 180 }]);
       game.camShot([4.9, .75, -3.7], [5.8, 1.15, -.6], { slide: [.12, 0, 0] });
     } },
-    { t: 4.2, fn: () => game.say('call') },
-    { t: 5.6, hush: true, fn: () => { game.camShot([-3.7, .42, -1.9], [-4.5, .28, -.5]); game.player.posed = true; game.cat.setPose('scorn', 5); game.say('street2'); } },
-    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 9; game.endIntro(); } },
+    { t: 3.4, fn: () => { game.say('call'); game.say('street2'); } },
+    { t: 6.6, fn: () => { atTheStop(); state.t = 9; game.endIntro(); } },   // Théo is still talking, and Pépin has yet to answer
   ];
   // carried back up the street to his own front door
   level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };

@@ -90,8 +90,14 @@ body.cut #objective, body.cut #eye, body.cut #prompt { opacity: 0 !important; }
 #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(242, 233, 216, .75); }
 #btns { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; pointer-events: auto; }
 #btns button { min-width: 88px; min-height: 52px; font-size: 14px; }
-#btns [data-btn="stance"] { grid-column: span 2; min-height: 36px; }
-#btns button.on { background: var(--brass); color: var(--ink); }
+#btns [data-btn="stance"], #btns [data-btn="meow"] { min-height: 40px; }
+/* push the stick past its ring to run */
+#stick i { position: absolute; left: 0; right: 0; top: -24px; text-align: center; font: 500 13px/1 var(--ui, inherit); color: var(--cream); opacity: .55; pointer-events: none; }
+#stick.run { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(214, 170, 96, .35); }
+#stick.run i { color: var(--brass); opacity: 1; }
+#stick.run #knob { background: var(--brass); }
+#btns button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brass); color: var(--brass); }
+#btns button.on, #btns button.on[aria-pressed] { background: var(--brass); color: var(--ink); }
 body.touch #prompt kbd { display: none; }
 body.touch #subs { bottom: 170px; }
 body.touch #prompt { bottom: 264px; }

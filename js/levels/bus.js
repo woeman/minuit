@@ -106,14 +106,13 @@ export function build(game) {
   const settle = () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); };
   level.intro = again ? [
     { t: 0, fn: () => { settle(); sitDown(); game.say('rideAgain'); } },
-    { t: 1.2, hush: true, fn: () => ride.begin() },
+    { t: 1, fn: () => ride.begin() },
   ] : [
     { t: 0, fn: () => { settle(); game.say('aboard'); } },
-    { t: 3.6, hush: true, fn: () => { sitDown(); game.sound('thump'); game.cat.setPose('sulk', 5); } },
-    { t: 4.8, fn: () => game.say('shoes') },
-    { t: 6.4, hush: true, fn: () => { owner.lookAt = new THREE.Vector3(1.4, 1.1, -.72); owner.head.rotation.x = .4; mother.lookAt = new THREE.Vector3(2.42, 1.1, .72); game.camShot([3.5, 1.35, -.35], [1.95, .95, .3]); game.say('myCat'); } },
-    { t: 9.0, hush: true, fn: () => { game.camShot([2.75, 1.18, -.12], [1.35, 1.05, -.72]); game.say('aww'); } },
-    { t: 11.6, fn: () => { ride.begin(); game.say('ridePlan'); game.say('rideList'); } },   // he says the rest of it with the player in charge
+    { t: 2.6, fn: () => { sitDown(); game.sound('thump'); game.cat.setPose('sulk', 5); } },
+    { t: 3.4, fn: () => game.say('shoes') },
+    { t: 5.4, fn: () => { owner.lookAt = new THREE.Vector3(1.4, 1.1, -.72); owner.head.rotation.x = .4; mother.lookAt = new THREE.Vector3(2.42, 1.1, .72); game.camShot([3.5, 1.35, -.35], [1.95, .95, .3]); game.say('myCat'); } },
+    { t: 8.6, fn: () => { game.say('aww'); game.say('ridePlan'); game.say('rideList'); ride.begin(); } },   // he says the rest of it with the player in charge
   ];
   // The stop. If his laces are tied together, he finds out here.
   level.arrive = () => {
