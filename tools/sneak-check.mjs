@@ -50,7 +50,7 @@ for (const [what, r, on] of [['sneaking', 0, false], ['walking', NOISE.walk, tru
 { localStorage.removeItem('minuit-taught'); const S = make('lobby', null), L = S.G.level.lesson, seen = []; S.M.away = true;
   for (let t = 0; t < 60 && !L.over; t += STEP) {
     for (const h of S.G.level.humans) h.blind = true;
-    const n = S.lesson?.n; if (n && seen.at(-1) !== n) seen.push(n); const at = n === 3 ? L.o.hides[0] : n === 4 ? L.o.hides[1] : [1.6, 6]; if (n === 2) { S.G.input.btn.add('sneak'); S.G.input.move = () => ({ x: 0, y: 1 }); } else { S.G.input.move = () => ({ x: 0, y: 0 }); S.P.place(at[0], 0, at[1], 180); }
+    const n = S.lesson?.n; if (n && seen.at(-1) !== n) seen.push(n); const at = n === 3 ? L.o.hides[0] : n === 4 ? L.o.hides[1] : [1.6, 6]; if (n === 2) { Object.defineProperty(S.G.input, 'sneak', { get: () => true, configurable: true }); S.G.input.move = () => ({ x: 0, y: 1 }); } else { S.G.input.move = () => ({ x: 0, y: 0 }); S.P.place(at[0], 0, at[1], 180); }
     S.G.update(STEP);
   }
   check(L.over && seen.join() === '1,2,3,4,5,6' && S.lesson === null, `the run-through goes from step to step and shuts (${seen.join(' ')})`); }

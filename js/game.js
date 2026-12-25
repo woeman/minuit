@@ -382,12 +382,13 @@ export class Game {
       const o = h.root.position, f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw));
       h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; h.mood = 'delighted'; this.carry(h); h.update(0); this.cat.update(0);
       cam.position.set(o.x + f.x * 1.4 + f.z * .35, o.y + 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, o.y + 1.42, o.z + f.z * .1);
+    } else if (h.mime) { this._withMime(h, cam, dir, base);
     } else if (shot) { cam.position.copy(shot); cam.lookAt(P.x, P.y + .16, P.z);
     } else {
       cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, base + .55, P.z - dir.z * 1.3 - dir.x * .35);
       cam.lookAt(P.x, base + .18, P.z);
     }
-    if (shot) h.root.visible = false;   // nobody is in their own photo
+    if (shot && !h.mime) h.root.visible = false;   // nobody is in their own photo
     const photo = this.snapshot(cam, 640, 480);
     if (shot) h.root.visible = true;
     this.sound('caught');
@@ -405,6 +406,15 @@ export class Game {
         if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
       });
     });
+  }
+
+  // A mime is in the picture with him, looming up behind with both hands out. From whichever side there is room.
+  _withMime(h, cam, dir, base) {
+    const P = this.player.pos, o = h.root.position, eye = P.clone().setY(base + .3), W = this.level.world;
+    h.setPath([]); h.moves.length = 0; h.yaw = h.faceTo = Math.atan2(dir.x, dir.z); h.mood = 'gleeful'; h.reach = 1; h.lookAt = P.clone(); for (let i = 0; i < 12; i++) h.update(.05);
+    const way = [.35, -.35, .8, -.8, 1.3, -1.3, 1.8, -1.8].map(a => { const s = Math.sin(a), c = Math.cos(a); return new THREE.Vector3(P.x + (dir.x * c + dir.z * s) * 1.25, base + .5, P.z + (dir.z * c - dir.x * s) * 1.25); });
+    cam.fov = 66; cam.updateProjectionMatrix(); cam.position.copy(way.find(p => W.lineClear(eye, p) && !W.blocked(p.x, p.z, 0, .1, .8)) || way[0]);
+    cam.lookAt((P.x + o.x) / 2, base + .78, (P.z + o.z) / 2);
   }
 
   snapshot(cam, w, h) {

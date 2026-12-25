@@ -15,6 +15,8 @@ import { CHASED, SHAKEN, IGNORED } from './lines-mimes.js';
 export const NOISE = { sprint: 5.5, dash: 4.5, walk: 1.6, land: 2.4, meow: 5 };
 const HEARD = .58, NOTICED = .42, HOLD = 1.3;
 
+const about = (lines, m) => m?.h.id === 'mimette' ? lines.filter(l => !/\bhe\b|\bhim\b/i.test(l)) : lines;
+
 export class Stealth {
   constructor(game) { this.game = game; this.dir = new THREE.Vector3(); this.reset(); }
   reset() { this.out = false; this.once = null; this.t = 0; this.shrugs = 0; for (const h of this.game.level?.humans || []) { h.meter = 0; h.calm = 9; h.bored = 0; h.alarm = 0; } }
@@ -36,7 +38,7 @@ export class Stealth {
     if (!this.out && Math.hypot(P.pos.x - L.spawn.x, P.pos.z - L.spawn.z) > 1) this.out = true;   // he is left alone until he sets off
     if (this.air && !P.arc && !P.sneaking) this.noise(NOISE.land); this.air = !!P.arc;
     const steady = this.loud(P), sound = this.once && this.once.r > steady ? this.once : steady ? { r: steady, at: P.pos } : null; const burst = this.once ? .45 : 0; this.once = null;
-    let worst = 0, who = null, hunted = false, heard = false; const about = [];
+    let worst = 0, who = null, hunted = false, heard = false; const near = [];
     for (const h of L.humans || []) {
       if (!h.root.visible) { h.meter = Math.max(0, h.meter - dt); continue; }
       const v = truce ? 0 : h.sees(P, W);
@@ -62,11 +64,11 @@ export class Stealth {
       if (m?.hunting) hunted = true;
       if (h.meter > worst) { worst = h.meter; who = h; }
       const far = Math.hypot(h.root.position.x - P.pos.x, h.root.position.z - P.pos.z);
-      if (h.meter > .06 || far < 7) about.push({ h, v: h.meter, far, hunting: !!m?.hunting, looking: !(h.blind || m?.away) });
-      if (h.meter >= 1) { if (m?.chase) m.hunt(); else { this._show(1, P, about, hunted, heard); g.caught(h); return; } }
+      if (h.meter > .06 || far < 7) near.push({ h, v: h.meter, far, hunting: !!m?.hunting, looking: !(h.blind || m?.away) });
+      if (h.meter >= 1) { if (m?.chase) m.hunt(); else { this._show(1, P, near, hunted, heard); g.caught(h); return; } }
       if (g.mode !== 'play') return;
     }
-    this._show(worst, P, about, hunted, heard);
+    this._show(worst, P, near, hunted, heard);
     this.worst = worst; this.hunted = hunted;
   }
 
@@ -93,7 +95,7 @@ export class Stealth {
 
   chased(m) {
     const g = this.game; g.sound('spotted'); g.cat.notice?.(m.h.eye, 1.2);
-    if (this.t - (this.shout ?? -99) > 12) { this.shout = this.t; g.say({ who: 'pepin', en: g.retort(CHASED)[0] }, { now: true }); }
+    if (this.t - (this.shout ?? -99) > 12) { this.shout = this.t; g.say({ who: 'pepin', en: g.retort(about(CHASED, m))[0] }, { now: true }); }
   }
-  shaken() { const g = this.game; if (this.t - (this.smug ?? -99) > 20) { this.smug = this.t; g.say({ who: 'pepin', en: g.retort(SHAKEN)[0] }, { quiet: true }); } }
+  shaken(m) { const g = this.game; if (this.t - (this.smug ?? -99) > 20) { this.smug = this.t; g.say({ who: 'pepin', en: g.retort(about(SHAKEN, m))[0] }, { quiet: true }); } }
 }

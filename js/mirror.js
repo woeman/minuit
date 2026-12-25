@@ -4,6 +4,9 @@ import { WARDROBE, garment } from './outfits.js';
 import { album, describe } from './album.js';
 import { SNAPS } from './lines.js';
 
+// Mimes don't speak: theirs is a stage direction, in brackets, and it goes without quotation marks.
+const quoted = (fr) => fr[0] === '(' ? fr : `«\u00a0${fr}\u00a0»`;
+
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const poseName = (key) => MIRROR_POSES.find(p => p[0] === key)?.[1] || '';
@@ -102,7 +105,7 @@ export function setupMirror(G) {
     open = { p, near, i: near.findIndex(x => x.id === p.id) };
     const w = words(p), v = $('#snap'), t = (s, x) => { v.querySelector(s).textContent = x; };
     v.querySelector('img').src = p.photo; v.querySelector('img').alt = `Pépin: ${w.name}`;
-    t('h2', w.title); t('.date', w.date); t('.desc', w.desc); t('.by', w.by); t('.said .fr', `«\u00a0${w.fr}\u00a0»`); t('.said .en', w.en); t('.mutter', w.back); t('.name', w.name);
+    t('h2', w.title); t('.date', w.date); t('.desc', w.desc); t('.by', w.by); t('.said .fr', quoted(w.fr)); t('.said .en', w.en); t('.mutter', w.back); t('.name', w.name);
     $('#bGone').textContent = 'Bin it'; $('#bGone').dataset.sure = '';
     $('#bPrev').disabled = $('#bNextPhoto').disabled = near.length < 2;
     v.classList.remove('hidden');
@@ -154,6 +157,6 @@ async function poster(w, photo) {
   x.filter = 'sepia(.25) contrast(1.05)'; x.drawImage(img, -420, -350, 840, 630); x.filter = 'none'; x.fillStyle = '#333'; x.font = 'italic 500 46px "Cormorant Garamond", Georgia, serif'; x.fillText(w.date, 0, 352); x.restore();
   let y = lines(w.desc, '500 48px "Cormorant Garamond", Georgia, serif', 1090, 56, '#1f1c18');
   y = lines('Répond au nom de Pépin. ' + w.by, '400 32px Jost, sans-serif', y + 4, 44, '#5a5248');
-  lines(`«\u00a0${w.fr}\u00a0»`, 'italic 600 48px "Cormorant Garamond", Georgia, serif', y + 34, 56, '#2c2620');
+  lines(quoted(w.fr), 'italic 600 48px "Cormorant Garamond", Georgia, serif', y + 34, 56, '#2c2620');
   return c;
 }
