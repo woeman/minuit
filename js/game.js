@@ -34,6 +34,9 @@ import { record } from './record.js';
 import { hide } from './keepsakes.js';
 import { Temper } from './temper.js';
 import { NOISES } from './cat-noises.js';
+import { Guide } from './guide.js';
+import { Comeback } from './comeback.js';
+import { Havoc } from './havoc.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare, quai, toits };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
@@ -54,6 +57,7 @@ export class Game {
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = this.freshStats();
     this.huhSaid = new Set(); this.senses = new Stealth(this); this.lure = new Lure(this);
+    this.guide = new Guide(this); this.comeback = new Comeback(this); this.havoc = new Havoc(this);
     this.turns = new Map();   // whose turn it is among the ad libs for each line
     this.packs = new Map();   // shuffled moans still to come
     this.plan = ATTEMPTS[0];   // which escape this is (attempts.js)
@@ -103,7 +107,7 @@ export class Game {
     if (this.mode === 'mirror') this.ui.mirror(false);
     this.fromTitle = false; this.ui.cut(false);
     this.cat.root.removeFromParent();
-    this.level?.life?.leave();
+    this.level?.life?.leave(); this.guide.leave();
     if (this.level) this.dispose(this.level.scene);
     if (this.duel) { this.duel = null; this.ui.duel?.(null); this.audio?.habanera?.(false); }
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); if (!opts.hold) this.audio?.voice.hush();
@@ -111,7 +115,9 @@ export class Game {
     nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
     L.hour = now.day ? null : now; lampsOn(L, this.low);
-    this.level = L; this.levelId = id;
+    this.level = L; this.levelId = id; L.start = { ...L.spawn };
+    this.comeback.enter(id, opts.returned); if (opts.returned) this.comeback.place(L);
+    if (!opts.backdrop && !opts.scene) this.guide.enter(L); else this.guide.level = null;
     if (!opts.backdrop && !opts.scene) hide(this, L, id, record.has('found'));
     L.hiding = L.humans?.length && id !== 'bus' ? new Hiding(this, L) : null;   // on the bus the seats see to it (bus-ride.js)
     L.scene.add(this.cat.root);
@@ -149,7 +155,7 @@ export class Game {
   start(watch = false, plan = this.plan.id) {
     this.plan = attempt(plan); wardrobe.dress(this.plan.id);   // Théo puts something new on, and keeps it on until the sofa
     if (watch) { this.player.stance = null; this.ui.stance?.('Stance'); }
-    record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch;   // watching doesn't go in the record
+    record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch; this.havoc.reset(); this.comeback.forget();   // watching doesn't go in the record
     this.ui.watch(watch);
     this.input.enabled = !watch;
     this.next(this.plan.levels[0], true);
@@ -158,6 +164,7 @@ export class Game {
   next(id, instant = false, opts = {}) {
     if (this.switching) return;
     this.switching = true;
+    const way = this.plan.levels; if (!instant && way.indexOf(id) > 0 && way.indexOf(id) === way.indexOf(this.levelId) + 1 && !this.comeback.tries) this.havoc.add('In and out, never caught', 80);
     const trip = this.trip = (this.trip || 0) + 1;
     this.ui.fade(1, instant ? 0 : .3, () => {
       if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .4); });
@@ -197,7 +204,7 @@ export class Game {
   }
   // Pépin gives his opinion of something French nearby.
   judge(key) {
-    this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.temper.vex(.14); this.posePlay('scorn', 2.6);
+    this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.temper.vex(.14); this.havoc.add('Judged', 15, 'judge:' + key); this.posePlay('scorn', 2.6);
   }
   // Something of his own, found.
   keep(id) { this.say('find:' + id, { now: true }); this.sound('chime'); this.posePlay('tilt', 3); if (!this.watch) record.find(id); }
@@ -377,11 +384,11 @@ export class Game {
   }
   stealth(dt) { this.senses.update(dt); }
   chased(m) { this.senses.chased(m); }
-  shaken(m) { this.senses.shaken(m); }
+  shaken(m) { this.senses.shaken(m); this.havoc.scared(); this.havoc.add('Shook off a mime', 60); }
 
   caught(h) {
     if (this.mode === 'caught' || this.switching) return;
-    this.mode = 'caught'; this.stats.caught++; this.stats.spotted++; this.stats.by.push(h.look.name);
+    this.mode = 'caught'; this.comeback.caught(); this.havoc.scared(); this.stats.caught++; this.stats.spotted++; this.stats.by.push(h.look.name);
     this.level.mischief?.unmask();   // no box in the photo
     this.input.enabled = false; this.ui.prompt(null);
     const shot = this.level.found?.(h);   // a level can get people into place for the photo, and say where it is taken from
@@ -495,7 +502,7 @@ export class Game {
     this.mode = 'end'; this.input.enabled = true; this.ui.cut(false);
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
     record.note(this); const gained = record.finish(this.plan, { secs, spotted: S.spotted, attempt: this.attempt, watched: S.watched });
-    this.ui.end({ gained, photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
+    this.ui.end({ havoc: S.watched ? null : this.havoc.finish(this.plan.id), gained, photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
       mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0, duels: S.duels || 0 });
     this.failed();
   }
@@ -576,6 +583,8 @@ export class Game {
     L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
     const live = this.mode === 'play' && !L.cinematic && !this.switching && !this.duel;   // nobody interrupts a duel
     this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
+    if (live) { this.comeback.update(dt); this.havoc.update(dt); if (I.hit('h')) this.guide.ask(true); }
+    this.guide.update(dt, live && !this.tricks?.holding);
 
     // things to do nearby
     let near = null;

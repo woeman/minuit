@@ -22,7 +22,7 @@ export class Lesson {
       { say: ['Get in behind that palm. When the eye at the top shuts, nobody can see you.'], ring: 0, done: () => at(0) && this.held(.7) },
       { say: ['Wait till the mime is busy with his act and Madame is reading her post, then go. Next stop: the bench.'], ring: 1, done: () => at(1) && this.held(.5) },
       { say: ['Press <kbd>M</kbd> to meow and they come to see. Meow, then be somewhere else.', 'Tap <b>Moan</b> to meow and they come to see. Meow, then be somewhere else.'], done: () => game.lure.jobs.length > 0 || game.level.humans.some(h => h.lured > 0) || this.t > 12 },
-      { say: ['If the eye goes red a mime is after you. Leg it round a corner, get out of sight, and hide.'], done: () => this.t > 7 },
+      { say: ['If the eye goes red a mime is after you. Hold <kbd>Shift</kbd> to leg it, <kbd>Q</kbd> to dash. Get round a corner and hide.', 'If the eye goes red a mime is after you. Push the circle past its edge to leg it, get round a corner and hide.'], done: () => this.t > 7 },
       { say: ['Now sit tight by the big door, and slip out when somebody opens it.'], done: () => this.t > 7 },
     ];
     game.lessonDone = () => this.end();

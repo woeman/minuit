@@ -83,7 +83,7 @@ export default {
     { type: 'fridge', x: 3.0, z: 7.65, rot: 180 },
     { type: 'bistroTable', x: 1.75, z: 5.5 },
     { type: 'bistroChair', x: 1.25, z: 5.3, rot: 70 },
-    { type: 'bistroChair', x: 2.25, z: 5.75, rot: -110 },
+    { type: 'bistroChair', x: 2.38, z: 5.82, rot: -110 },
     { type: 'bowls', x: 2.8, z: 4.95, rot: 0 },
     { type: 'shelf', x: 1.3, z: 7.88, rot: 180, w: 1.6, y: 1.65 },
     { type: 'pendant', x: 1.75, z: 5.5, ceiling: true, drop: 1.2, color: '#e8e1d3', on: true },
