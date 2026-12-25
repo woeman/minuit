@@ -21,12 +21,13 @@ export const DEFAULT_LOOK = {
   locket: false,       // white chest patch
 };
 
+// [name, value], and for the collar its French name, for the lost-and-found poster
 export const LOOK_OPTIONS = {
-  eyes: [['Vert doré', '#b3ab58'], ['Ambre', '#d9a21b'], ['Or', '#e7c33a'], ['Vert', '#7bb34a'], ['Cuivre', '#c96a22'], ['Noisette', '#a88a3a']],
-  collar: [['Rouge', '#9e2a2b'], ['Bleu nuit', '#23345e'], ['Vert sapin', '#2f5b3d'], ['Moutarde', '#c79a2a'], ['Sans collier', null]],
-  tag: [['Laiton', '#c9a24c'], ['Argent', '#cfd3d6'], ['Cuivre', '#b8693d']],
-  socks: [['Non', false], ['Chaussettes blanches', true]],
-  locket: [['Non', false], ['Médaillon blanc', true]],
+  eyes: [['Mushy pea', '#b3ab58'], ['Bitter', '#d9a21b'], ['Mustard', '#e7c33a'], ['Dales green', '#7bb34a'], ['Copper kettle', '#c96a22'], ['Strong tea', '#a88a3a']],
+  collar: [['Red', '#9e2a2b', 'rouge'], ['Navy', '#23345e', 'bleu'], ['Bottle green', '#2f5b3d', 'vert'], ['Mustard', '#c79a2a', 'moutarde'], ['No collar', null]],
+  tag: [['Brass', '#c9a24c'], ['Silver', '#cfd3d6'], ['Copper', '#b8693d']],
+  socks: [['No', false], ['White socks', true]],
+  locket: [['No', false], ['White bib', true]],
 };
 
 // Pose parameters, in Pépin's own space (metres, radians; +z is forward, y is up).
@@ -90,14 +91,26 @@ export const POSES = {
   carried: P({ hipY: .05, hipZ: -.07, shY: .2, shZ: .06, arch: -.01, headY: .29, headZ: .12, headP: -.05,
     fl: [.03, .14, .13], fr: [-.03, .14, .13], bl: [.04, -.02, -.02], br: [-.04, -.02, -.0], hock: [.03, -.03],
     tailUp: -1.0, tailCurl: .2, sway: .15, eyes: .6, ears: .1 }),
+  // in Théo's arms, and wishing he weren't: stiff, ears flat, leaning away with his face turned from all of it
+  disgust: P({ hipY: .05, hipZ: -.07, shY: .2, shZ: .06, arch: -.025, headY: .305, headZ: .135, headP: -.2, headYaw: .75, headRoll: .1,
+    fl: [.045, .15, .165], fr: [-.045, .15, .165], bl: [.05, -.03, -.01], br: [-.05, -.035, .015], hock: [.03, -.03],
+    tailUp: -1.2, tailCurl: -.05, sway: .3, eyes: .42, ears: 1 }),
+  // sat with his back up and his head turned: he has seen it, and he thinks nothing of it
+  scorn: P({ hipY: .078, hipZ: -.065, shY: .222, shZ: .058, headY: .338, headZ: .092, headP: -.16, headYaw: .6, headRoll: .08,
+    fl: [.026, .02, .085], fr: [-.026, .02, .085], bl: [.046, .012, .02], br: [-.046, .012, .02], hock: [.012, -.074],
+    tailWrap: .8, sway: .12, eyes: .45, ears: .8 }),
+  // a loaf, but a bitter one
+  sulk: P({ hipY: .085, hipZ: -.1, shY: .09, shZ: .1, arch: .03, headY: .15, headZ: .165, headP: .12,
+    fl: [.024, .03, .055], fr: [-.024, .03, .055], bl: [.05, .012, -.035], br: [-.05, .012, -.035], hock: [.012, -.074],
+    tailWrap: .75, tailUp: -.1, eyes: .4, ears: .85, sway: .06 }),
 };
 
-// The poses shown in the mirror, with their French names.
+// The poses shown in the mirror, with his names for them.
 export const MIRROR_POSES = [
-  ['sit', 'Assis'], ['statue', 'Statue égyptienne'], ['loaf', 'Pain de mie'], ['groom', 'Toilette'],
-  ['stretch', 'Étirement'], ['arch', 'Dos rond'], ['meow', 'Miaou'], ['tilt', 'Tête penchée'],
-  ['question', 'Point d\u2019interrogation'], ['hunt', 'Chasseur'], ['meerkat', 'Suricate'],
-  ['roll', 'Roulade'], ['side', 'Allongé'], ['curl', 'Dodo'], ['stand', 'Debout'],
+  ['scorn', 'Not impressed'], ['sit', 'Sat'], ['sulk', 'Sulking'], ['statue', 'Town hall statue'], ['loaf', 'Loaf'], ['groom', 'Quick wash'],
+  ['stretch', 'Stretch'], ['arch', 'Come any closer'], ['meow', 'Complaint'], ['tilt', 'You what?'],
+  ['question', 'Question mark'], ['hunt', 'After a pigeon'], ['meerkat', 'Looking for t\u2019exit'],
+  ['roll', 'Belly (don\u2019t)'], ['side', 'Lie-down'], ['curl', 'Kip'], ['stand', 'Stood up'],
 ];
 
 function lerpPose(cur, tgt, k) {

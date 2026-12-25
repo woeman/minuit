@@ -108,7 +108,10 @@ export function build(game) {
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
   const student = new Human(PEOPLE.student); student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
   student.head.rotation.x = .5;
-  for (const h of [commuter, student]) scene.add(h.root);
+  // Théo, on his way to work by way of a coffee, and by way of Pépin's bus
+  const owner = new Human(PEOPLE.owner); owner.look = { ...PEOPLE.owner, phone: true }; owner.root.visible = false; owner.range = 6; owner.scanAmp = .55; owner.scanRate = .5;
+  const STAND = { x: 12.2, z: -2.9 };
+  for (const h of [commuter, student, owner]) scene.add(h.root);
   // the bus and its driver
   const B = bus(); B.rotation.y = Math.PI / 2; B.position.set(-40, -.12, -5.55); g.add(B);
   const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(.62, .35, 4.13); B.add(driver.root); B.userData.dynamic = true;
@@ -118,8 +121,8 @@ export function build(game) {
   const state = { phase: 'wait', t: 0, x: -40, v: 0, doors: 0, buses: 0 };
   const level = {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
-    spawn: { x: -4.5, y: 0, z: -.5, rot: 180 },
-    objective: UI.objStreet, humans: [commuter, student], people: [commuter, student, driver], flags: {}, bus: state,
+    spawn: { x: -4.5, y: 0, z: -.8, rot: 90 },
+    objective: UI.objStreet, humans: [commuter, student, owner], people: [commuter, student, owner, driver], owner, flags: {}, bus: state,
     light: { exposure: .85, sun: SUN, sky: 2.1, box: [[-27, -.12, -17.4], [36, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
 
@@ -127,7 +130,9 @@ export function build(game) {
     commuter.root.visible = student.root.visible = true; commuter.active = student.active = true;
     commuter.root.position.set(9.8, 0, -3.0); student.root.position.set(11.1, 0, -2.4);
     commuter.setPath([]); student.setPath([]);
+    atTheStop();
   };
+  const atTheStop = () => { owner.root.visible = owner.active = true; owner.blind = false; owner.carry = null; owner.reach = 0; owner.head.rotation.x = 0; owner.walk = 1.3; owner.setPath([]); owner.root.position.set(STAND.x, 0, STAND.z); owner.yaw = owner.faceTo = Math.PI; };
   let studentT = 0;
   level.update = (dt) => {
     const P = game.player; sunlight.follow(P.pos.x + 2, -4);
@@ -136,7 +141,7 @@ export function build(game) {
     studentT += dt;
     const up = studentT % 9 > 6.8;
     student.blind = !up; student.head.rotation.x = up ? 0 : .5; student.scanAmp = up ? .6 : 0;
-    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 18)) { state.phase = 'arrive'; state.x = -40; state.v = 13; if (!state.buses) game.say('late'); }
+    if (state.phase === 'wait' && state.t > (state.buses ? 14 : 24)) { state.phase = 'arrive'; state.x = -40; state.v = 13; if (!state.buses) game.say('late'); }
     if (state.phase === 'arrive') {
       const d = STOP - state.x;
       state.v = Math.min(13, Math.max(1.2, Math.sqrt(2 * 3.2 * Math.max(d, 0))));
@@ -149,6 +154,7 @@ export function build(game) {
         commuter.setPath([{ x: 12.6, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
         student.setPath([{ x: 12.6, z: -3.3 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
       }
+      if (state.t > 1.4 && owner.root.visible && !owner.path.length) owner.setPath([{ x: 13.0, z: -3.6 }, { x: 13.1, z: -4.6, fn: h => { h.root.visible = false; h.active = false; } }]);
       if (state.t > 9) { state.phase = 'close'; state.t = 0; game.say('doors'); }
     }
     if (state.phase === 'close') {
@@ -174,8 +180,19 @@ export function build(game) {
   level.intro = [
     { t: 0, fn: () => game.camShot([-2.4, 1.3, -3.2], [-4.5, .4, -.4]) },
     { t: .8, fn: () => game.say('street1') },
-    { t: 3.6, fn: () => game.endIntro() },
+    { t: 3.2, hush: true, fn: () => { // out of the café, on the phone, and going nowhere
+      owner.root.visible = owner.active = true; owner.blind = true; owner.root.position.set(5.6, 0, -.2); owner.yaw = Math.PI; owner.walk = 1.2; owner.head.rotation.x = .4;
+      owner.setPath([{ x: 5.6, z: -.95, face: 195, wait: 12 }, { x: 5.6, z: -1.35 }, { x: 11.4, z: -1.75 }, { ...STAND, face: 180 }]);
+      game.camShot([4.9, .75, -3.7], [5.8, 1.15, -.6], { slide: [.12, 0, 0] });
+    } },
+    { t: 4.2, fn: () => game.say('call') },
+    { t: 5.6, hush: true, fn: () => { game.camShot([-3.7, .42, -1.9], [-4.5, .28, -.5]); game.player.posed = true; game.cat.setPose('scorn', 5); game.say('street2'); } },
+    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 4; game.endIntro(); } },
   ];
+  // carried back up the street to his own front door
+  level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };
+  level.afterReturn = () => { atTheStop(); state.t = 4; };
+  level.spots = [['menu', -.6, -.95], ['papers', 3.4, -1.15], ['shop', 15.5, -.4], ['chemist', -13.8, -.4]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8));
 
   // Watch-me-play: under the café tables, along to the kiosk, behind the column, then the middle door.
   level.autopilot = [

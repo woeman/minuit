@@ -41,15 +41,15 @@ const ui = {
     const s = $('#subs');
     if (!l) { s.classList.remove('on'); return; }
     s.querySelector('.who').textContent = l.who;
-    s.querySelector('.fr').textContent = l.cat ? `« ${l.fr} »` : l.fr;
-    s.querySelector('.en').textContent = l.en;
+    const main = s.querySelector('.fr'); main.textContent = l.text; main.lang = l.cat ? 'en-GB' : 'fr';
+    s.querySelector('.en').textContent = l.sub;
     s.classList.toggle('cat', !!l.cat);
     s.classList.add('on');
   },
   objective(o) {
     if (!o) return;
     const el = $('#objective'); el.style.opacity = 0;
-    setTimeout(() => { el.querySelector('.fr').textContent = o[0]; el.querySelector('.en').textContent = o[1]; el.style.opacity = 1; }, 300);
+    setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
   meter(v, hidden) {
@@ -79,17 +79,23 @@ const ui = {
     if (on) buildMirror(game);
     else $('#touch').classList.toggle('hidden', !touch || G.watch);
   },
-  mirrorView(v) { $('#bView').textContent = v === 'face' ? 'Le reflet' : 'De face'; },
+  mirrorView(v) { $('#bView').textContent = v === 'face' ? 'Reflection' : 'Face on'; },
   mirrorPose(i) { document.querySelectorAll('#poses button').forEach((b, k) => b.classList.toggle('sel', k === i)); },
   caught(info, done) {
     const c = $('#caught');
     c.querySelector('img').src = info.photo || '';
     c.querySelector('.date').textContent = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' · n° ' + info.count;
-    c.querySelector('.by').textContent = 'Trouvé par ' + info.who + '.';
+    // strangers put up a notice; Théo has already got what he was after
+    c.classList.toggle('own', !!info.own);
+    c.querySelector('.word').textContent = info.own ? 'Encore lui' : 'Trouvé';
+    c.querySelector('h2').textContent = info.own ? 'Chat retrouvé\u00a0!' : 'Chat trouvé';
+    c.querySelector('.stamp').textContent = info.own ? 'Mon petit chou' : 'Rendu à son propriétaire';
+    c.querySelector('.by').textContent = info.own ? 'Avec son papa.' : 'Trouvé par ' + info.who + '.';
+    c.querySelector('.mutter').textContent = info.mutter;
     c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
     const col = G.cat.look.collar;
-    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (colourName(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
+    c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (COLLAR_FR(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
     c.classList.remove('hidden');
     // restart the animations
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
@@ -101,11 +107,13 @@ const ui = {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
     $('#end img').src = info.photo || '';
     const m = Math.floor(info.secs / 60), s = info.secs % 60;
+    $('#end h2').textContent = `Attempt no. ${info.attempt}: carried home`;
     $('#stats').innerHTML = [
-      [`${m}:${String(s).padStart(2, '0')}`, 'pour retrouver Théo'],
-      [info.caught, info.caught === 1 ? 'photo « Chat trouvé »' : 'photos « Chat trouvé »'],
-      [info.things, 'petites bêtises et poses'],
-    ].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+      [`${m}:${String(s).padStart(2, '0')}`, 'at large, and still in France'],
+      [info.caught, info.caught === 1 ? 'other time carried home' : 'other times carried home'],
+      [`${info.judged}/${info.toJudge}`, 'French things judged'],
+      info.called.length && [info.called.length, 'names he\u2019s been called: ' + info.called.join(', ')],
+    ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   },
 };
 // Keep Pépin in the open part of the screen: shift the picture away from the mirror panel.
@@ -128,13 +136,13 @@ $('#mirror .tabs').onclick = e => { const b = e.target.closest('button'); if (b)
 $('#bFold').onclick = () => { $('#mirror').classList.toggle('folded'); requestAnimationFrame(frame); };
 $('#bView').onclick = () => G.setMirrorView();
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => frame()).observe($('#mirror'));
-const colourName = (hex) => LOOK_OPTIONS.collar.find(c => c[1] === hex)?.[0]?.toLowerCase();
+const COLLAR_FR = (hex) => LOOK_OPTIONS.collar.find(c => c[1] === hex)?.[2];
 
 function buildMirror(game) {
   $('#poses').innerHTML = MIRROR_POSES.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
   $('#poses').onclick = e => { const b = e.target.closest('button'); if (b) game.setMirrorPose(+b.dataset.i); };
   const L = game.cat.look;
-  const rows = [['eyes', 'Yeux', true], ['collar', 'Collier', true], ['tag', 'Médaille', true], ['socks', 'Chaussettes', false], ['locket', 'Médaillon', false]];
+  const rows = [['eyes', 'Eyes', true], ['collar', 'Collar', true], ['tag', 'Tag', true], ['socks', 'Socks', false], ['locket', 'Bib', false]];
   $('#looks').innerHTML = rows.map(([k, label, sw]) => `<div class="row" data-k="${k}"><b>${label}</b>${LOOK_OPTIONS[k].map(([n, v], i) =>
     sw ? `<button class="sw${v === null ? ' none' : ''}${L[k] === v ? ' sel' : ''}" data-i="${i}" title="${n}" aria-label="${n}" style="background:${v || ''}"></button>`
       : `<button class="txtsw${L[k] === v ? ' sel' : ''}" data-i="${i}">${n}</button>`).join('')}</div>`).join('');
@@ -188,7 +196,9 @@ function atMirror() {
   G.enterMirror();
   G.setMirrorPose(0);
 }
+const showAttempt = () => { $('#title .no').textContent = G.attempt; };
 function toTitle() {
+  showAttempt();
   G.fromTitle = false;
   if (G.mode === 'mirror') G.exitMirror();
   show('#title'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); $('#mirror').classList.add('hidden');
@@ -202,7 +212,7 @@ function pause(on) {
   paused = on; $('#pause').classList.toggle('hidden', !on);
 }
 
-// The title screen shows the flat in the morning, Pépin asleep on the rug.
+// The title screen shows the flat in the morning, Pépin on the rug, dreaming of elsewhere.
 function backdrop() { return G.open('home', { backdrop: true }, dozing); }
 function dozing() {
   G.mode = 'title';
@@ -245,6 +255,7 @@ addEventListener('resize', resize);
 resize();
 
 // ---------- loop ----------
+showAttempt();
 backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
 // If the picture cannot keep up, draw it with fewer pixels, a step at a time. It never drops below what still looks sharp enough.
 const full = renderer.getPixelRatio(), steps = [1, .84, .7, .58]; let step = 0, frames = 0, since = performance.now(), slow = 0;

@@ -1,4 +1,5 @@
-// Level 5: Théo's office. Up onto the planter, up onto the window ledge, knock on the glass.
+// Level 5: the wrong end of the 38. There is a poster of Yorkshire in an office window, so there must be English people inside.
+// Up onto the planter, up onto the window ledge, knock on the glass, and it is Théo's office.
 import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
@@ -8,6 +9,7 @@ import { put, turned } from '../shapes.js';
 import { run } from '../town.js';
 import { surface, plain, metric, model } from '../assets.js';
 import { M } from '../materials.js';
+import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
 
 export const MODELS = ['planter.box-long', 'light.pendant-industrial', 'plant.floor-tall', 'plant.floor-02', 'plant.table', 'decor.vase-ceramic', 'chair.dining'];
@@ -79,6 +81,9 @@ export function build(game) {
   { const R = rack(4); R.position.set(6.6, 0, -4.4); g.add(R); for (const [i, c] of [[0, '#2f5d50'], [2, '#8c3a2c']]) { const b = bicycle(c); b.position.set(6.75 + i * .9, 0, -4.4); b.rotation.set(-.06, 1.55, 0, 'YXZ'); g.add(b); } const b = bin(); b.position.set(-2.6, 0, -4.9); g.add(b); const n = bench(); n.position.set(-13, 0, -4.4); g.add(n); }
   for (const x of [-26, -24, -22, 17, 19, 21, 23]) bollard(x, 0, -5.1, g); for (let x = -27; x < 28; x += 2.1) bollard(x, 0, -14.7, g); for (const x of [-12, 0, 11]) { const t = tree(x + 80); t.position.set(x, 0, -15.6); g.add(t); }
 
+  // the bait: Théo's poster of Yorkshire, taped to the inside of the window
+  { const p = dalesPicture(.92); p.position.set(-.25, 1.02, .088); p.rotation.y = Math.PI; g.add(p); }
+
   const sunlight = lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 2), sunAt: [0, 0, 0], sunI: 15, hemi: 2, shadowSize: 11, far: 110, mapSize: game.low ? 2048 : 4096 });
 
   const owner = new Human(PEOPLE.owner);
@@ -92,7 +97,9 @@ export function build(game) {
     objective: UI.objOffice, humans: [], people: [owner, ines], flags: {},
     light: { exposure: .76, sun: SUN, sky: 2, lamps, box: [[-15, 0, -8.6], [12, 3.3, 6.2]], cell: .2, probes: [{ pos: [-7, 1.6, -3] }, { pos: [1.4, 1.5, -2.2] }, { pos: [8, 1.6, -3] }, { pos: [1.2, 1.7, 3], min: [-4.45, 0, .2], max: [7.35, 3.1, 6.15] }] },
   };
-  level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Taper à la vitre', once: true, used: false, fn: () => reunion() }];
+  level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Knock for t\u2019English', once: true, used: false, fn: () => reunion() }];
+
+  level.spots.push(...[['bakery', -11.8, -.5], ['bike', 7.2, -3.6], ['bstop', -9.2, -4.2]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8)));
 
   function reunion() {
     const P = game.player;
@@ -100,27 +107,27 @@ export function build(game) {
     game.say('tap'); game.sound('tap');
     game.cutscene([
       { t: .2, fn: () => game.camShot([3.2, 1.2, -2.8], [1.4, 1.0, .5]) },
-      { t: 1.2, fn: () => { owner.faceTo = Math.PI; owner.crouch = 0; } },
-      { t: 2.2, fn: () => { game.cat.setPose('meow', 6); game.meow(); } },
-      { t: 3.0, fn: () => { owner.setPath([{ x: 3.6, z: 1.2 }, { x: 6.2, z: .6 }, { x: 6.2, z: -.6 }, { x: 2.42, z: -.62, face: 285 }]); owner.walk = 1.9; } },
-      { t: 6.0, fn: () => { game.camShot([-.2, 1.15, -2.6], [1.6, .9, -.3]); } },
-      { t: 7.2, fn: () => { owner.lookAt = P.pos.clone(); game.say('what'); game.sound('gasp'); } },
+      { t: 1.6, hush: true, fn: () => { owner.crouch = 0; owner.faceTo = Math.PI; game.camShot([2.95, 1.02, -.62], [1.3, 1.02, .55], { slide: [-.05, 0, 0] }); } },
+      { t: 2.6, fn: () => { owner.lookAt = P.pos.clone(); game.cat.setPose('scorn', 5); } },
+      { t: 3.0, fn: () => game.say('realise') },
+      { t: 4.6, hush: true, fn: () => { owner.lookAt = null; owner.setPath([{ x: 3.6, z: 1.2 }, { x: 6.2, z: .6 }, { x: 6.2, z: -.6 }, { x: 2.42, z: -.62, face: 285 }]); owner.walk = 1.9; game.camShot([-.4, 1.0, -2.3], [2.4, .95, -.2]); } },
+      { t: 8.8, fn: () => { owner.lookAt = P.pos.clone(); game.say('what'); game.sound('gasp'); game.camShot([-.2, 1.15, -2.6], [1.6, .9, -.3]); } },
       { t: 10.4, fn: () => { ines.crouch = 0; ines.faceTo = Math.PI; ines.setPath([{ x: 3.8, z: 1.0 }, { x: 6.1, z: .3, face: 200 }]); } },
-      { t: 11.2, fn: () => { owner.reach = 1; owner.crouch = .25; } },
-      { t: 12.4, fn: () => { game.say('ines'); } },
-      { t: 13.0, fn: () => { owner.carry = true; owner.reach = 0; owner.crouch = 0; game.carry(owner); } },
-      { t: 15.4, fn: () => { game.say('home'); game.camShot([.8, 1.6, -3.4], [2.4, 1.2, -.6]); } },
-      { t: 18.6, fn: () => { owner.lookAt = null; owner.setPath([{ x: -2, z: -2.6 }, { x: -9, z: -3.6 }]); owner.walk = 1.1; game.say('end'); } },
-      { t: 21.5, fn: () => game.finish() },
+      { t: 11.4, hush: true, fn: () => { game.say('ines'); owner.reach = 1; owner.crouch = .25; } },
+      { t: 12.6, fn: () => { owner.carry = true; owner.reach = 0; owner.crouch = 0; owner.lookAt = null; game.carry(owner); owner.faceTo = Math.PI * 1.12; } },
+      { t: 13.6, hush: true, fn: () => { game.camShot([1.5, 1.38, -2.05], [2.32, 1.27, -.6], { slide: [.12, 0, 0] }); game.say('poster'); } },
+      { t: 15.4, hush: true, fn: () => { game.say('home'); game.camShot([-6.4, 1.15, -3.2], [-1.5, 1.2, -2.2]); owner.faceTo = null; owner.walk = 1.05; owner.setPath([{ x: 1.4, z: -2.2 }, { x: -9, z: -2.9 }]); } },
+      { t: 20.5, hush: true, fn: () => game.next('home', false, { scene: 'homecoming' }) },
     ]);
   }
 
   let t = 0;
   level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); };
   level.intro = [
-    { t: 0, fn: () => game.camShot([-6.2, 1.0, -4.6], [1.4, 1.1, .6]) },
+    { t: 0, fn: () => { game.camShot([-7.5, .5, -2.6], [-8.4, .22, -3.6]); game.player.posed = true; game.cat.setPose('scorn', 20); } },
     { t: .6, fn: () => game.say('office1') },
-    { t: 3.2, fn: () => game.endIntro() },
+    { t: 2.6, hush: true, fn: () => { game.camShot([-2.3, .9, -3.6], [-.2, 1.5, .1], { slide: [.5, .1, .7] }); game.cat.setPose('question', 6); game.say('office2'); game.say('office3'); } },
+    { t: 5.6, hush: true, fn: () => { game.player.posed = false; game.endIntro(); } },
   ];
   level.autopilot = [
     { wait: .5 }, { go: [-3, -2.0] }, { go: [1.3, -1.2] },

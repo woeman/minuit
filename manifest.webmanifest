@@ -1,8 +1,8 @@
 {
   "name": "Minuit",
   "short_name": "Minuit",
-  "description": "Pépin, un chat noir à Paris, s'échappe de l'appartement pour retrouver Théo au travail.",
-  "lang": "fr",
+  "description": "Pépin, a miserable Yorkshireman of a cat, tries to escape France. He keeps running into his owner.",
+  "lang": "en-GB",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

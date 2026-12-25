@@ -19,9 +19,10 @@ kbd { font: 600 12px var(--ui); border: 1px solid rgba(242, 233, 216, .45); bord
 /* HUD */
 #hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 #objective { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: flex; flex-direction: column; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); transition: opacity .6s; }
-#objective .fr { font: 600 italic 22px var(--display); }
-#objective .en { font-size: 13px; color: var(--muted); }
-body.noen #objective .en, body.noen #subs .en, body.noen .said .en { display: none; }
+#objective b { font: 500 13px var(--ui); color: var(--brass); }
+#objective span { font: 600 italic 22px/1.15 var(--display); max-width: min(420px, 38vw); }
+@media (max-width: 700px) { #objective span { font-size: 18px; } }
+body.noen #subs .en, body.noen .said .en { display: none; }
 #tools { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
 .tool { width: 44px; height: 44px; padding: 0; font-weight: 600; }
 .tool.off { opacity: .45; text-decoration: line-through; }
@@ -132,7 +133,18 @@ body.mirroring #subs { bottom: calc(var(--sheet, 0px) + 16px); }
 .poster .by { margin: 0; font-size: 13px; text-align: center; color: #5a5248; }
 .said { margin: 10px 0 0; display: flex; flex-direction: column; align-items: center; font: italic 600 17px var(--display); color: #2c2620; text-align: center; }
 .said .en { font: italic 13px var(--ui); color: #6a6258; }
-.stamp { position: absolute; right: -14px; bottom: 70px; padding: 6px 10px; border: 3px solid #9e2a2b; color: #9e2a2b; font: 700 15px "Oswald", sans-serif; text-transform: uppercase; transform: rotate(-14deg); opacity: .85; background: rgba(244, 236, 217, .6); }
+.stamp { position: absolute; right: -14px; bottom: 158px; padding: 6px 10px; border: 3px solid #9e2a2b; color: #9e2a2b; font: 700 15px "Oswald", sans-serif; text-transform: uppercase; transform: rotate(-14deg); opacity: .85; background: rgba(244, 236, 217, .6); }
+/* what he has to say about it, below their poster */
+.mutter { margin: 0; max-width: min(460px, 88vw); font: 600 italic 22px/1.25 var(--display); color: var(--cream); text-align: center; text-wrap: balance; text-shadow: 0 1px 8px #000; }
+/* on a wide screen he says it beside the poster, and the poster shrinks to fit a short one */
+@media (min-aspect-ratio: 1/1) {
+  #caught .board { display: grid; grid-template-columns: auto minmax(0, 340px); gap: 18px 44px; padding: 0 24px; }
+  #caught .poster { grid-row: 1 / 3; }
+  .mutter { align-self: end; text-align: left; font-size: 28px; }
+  #caught button { align-self: start; justify-self: start; }
+}
+@media (max-height: 760px) { .poster { zoom: .8; } }
+@media (max-height: 560px) { .poster { zoom: .58; } }
 #caught button { pointer-events: auto; }
 @keyframes word { 0% { opacity: 0; transform: translateY(-50%) scale(1.4); letter-spacing: .3em; } 25% { opacity: 1; transform: translateY(-50%) scale(1); letter-spacing: .04em; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes board { from { opacity: 0; transform: translateY(40px) rotate(4deg); } to { opacity: 1; transform: none; } }
