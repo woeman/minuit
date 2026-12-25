@@ -380,8 +380,16 @@ export class Game {
   // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
   wince(dt) {
     if (!this.line?.fr) return;
+    if (this.heard !== this.line) { this.heard = this.line; this._whoSaidThat(this.line.who); }
     const p = this.cat.pose, k = Math.min(1, dt * 22);
     p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
+  }
+
+  // Somebody near him has started up in French: he looks round at them, and wishes he hadn't.
+  _whoSaidThat(who) {
+    const h = (this.level?.people || this.level?.humans || []).find(h => h.id === who && h.root.visible); if (!h || this.carrying) return;
+    const at = h.root.position.clone(); if (at.distanceTo(this.player.pos) > 6) return;
+    at.y += 1.5 - (h.crouch || 0); this.cat.notice(at, .9);
   }
 
   // ---------- the ending ----------
