@@ -167,7 +167,7 @@ export function build(game) {
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
       owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
     } },
-    { t: 1.4, fn: () => { game.say('coda1'); owner.reach = .55; } },
+    { t: 1.4, fn: () => { game.say(game.plan?.home || 'coda1'); owner.reach = .55; } },
     { t: 3.4, hush: true, fn: () => game.finish() },
   ];
 

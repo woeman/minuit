@@ -525,8 +525,8 @@ export function bistroTable(o = {}) {
   }
   return out(g, [B(-.32, .7, -.32, .32, .76, .32), B(-.08, 0, -.08, .08, .7, .08)]);
 }
-function croissant() {
-  const g = new THREE.Group(), N = 70, S = 18, pos = [], idx = [], uv = [], n = noise2(5);
+export function croissant(N = 70, S = 18) {
+  const g = new THREE.Group(), pos = [], idx = [], uv = [], n = noise2(5);
   for (let i = 0; i <= N; i++) { const t = i / N * 2 - 1, a = t * 1.35, R = .045, step = ((i / N * 9) % 1), r = (.0245 * Math.pow(1 - Math.abs(t) ** 2.4, .6) + .003) * (1 + .13 * (1 - step)); for (let j = 0; j <= S; j++) { const b = j / S * TAU, rr = r * (1 + n(b * 2, i * .2) * .05); pos.push(Math.sin(a) * (R + Math.cos(b) * rr), r * .85 + Math.sin(b) * rr * .92, Math.cos(a) * (R + Math.cos(b) * rr) - R); uv.push(i / N * 6, j / S); } }
   for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals();

@@ -1,4 +1,4 @@
-# Builds the ten people of Minuit, one .glb each.  See README.md in this folder.
+# Builds the people of Minuit, one .glb each.  See README.md in this folder.
 from human import *
 from PIL import ImageOps, ImageFilter
 def rgb(h): return np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
@@ -112,7 +112,7 @@ def person(name,p,out):
     if bd: G.part(bd,G.mat('beard',color=bc,rough=.7,double=True),lift=lift,name='beard')
     for k,fn,kind,rough in(('scarf',X.scarf,'knit',.95),('apron',X.apron,'linen',.9),('bag',X.bag,'leather',.5),('cap',X.cap,'linen',.85),('glasses',X.glasses,None,.25)):
         if not p.get(k): continue
-        v=p[k]; g=fn(P,cloth) if k=='scarf' else fn(cloth,P) if k=='apron' else fn(P,cloth,**p.get('bagopt',{})) if k=='bag' else fn(P,hair) if k=='cap' else fn(P)
+        v=p[k]; g=fn(P,cloth) if k=='scarf' else fn(cloth,P) if k=='apron' else fn(P,cloth,**p.get('bagopt',{})) if k=='bag' else fn(P,hair,p.get('brim',.75)) if k=='cap' else fn(P)
         G.part(g,G.mat(k,color='#ffffff' if kind else v,map=G.image(weave(v,kind),85) if kind else None,rough=rough,double=k in('apron','scarf','cap')),lift=lift,name=k)
     G.skin({n:joint(P,n)*.1+[0,lift,0] for n in ORDER}); G.write(f'{out}/{name}.glb'); print(name,'height',round(P[BA['faceVerts']][:,1].max()*.1+lift,3),os.path.getsize(f'{out}/{name}.glb')//1000,'kB')
 arm=lambda x,y:(np.abs(x)>2.2)|(y>1.6)
@@ -138,6 +138,17 @@ PEOPLE=dict(
  child=dict(gender=1,years=12,muscle=.45,weight=.5,height=.5,skin='young_caucasian_male2',skintint=(1.03,1.0,.98),eyes='blue',hair=['short02','#3d2a1c'],browcolor='#5b3b22',brow='eyebrow004',outfit='male_casualsuit02',dye=[(sweat,'#456577',205),(pants,'#444a57',235)],shoes=['shoes05','#5e2f2b'],face={'cheek/cheek-volume-incr':.4,'eyes/eye-scale-incr':.3,'head/head-round':.3}),
  driver=dict(gender=1,years=48,muscle=.5,weight=.68,height=.52,race={'caucasian':.6,'african':.4},skin='middleage_caucasian_male',skintint=(.80,.70,.62),eyes='darkbrown',hair=['short04','#26201c'],browcolor='#1e1815',brow='eyebrow011',beard=('beard',5000,.035,'#1e1714'),stubble=.35,outfit='male_casualsuit01',dye=[(one_top,'#8fa9bd',255),(one_low,'#23283a',222)],shoes=['shoes04','#1e1c1c'],face={'nose/nose-volume-incr':.4,'head/head-square':.4,'neck/neck-double-incr':.3}),
  colleague=dict(gender=0,years=31,muscle=.45,weight=.45,height=.6,race={'african':.4,'caucasian':.6},skin='young_african_female',skintint=(1.22,1.30,1.34),eyes='darkbrown',notie=1,hair=['long01','#1d1512'],browcolor='#1a1310',brow='eyebrow009',outfit='toigo_female_double-breasted_suit',dye=[(suit,'#d9cfbd',255),(pants,'#34343f',255),(lambda x,y,z,t,b,n:n==436,'#e2ded6',255)],shoes=['shoes04','#2a2020'],glasses='#1d1a19',face={'mouth/mouth-lowerlip-volume-incr':.3,'cheek/cheek-bones-incr':.3,'head/head-oval':.4}),
+ # the Métro, the bakery and the Gare du Nord
+ baker=dict(gender=1,years=54,muscle=.55,weight=.8,height=.56,skin='middleage_caucasian_male',skintint=(1.02,.93,.88),eyes='brownlight',hair=['short04','#5b4a3c'],browcolor='#4a3a2e',brow='eyebrow011',beard=('moustache',2600,.13,'#4d3d31'),stubble=.25,outfit='male_casualsuit01',dye=[(one_top,'#e9e5da',255),(one_low,'#8d8f94',222)],shoes=['shoes04','#2a2725'],apron='#efe9da',cap='#ece7da',brim=.04,
+   face={'nose/nose-volume-incr':.6,'cheek/cheek-volume-incr':.6,'head/head-round':.6,'neck/neck-double-incr':.6}),
+ seller=dict(gender=0,years=47,muscle=.42,weight=.58,height=.5,skin='middleage_caucasian_female',eyes='green',hair=['rehmanpolanski_hair_bun_brown','#7d3f26'],browcolor='#6a3a26',brow='eyebrow008',outfit='female_elegantsuit01',dye=[(lambda x,y,z,t,b,n:t>4,'#5f7a86',255),(lambda x,y,z,t,b,n:t<4,'#2f3438',255)],shoes=['shoes04','#2a2220'],tights='#2a2426',apron='#a8443a',
+   face={'cheek/cheek-bones-incr':.4,'mouth/mouth-lowerlip-volume-incr':.3,'head/head-round':.3,'nose/nose-point-up':.3}),
+ agent=dict(gender=0,years=39,muscle=.5,weight=.52,height=.62,race={'african':1},skin='middleage_african_female',skintint=(1.25,1.22,1.2),eyes='darkbrown',hair=['toigo_curled_under_bob','#1c1513'],browcolor='#17110f',brow='eyebrow009',outfit='male_casualsuit05',dye=[(jacket,'#1f5a57',255),(shirt,'#e4e4de',255),(pants,'#22272c',235)],shoes=['shoes04','#1c1b1b'],cap='#1c4f4c',
+   face={'cheek/cheek-bones-incr':.4,'head/head-oval':.4,'mouth/mouth-lowerlip-volume-incr':.2}),
+ busker=dict(gender=1,years=70,muscle=.4,weight=.42,height=.5,skin='old_caucasian_male',skintint=(.93,.84,.76),eyes='blue',hair=['short01','#c9c4ba'],browcolor='#a29b8f',brow='eyebrow010',beard=('moustache',3200,.17,'#bdb6aa'),stubble=.3,outfit='male_casualsuit05',dye=[(jacket,'#3d3a36',255),(shirt,'#d8cdb8',255),(pants,'#5a4a3a',235)],shoes=['shoes01','#3a2a20'],scarf='#3f5d7a',
+   face={'nose/nose-scale-vert-incr':.4,'nose/nose-hump-incr':.3,'ears/ear-scale-incr':.5,'head/head-rectangular':.4,'cheek/cheek-volume-decr':.3}),
+ porter=dict(gender=1,years=44,muscle=.62,weight=.62,height=.52,skin='middleage_caucasian_male',skintint=(.9,.78,.68),eyes='darkbrown',hair=['short02','#2a211c'],browcolor='#241b16',brow='eyebrow007',beard=('beard',6000,.05,'#2a211c'),stubble=.4,outfit='male_casualsuit05',dye=[(jacket,'#7c2f30',255),(shirt,'#e2ddd0',255),(pants,'#2a2c33',235)],shoes=['shoes05'],cap='#6e2728',
+   face={'chin/chin-width-incr':.4,'head/head-square':.4,'nose/nose-hump-incr':.3}),
 )
 if __name__=='__main__':
     os.makedirs(sys.argv[1],exist_ok=True)

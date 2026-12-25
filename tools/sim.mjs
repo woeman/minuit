@@ -1,5 +1,5 @@
 // Plays the whole mission in "watch me play" mode without a browser, to check every level can be finished.
-// Run: node tools/sim.mjs   (after tools/sync.sh, from /tmp/mt)
+// Run: node tools/sim.mjs [bus|metro|boulangerie|gare]   (after tools/sync.sh, from /tmp/mt)
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
 const log = [];
@@ -12,7 +12,7 @@ const ui = {
   end(info) { ended = info; log.push(`== END at ${G.time.toFixed(1)}s caught=${info.caught}`); },
 };
 const G = new Game({ ui, input: new Input(), low: true });
-G.start(true);
+G.start(true, process.argv[2] || 'bus');
 await new Promise(r => setTimeout(r, 5));
 const dt = 1 / 30;
 let t = 0, lastLevel = null, stuck = 0, lastPos = null;
