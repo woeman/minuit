@@ -41,7 +41,7 @@ const track = p => { const q = p.catch(e => console.warn('Minuit: missing art', 
 export async function settle() { while (pending.length) { const p = pending; pending = []; await Promise.all(p); } }
 
 const imgLoader = HAS_DOM ? new THREE.ImageLoader() : null;
-// A shared, repeating picture from art/. Phones get smaller ones: 1024 across for colour, 512 for bumps and shine.
+// A shared, repeating picture from art/. Phones get smaller ones: 1024 across, 512 for shine. Bumps stay sharp, because a cat sees walls from close by.
 export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = true } = {}) {
   if (!HAS_DOM) return null;
   const key = [path, srgb, repeat, turn].join('|');
@@ -54,7 +54,7 @@ export function picture(path, { srgb = true, repeat = null, turn = 0, wrap = tru
   t.userData.keep = true;
   track(imgLoader.loadAsync(path).then(async img => {
     await img.decode?.();
-    if (quality.low) img = shrink(img, srgb ? 1024 : 512);
+    if (quality.low) img = shrink(img, /_r\./.test(path) ? 512 : 1024);
     t.image = img; t.needsUpdate = true;
   }));
   texs.set(key, t); return t;

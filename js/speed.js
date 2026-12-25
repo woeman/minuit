@@ -111,7 +111,7 @@ export function rest(scene) {
   const update = THREE.Object3D.prototype.updateMatrixWorld;
   const empty = (o) => { // is there nothing here that could be seen or moved?
     if (o.userData.dynamic) return false;
-    let all = !(o.isMesh || o.isLight || o.isPoints || o.isLine || o.isCamera || o.isBone); const idle = [];
+    let all = !o.isMesh && (o.isGroup || o.type === 'Mesh'); const idle = [];   // not a plain Object3D: the sun's aim is one, and it moves
     for (const c of o.children) if (empty(c)) idle.push(c); else all = false;
     // if something is hung on one later, it wakes up again
     if (!all) for (const c of idle) { const n = c.children.length; c.updateMatrixWorld = function (force) { if (this.children.length !== n) { delete this.updateMatrixWorld; update.call(this, force); } }; }
