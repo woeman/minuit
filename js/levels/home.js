@@ -25,7 +25,7 @@ export function build(game) {
   scene.add(group);
   const B = tags.bounds;
 
-  // Morning sun through the street windows. Everything it bounces off is in art/light/home.bin.
+  // The last of the sun through the street windows. Everything it bounces off is in art/light/home.bin.
   lights(scene, { hour, sunPos: [4 + hour.dir[0] * 1.6, 1 + hour.dir[1] * 1.6, 2.5 + hour.dir[2] * 1.6], sunAt: [4, 1, 2.5], hemi: 2, shadowSize: 7.5, mapSize: game.low ? 2048 : 4096 });
   sky(scene, hour);
   const shafts = [];

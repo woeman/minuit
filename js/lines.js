@@ -21,19 +21,19 @@ const P = (en) => ({ who: 'pepin', en });
 
 export const LINES = {
   ...MORE.LINES,
-  // ---------- the flat, morning ----------
+  // ---------- the flat, at sunset. Théo has a deadline: he works through the night ----------
   leave1: { who: 'owner', fr: 'Bon, mon petit chou, je file au boulot\u00a0!', en: 'Right, my little cabbage, I\u2019m off to work!', called: 'cabbage', inOrder: true, back: [
     ['What did he just call me? Mon SHOE?', 'I\u2019m nobody\u2019s shoe, pal.'],
     ['What did he just call me?', 'Cabbage. A little cabbage. I\u2019m a grown cat.'],
     ['What did he just call me?', '\u2018Shoo.\u2019 In English that means clear off. If only.'],
-    ['What did he just call me?', 'A vegetable. Before breakfast. In me own hallway.'],
+    ['What did he just call me?', 'A vegetable. At bedtime. In me own hallway.'],
   ] },
   leave2: { who: 'owner', fr: 'Tu gardes l\u2019appart, hein, mon gros\u00a0?', en: 'You look after the flat, eh, big fella?', called: 'fatty', back: [
     '\u2018Gros.\u2019 That\u2019s \u2018fat\u2019, is that. It\u2019s fur, you cheeky beggar.',
     'Two insults, and he\u2019s not even got his coat on.',
     '\u2018Hein.\u2019 That\u2019s not a word. That\u2019s a door wants oiling.',
   ] },
-  leave3: { who: 'owner', fr: 'À ce soir, ma puce\u00a0!', en: 'See you tonight, sweetheart!', called: 'flea', back: [
+  leave3: { who: 'owner', fr: 'On est charrette\u00a0! À demain matin, ma puce\u00a0!', en: 'Up against a deadline! See you in the morning, sweetheart!', called: 'flea', back: [
     ['\u2018Ma puce.\u2019 My flea.', 'He\u2019s called a cat a flea. There\u2019s lines, lad.'],
     ['Flea. He\u2019s only gone and called me his flea.', 'I\u2019ve scratched better than him.'],
     ['\u2018Puce.\u2019 Flea. To me face.', 'And he said it like it were a present.'],
@@ -82,18 +82,18 @@ export const LINES = {
     'Nobody. And if there were, he\u2019d not answer to that.',
     '\u2018Hein.\u2019 Bless you.',
   ] },
-  bye: { who: 'resident', fr: 'Bonne journée, madame Lefèvre\u00a0!', en: 'Have a good day, Madame Lefèvre!', back: [
-    '\u2018Journée.\u2019 They\u2019ve two words for \u2018day\u2019 and I\u2019ve not enjoyed either.',
-    'Every blessed morning. \u2018Now then\u2019 does t\u2019same job.',
+  bye: { who: 'resident', fr: 'Bonne soirée, madame Lefèvre\u00a0!', en: 'Have a good evening, Madame Lefèvre!', back: [
+    '\u2018Soirée.\u2019 They\u2019ve two words for \u2018evening\u2019 and I\u2019ve not enjoyed either.',
+    'Every blessed night. \u2018Now then\u2019 does t\u2019same job.',
     'It\u2019s like being sung at by a drain.',
   ] },
-  byeBack: { who: 'concierge', fr: 'Bonne journée, monsieur Garnier\u00a0!', en: 'Have a good day, Monsieur Garnier!', back: [
+  byeBack: { who: 'concierge', fr: 'Bonne soirée, monsieur Garnier\u00a0!', en: 'Have a good evening, Monsieur Garnier!', back: [
     'And she\u2019s said it back. That\u2019s seven syllables. A nod\u2019s free.',
     '\u2018Monsieur.\u2019 There\u2019s an N and an R in that. Go on, find \u2019em.',
-    'They\u2019ll be at it all day if nobody stops \u2019em.',
+    'They\u2019ll be at it all night if nobody stops \u2019em.',
   ] },
-  post: { who: 'postman', fr: 'Bonjour, bonjour\u00a0! C\u2019est le courrier\u00a0!', en: 'Morning, morning! Post!', back: [
-    '\u2018Bonjour.\u2019 Good day. We\u2019ll be t\u2019judge of that.',
+  post: { who: 'postman', fr: 'Bonsoir, bonsoir\u00a0! Le courrier, avec un peu de retard\u00a0!', en: 'Evening, evening! Post, a little bit late!', back: [
+    '\u2018Un peu.\u2019 A little bit late. It\u2019s gone ten at night.', '\u2018Bonsoir.\u2019 Good evening. We\u2019ll be t\u2019judge of that.',
     'Twice. He said it twice. Once were plenty.',
     '\u2018Courrier.\u2019 You could\u2019ve said \u2018post\u2019 and been back in t\u2019van.',
   ] },

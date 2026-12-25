@@ -18,8 +18,8 @@ const lin = (hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k); 
 // coat: [shine, glow, eyes], against his daylight coat.   birds: how many are awake.
 export const HOURS = {
   home: {
-    time: [21, 24], dir: [-2.2, 4.6, -8], color: '#ffa65a', power: 30, warm: '#ffb06a',
-    sky: { top: '#7d9ccc', low: '#ffc3a0', glow: '#ff9850', gk: 1.1, k: 2.2, cloud: .55, stars: 0, disc: '#ffc27a', dk: 60, size: .03 },
+    time: [21, 24], dir: [-2.2, 4.6, -8], color: '#ffb676', power: 30, warm: '#ffb06a',
+    sky: { top: '#7fa0d6', low: '#f6c6b4', glow: '#ff9c5c', gk: 1, k: 2.6, cloud: .55, stars: 0, disc: '#ffc27a', dk: 60, size: .03 },
     hemi: '#c9b8b4', ground: '#7a5236', exposure: 1.2, adapt: .32, panes: [2, 5], win: 1.1, lamps: true, shop: 1.2,
     mist: { dens: 0, base: .014, fall: 8, amb: ['#a08a88', .08], beam: 3 }, coat: [1.3, 1.15, 1.1], birds: .8,
   },
@@ -33,31 +33,31 @@ export const HOURS = {
     time: [0, 0], dir: [-9, 8.2, -4.2], color: '#8fb0ff', power: .62, warm: '#9db8ff',
     sky: { top: '#050a1e', low: '#22315a', glow: '#c87a45', gk: .13, k: 1, cloud: .6, stars: 1, disc: '#fff1d6', dk: 6, size: .032, moon: true },
     hemi: '#5a6a96', ground: '#3a342e', fog: ['#1c2947', .7, 8, 170], exposure: .80, adapt: .22, panes: [2, 5, 7], win: 1.7, lamps: true, shop: 1.1, wet: .92,
-    mist: { dens: .018, base: .0035, fall: 3.2, amb: ['#22335e', .5], beam: .45 }, coat: [2.2, .6, 2.6], birds: 0,
+    mist: { dens: .011, base: .0022, fall: 3.2, amb: ['#22335e', .5], beam: .45 }, coat: [2.2, .6, 2.6], birds: 0,
   },
   bus: {
     time: [0, 26], dir: [6, 6.5, 9], color: '#9ab6ff', power: 1.1, warm: '#a9c0ff',
     sky: { top: '#050a1e', low: '#26345e', glow: '#d08048', gk: .20, k: 1.1, cloud: .45, stars: 1, disc: '#fff1d6', dk: 7, size: .034, moon: true },
     hemi: '#7080a8', ground: '#3a342e', fog: ['#1c2947', .8, 30, 700], exposure: .82, adapt: .34, panes: [2, 5, 7], win: 1.5, lamps: true, shop: 1.5,
-    coat: [2, 1.6, 2], birds: 0,
+    coat: [1.1, .9, 1.8], birds: 0,
   },
   office: {
     time: [1, 38], dir: [-14, 13, -8], color: '#8aa8ff', power: .5, warm: '#ffc48a',
     sky: { top: '#040717', low: '#1c2850', glow: '#b86c40', gk: .12, k: 1, cloud: .7, stars: 1, disc: '#fff1d6', dk: 5, size: .03, moon: true },
     hemi: '#5a6a96', ground: '#3a342e', fog: ['#17223e', .7, 8, 200], exposure: .84, adapt: .22, panes: [5], win: 1.6, lamps: true, shop: 1.3, wet: .7,
-    mist: { dens: .018, base: .0035, fall: 3, amb: ['#1e2c54', .5], beam: .4 }, coat: [2.3, 1, 2.4], birds: 0,
+    mist: { dens: .012, base: .0024, fall: 3, amb: ['#1e2c54', .5], beam: .4 }, coat: [2.3, 1, 2.4], birds: 0,
   },
   metro: { time: [0, 48], exposure: .95, coat: [1.2, 1.1, 1.3], birds: 0 },   // no sky: the last trains
   boulangerie: {
     time: [5, 12], dir: [-3.4, 4.6, -7.5], color: '#9fb4e8', power: 1.3, warm: '#ffcf9a',
     sky: { top: '#15264f', low: '#6f7fae', glow: '#ff9c78', gk: .28, k: .95, cloud: .35, stars: .55, disc: '#f3f0ff', dk: 3, size: .026, moon: true },
     hemi: '#7f90bc', ground: '#4a4038', fog: ['#4a5a86', .7, 10, 240], exposure: .92, adapt: .32, panes: [1, 5], win: 1.4, lamps: true, shop: 1.3,
-    mist: { dens: .018, base: .004, fall: 3, amb: ['#4a5e96', .4], beam: .4 }, coat: [1.8, 1.5, 1.6], birds: .5,
+    mist: { dens: .013, base: .003, fall: 3, amb: ['#4a5e96', .4], beam: .4 }, coat: [1.8, 1.5, 1.6], birds: .5,
   },
   gare: {
-    time: [6, 17], dir: [-3.0, 3.6, -10], color: '#ff9d4c', power: 38, warm: '#ffc890', fill: .3,
-    sky: { top: '#4d78b4', low: '#e8a27c', glow: '#ff9a4e', gk: .8, k: .55, cloud: .5, stars: 0, disc: '#ffc47a', dk: 60, size: .028 },
-    hemi: '#b9b6c4', ground: '#8a7058', fog: ['#e2a06c', .7, 26, 190], exposure: .80, adapt: .25, panes: [5], win: .6, lamps: true, shop: 1,
+    time: [6, 17], dir: [-3.0, 3.6, -10], color: '#ffb274', power: 34, warm: '#ffc890', fill: .3,
+    sky: { top: '#4d78b4', low: '#d9a69a', glow: '#ff9a58', gk: .7, k: .7, cloud: .5, stars: 0, disc: '#ffc47a', dk: 60, size: .028 },
+    hemi: '#b9b6c4', ground: '#8a7058', fog: ['#dba58a', .65, 26, 190], exposure: .80, adapt: .25, panes: [5], win: .6, lamps: true, shop: 1,
     mist: { dens: .009, base: .003, fall: 16, amb: ['#8d7a80', .15], beam: 2.6 }, coat: [1.6, 1.1, 1.1], birds: 1.2,
   },
 };

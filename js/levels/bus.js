@@ -80,11 +80,14 @@ export function build(game) {
 
   lights(scene, { hour, sunPos: hour.dir.map(v => v * 3.2), sunAt: [0, 0, 0], hemi: 2, shadowSize: 9, far: 70, mapSize: game.low ? 2048 : 4096 });
 
+  // the bus's own ceiling lights (js/vehicle.js, cabin)
+  const ceiling = []; for (const z of [-.5, .5]) for (let x = -4.5; x < 5; x += 1.5) ceiling.push({ pos: [x, 2.3, z], color: [1, .93, .8], power: 2.1, r: .12, dir: [0, -1, 0], edge: -.1 });
+
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
-    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.6, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.6, lift: .05, lamps: ceiling, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   let t = 0, speed = 9, braking = 0;
   level.update = (dt) => {

@@ -1,5 +1,6 @@
 // Things for the Gare du Nord: iron columns and roof, the departures board, the clock, the photo booth, the sandwich stand and the trains.
 import * as THREE from 'three';
+import { clock, HOURS } from './night.js';
 import { M, rng } from './materials.js';
 import { surface, plain, metric } from './assets.js';
 import { put, box, rbox, cyl, lathe, turned, tube, sheet, fuse, drapes } from './shapes.js';
@@ -41,16 +42,17 @@ export function ironColumn(h = 9.6) {
 }
 
 // ---------- signs ----------
-export const TRAINS = [['10:24', 'LONDRES', '3', 'à l’heure'], ['10:31', 'LILLE', '5', 'à l’heure'], ['10:36', 'AMIENS', '9', 'retard 20 min'], ['10:42', 'CALAIS', '7', 'à l’heure'], ['10:58', 'DUNKERQUE', '12', 'supprimé'], ['11:04', 'BRUXELLES', '4', 'à l’heure']];
+export const TRAINS = [[clock('gare', 7), 'LONDRES', '3', 'à l’heure'], [clock('gare', 14), 'LILLE', '5', 'à l’heure'], [clock('gare', 19), 'AMIENS', '9', 'retard 20 min'], [clock('gare', 25), 'CALAIS', '7', 'à l’heure'], [clock('gare', 41), 'DUNKERQUE', '12', 'supprimé'], [clock('gare', 47), 'BRUXELLES', '4', 'à l’heure']];
 export function departures(w = 6.4) {
   const g = new THREE.Group(), h = w * .36, T = drawing('departs', 1536, 552, (c) => {
-    c.fillStyle = '#0c0f16'; c.fillRect(0, 0, 1536, 552); c.fillStyle = '#1c3f8f'; c.fillRect(0, 0, 1536, 74); c.fillStyle = '#fff'; c.font = '700 48px Arial'; c.fillText('DÉPARTS', 28, 54); c.font = '30px Arial'; c.textAlign = 'right'; c.fillText('Grandes lignes', 1240, 50); c.font = '700 48px Arial'; c.fillText('10:17', 1508, 54);
+    c.fillStyle = '#0c0f16'; c.fillRect(0, 0, 1536, 552); c.fillStyle = '#1c3f8f'; c.fillRect(0, 0, 1536, 74); c.fillStyle = '#fff'; c.font = '700 48px Arial'; c.fillText('DÉPARTS', 28, 54); c.font = '30px Arial'; c.textAlign = 'right'; c.fillText('Grandes lignes', 1240, 50); c.font = '700 48px Arial'; c.fillText(clock('gare'), 1508, 54);
     TRAINS.forEach(([t, to, v, s], i) => { const y = 82 + i * 78; c.fillStyle = i % 2 ? '#141a26' : '#10151f'; c.fillRect(0, y, 1536, 74); c.textAlign = 'left'; const mono = '700 46px "Courier New", monospace'; c.font = mono; for (const [text, x, k] of [[t, 28, '#ffd257'], [to, 250, '#f4f2ea']]) [...text].forEach((ch, n) => { c.fillStyle = '#05070b'; c.fillRect(x + n * 40, y + 10, 36, 54); c.fillStyle = k; c.fillText(ch, x + n * 40 + 4, y + 52); }); c.fillStyle = i ? '#26324a' : '#e8b32e'; c.fillRect(820, y + 8, 96, 58); c.fillStyle = i ? '#fff' : '#111'; c.textAlign = 'center'; c.font = '700 44px Arial'; c.fillText(v, 868, y + 53); c.textAlign = 'left'; c.font = '34px Arial'; c.fillStyle = /retard|supp/.test(s) ? '#ff8a4a' : '#8fd6a0'; c.fillText(s, 980, y + 50); });
   });
   rbox(w + .2, h + .2, .34, .03, plain('#22262b', { roughness: .5, metalness: .4 }), 0, 0, 0, g); board(w, h, T, 0, h / 2 + .1, .173, g, { glow: 1.25, rough: .15 }); for (const s of [-1, 1]) cyl(.03, .03, 5, IRON(), s * w * .38, h + .2, 0, g, 8); return fuse(g);
 }
 export function stationClock() { // two faces on an iron post
-  const g = new THREE.Group(), m = plain('#2c4a40', { roughness: .4, metalness: .4 }), T = drawing('horloge', 512, 512, (c) => { c.fillStyle = '#f6f1e2'; c.fillRect(0, 0, 512, 512); c.translate(256, 256); c.fillStyle = '#1b1c1e'; for (let i = 0; i < 60; i++) { c.save(); c.rotate(i / 60 * TAU); c.fillRect(-(i % 5 ? 2 : 5), -238, i % 5 ? 4 : 10, i % 5 ? 14 : 30); c.restore(); } c.font = '600 58px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const a = i / 12 * TAU; c.fillText(t, Math.sin(a) * 172, -Math.cos(a) * 172); }); for (const [a, l, w] of [[(10 + 17 / 60) / 12, 118, 16], [17 / 60, 190, 10]]) { c.save(); c.rotate(a * TAU); c.fillRect(-w / 2, -l, w, l + 34); c.restore(); } c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); });
+  const [hr, min] = HOURS.gare.time;
+  const g = new THREE.Group(), m = plain('#2c4a40', { roughness: .4, metalness: .4 }), T = drawing('horloge', 512, 512, (c) => { c.fillStyle = '#f6f1e2'; c.fillRect(0, 0, 512, 512); c.translate(256, 256); c.fillStyle = '#1b1c1e'; for (let i = 0; i < 60; i++) { c.save(); c.rotate(i / 60 * TAU); c.fillRect(-(i % 5 ? 2 : 5), -238, i % 5 ? 4 : 10, i % 5 ? 14 : 30); c.restore(); } c.font = '600 58px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const a = i / 12 * TAU; c.fillText(t, Math.sin(a) * 172, -Math.cos(a) * 172); }); for (const [a, l, w] of [[(hr + min / 60) / 12, 118, 16], [min / 60, 190, 10]]) { c.save(); c.rotate(a * TAU); c.fillRect(-w / 2, -l, w, l + 34); c.restore(); } c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); });
   turned([[.3, 0], [.3, .12], [.2, .2], [.16, .5], [.1, .62], [.07, .8], [.07, 2.7], [.1, 2.76], [.06, 2.85], [.06, 3.0]], m, 0, 0, 0, g, 28); const d = put(new THREE.CylinderGeometry(.52, .52, .22, 48), m, 0, 3.48, 0, g); d.rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) { const f = put(new THREE.CircleGeometry(.45, 48), plain('#ffffff', { map: T, emissive: '#ffffff', emissiveMap: T, emissiveIntensity: .5, roughness: .1 }), 0, 3.48, s * .113, g, false); f.rotation.y = s > 0 ? 0 : Math.PI; put(new THREE.TorusGeometry(.48, .035, 10, 48), M.brass(), 0, 3.48, s * .105, g); } turned([[0, 0], [.05, .0], [.07, .06], [.02, .14], [.03, .2], [0, .26]], m, 0, 3.98, 0, g, 18); return fuse(g);
 }

@@ -81,7 +81,7 @@ export function build(game) {
   put(metric(new THREE.BoxGeometry(CW * 2 + .5, CH + .3, .2)), tileBox, CX, CH / 2, CEND + .1, g).castShadow = false;
   for (const s of [-1, 1]) for (const [y, h, m] of [[.74, .09, jade], [0, .16, dark]]) box(.012, h, CEND + .8, m, CX + s * (CW - .005), y, CEND / 2 - .4, g);
   { for (const [x, y, w, h] of [[L0 - .07, 0, .14, CH + .1], [L1 + .07, 0, .14, CH + .1]]) rbox(w, h, .05, .012, honey, x, y, -.86, g).castShadow = false; rbox(CW * 2 + .28, .14, .05, .012, honey, CX, CH - .02, -.86, g).castShadow = false; }
-  // steps down from the street, behind him, with daylight at the top that he has no use for
+  // steps down from the street, behind him, with a street lamp's glow at the top that he has no use for
   { const st = surface('stone', '#cfc8ba'); for (let i = 0; i < 6; i++) put(metric(new THREE.BoxGeometry(CW * 2, .17 * (i + 1), .3)), st, CX, .085 * (i + 1), CEND - 1.35 + i * .29, g); }
   const G = gates(2, 1.1); G.position.set(CX, 0, 3.4); g.add(G);
   for (const x of [-1.1, 0, 1.1]) world.add([CX + x - .1, 0, 2.72], [CX + x + .1, 1.75, 4.08], 'gate');

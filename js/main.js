@@ -191,7 +191,7 @@ function pause(on) {
   if (on) $('#pace').textContent = quick.pace.fps ? `${Math.round(quick.pace.fps)} frames a second` : '';
 }
 
-// The title screen shows the flat in the morning, Pépin on the rug, dreaming of elsewhere.
+// The title screen shows the flat at sunset, Pépin on the rug, dreaming of elsewhere.
 function backdrop() { return G.open('home', { backdrop: true }, dozing); }
 function dozing() {
   G.mode = 'title';

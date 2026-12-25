@@ -112,7 +112,7 @@ export function build(game) {
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
   const student = new Human(PEOPLE.student); student.root.position.set(11.1, 0, -2.4); student.yaw = -Math.PI / 2 + .4; student.faceTo = student.yaw; student.range = 5;
   student.head.rotation.x = .5;
-  // Théo, on his way to work by way of a coffee, and by way of Pépin's bus
+  // Théo, on his way to work through the night by way of a coffee, and by way of Pépin's bus
   const owner = new Human(PEOPLE.owner); owner.look = { ...PEOPLE.owner, phone: true }; owner.root.visible = false; owner.range = 6; owner.scanAmp = .55; owner.scanRate = .5;
   const STAND = { x: 12.2, z: -2.9 };
   for (const h of [commuter, student, owner]) scene.add(h.root);

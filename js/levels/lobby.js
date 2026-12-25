@@ -172,7 +172,7 @@ export function build(game) {
   }
   { const L = at(new THREE.Group(), 0, 2.95, 6, g); cyl(.006, .006, C - 3.5, iron, 0, .55, 0, L, 6); turned([[0, .56], [.02, .55], [.05, .5], [.16, .44], [.17, .42]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2; tube([[Math.sin(a) * .165, .43, Math.cos(a) * .165], [Math.sin(a) * .13, .02, Math.cos(a) * .13]], .007, brass, L, 1, 6); } lathe([[.13, .02], [.163, .42]], M.glass(.22), 0, 0, 0, L, 6).castShadow = false; turned([[0, -.05], [.012, -.045], [.03, 0], [.14, .015], [.14, .03], [0, .03]], brass, 0, 0, 0, L, 6); for (let i = 0; i < 3; i++) { const a = i * 2.09; cyl(.009, .009, .08, plain('#efe7d2'), Math.sin(a) * .045, .1, Math.cos(a) * .045, L, 10); turned([[0, 0], [.011, .014], [.006, .035], [0, .05]], glow, Math.sin(a) * .045, .18, Math.cos(a) * .045, L, 10); } lamps.push({ pos: [0, 3.18, 6], color: [1, .86, .7], power: 11, r: .12 }); }
   lamps.push({ pos: [2.3, 1.04, 3.62], color: [1, .82, .62], power: 2.2, r: .06, dir: [0, -1, 0], edge: -.2 }, { pos: [2.45, 2.6, 4.6], color: [1, .82, .62], power: 2.6, r: .1 }, { pos: [1.4, 2.0, 10.4], color: [1, .86, .7], power: 1.6, r: .1 }, { pos: [-2.1, 3.0, 13.6], color: [1, .88, .62], power: 5, r: .4 });
-  // the morning sun reaches in over the door, and through it when it opens
+  // the moon reaches in over the door, and through it when it opens
   lights(scene, { hour, sunPos: [hour.dir[0] * 2, 1 + hour.dir[1] * 2, 6 + hour.dir[2] * 2], sunAt: [0, 1, 6], hemi: 1.5, shadowSize: 10, mapSize: game.low ? 2048 : 4096 });
 
   // People.
