@@ -36,7 +36,8 @@ if (part('steps')) {
   G.guide.set(false); const m = S.said.length; for (let i = 0; i < 30 * 90; i++) G.update(STEP); check(S.said.length === m, 'unless the hints are off'); G.guide.set(true);
 }
 if (part('ways')) for (const id of ['home', 'lobby', 'street', 'bus', 'office', 'metro', 'boulangerie', 'gare', 'quai', 'toits']) {
-  const S = make(), G = S.G; G.load(id); G.skipCut(); for (let i = 0; i < 200 && G.mode !== 'play'; i++) G.update(STEP); const L = G.level; for (const b of L.world.boxes) if (/door/.test(b.tag)) b.on = false; G.guide.end(false); let from = { ...L.spawn }, worst = 0, slow = 0, off = [];
+  const S = make(), G = S.G; G.load(id); G.skipCut(); for (let i = 0; i < 200 && G.mode !== 'play'; i++) G.update(STEP); const L = G.level; for (const b of L.world.boxes) if (/door/.test(b.tag) || b.tag === 'glass' && b.max[1] === 2.4) b.on = false;   // as if somebody had opened them
+  G.guide.end(false); let from = { ...L.spawn }, worst = 0, slow = 0, off = [];
   if (!WAYS[id]) { G.mode = 'play'; const s = G.guide.next(); check(!!s || id === 'bus', `${id}: ${s ? 'points to the nearest thing, "' + s.say + '"' : 'nothing to point to yet'}`); continue; }
   WAYS[id].forEach((s, i) => { if (!L.heights) { const t = performance.now(), w = walk(L.world, from, { x: s.at[0], z: s.at[2] }); slow = Math.max(slow, performance.now() - t); const e = w.at(-1), d = Math.hypot(e[0] - s.at[0], e[1] - s.at[2]); if (d > (s.at[1] > .1 ? 1.2 : .45)) off.push(`${i + 1} stops ${d.toFixed(1)} m short`); worst = Math.max(worst, d); from = { x: e[0], y: 0, z: e[1] }; }
     if (!L.world.blocked(s.at[0], s.at[2], s.at[1] + (L.heights ? .6 : 0), RAD * .5, .1) || L.heights) return; off.push(`${i + 1} is inside something`); });
