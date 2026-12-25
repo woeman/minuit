@@ -93,7 +93,7 @@ export class Ride {
     const { world, scene } = level, add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; };
     level.spots = level.spots || [];
     for (const h of [owner, mother, student]) sitter(world, h); sitter(world, child, .12);
-    { const p = stander.root.position; world.add([p.x - .13, 0, p.z - .13], [p.x + .13, 2.4, p.z + .13], 'glass'); }
+    { const p = stander.root.position; world.add([p.x - .13, 0, p.z - .13], [p.x + .13, 2.4, p.z + .13], 'glass'); world.add([p.x + .13, 0, -.02], [-.75, 2.4, p.z - .02], 'glass'); }   // and the gap to the pole, which a cat would only get wedged in
 
     const crimes = this.crimes = new Mischief(game, level);
     crimes.noise = () => { };                       // who looks, and when, is decided here

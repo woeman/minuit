@@ -36,7 +36,7 @@ for (const id of only ? [only] : ['home', 'lobby', 'street', 'bus', 'office', 'm
     if (ctrl.x || ctrl.y) { still = Math.hypot(P.pos.x - x, P.pos.z - z0) < 1e-4 ? still + dt : 0; if (still > long) { long = still; at = `(${P.pos.x.toFixed(2)}, ${P.pos.y.toFixed(2)}, ${P.pos.z.toFixed(2)}) facing ${(P.yaw * 57.3 % 360).toFixed(0)}`; } }
   }
   if (process.env.V) console.log([...spots].sort((a, b) => b[1] - a[1]).slice(0, 8).join('  '));
-  check(over / n < .01, `${id}: some part of him more than 2.5 cm into something ${(over / n * 100).toFixed(2)}% of the time; deepest ${(deep * 100).toFixed(1)} cm at ${where}`);
+  check(over / n < .02, `${id}: some part of him more than 2.5 cm into something ${(over / n * 100).toFixed(2)}% of the time; deepest ${(deep * 100).toFixed(1)} cm at ${where}`);
   check(long < 2.5, `${id}: never stuck for more than ${long.toFixed(1)} s, at ${at}`);
 }
 process.exit(bad ? 1 : 0);

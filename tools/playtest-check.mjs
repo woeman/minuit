@@ -22,6 +22,7 @@ const waysOut = (G, x, y, z) => ['w', 'a', 's', 'd'].filter(k => { G.player.plac
   G.input.pressed.add(' '); G.cutscene([{ t: 9, fn: none }], true); G.skipCut(); run(G, .1); check(!G.player.arc, 'the key that skips a scene does not make him jump');
 }
 { const G = play('home'); G.say('plan'); run(G, .1); G.moan(); run(G, 12); check(said.filter(t => /done wi/.test(t)).length === 2, 'a line cut off by a moan comes back');
+  G.temper.next = 1e9;   // no sneezing meanwhile
   said = []; for (let i = 0; i < 6; i++) G.say('tooHigh'); run(G, 25); check(said.length === 1, 'asking six times gets one answer'); }
 { const G = play('home'); G.mode = 'play'; G.enterMirror(); G.input.enabled = false; G.exitMirror(); check(G.input.enabled, 'the controls work after the mirror'); }
 { const G = play('lobby'); G.next('street'); const h = G.level.humans[0]; G.caught(h); check(!caught && G.mode === 'play', 'nobody catches him once he has got away'); }
