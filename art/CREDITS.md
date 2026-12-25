@@ -39,6 +39,8 @@ Worked out from the game's own rooms by `tools/light/`.
 
 From the npm package `game-sound-effects`, which collects CC0 recordings: footsteps, doors, creaks, latches, glass, crockery, metal, cardboard, tearing cloth and soft landings by [Kenney](https://kenney.nl); birds, the cat, the dog, crowd, clock, bicycle bell, typing, paper, leaves, eating and the chime by authors on [OpenGameArt](https://opengameart.org); the cups by a [Freesound](https://freesound.org) author (FSD50K).
 
+Pépin's cat noises (`mew`, `cross`, `growl`, `hiss`, `yowl`, `trill`, `purr`, `sneeze`) are cut from CC0 recordings of real cats on [Freesound](https://freesound.org), by way of the [FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k) collection: Department64 (64004 to 64018), Zabuhailo (146964 to 146976), locontrario23 (395917), jsbarrett (200336) and 14FPanskaZummer_Jakub (418158). `tools/art/cat-noises.sh` lists which clip came from which and makes them again.
+
 ## People (`art/people/`)
 
 See `art/people/LICENSE.txt`.
