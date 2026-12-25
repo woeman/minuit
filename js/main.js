@@ -102,7 +102,7 @@ const ui = {
     c.querySelector('.stamp').textContent = info.own ? 'Mon petit chou' : 'Rendu à son propriétaire';
     c.querySelector('.by').textContent = info.own ? 'Avec son papa.' : 'Trouvé par ' + info.who + '.';
     c.querySelector('.mutter').textContent = info.mutter;
-    c.querySelector('.said .fr').textContent = '« ' + info.line.fr + ' »';
+    c.querySelector('.said .fr').textContent = info.line.silent ? info.line.fr : '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
     c.querySelector('.desc').innerHTML = `${describe(G.cat.look)} Répond au nom de <b>Pépin</b>.`;
     M.found(info);
