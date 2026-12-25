@@ -91,6 +91,7 @@ export class World {
       if (p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2]) continue;
       // the top must be wide enough to stand on
       if (b.max[0] - b.min[0] < .14 || b.max[2] - b.min[2] < .14) continue;
+      if (b.tag === 'umbrellaStand') continue;       // it is full of umbrellas
       if (b.tag === 'wall' && top > 1.5) continue;   // the top of a wall is no place for a cat
       // nearest point of the top, a little inside the edge
       const m = .1;
