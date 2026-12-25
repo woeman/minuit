@@ -9,6 +9,7 @@
 //
 // One trick at a time, with a rest after each. Only mimes with a Mime (mime.js) do it. game.tricks.holding: he is caught
 // in one, so nobody's meter fills (stealth.js) and this file sets the mime's own meter, as the time that is left.
+import { parts } from './body.js';
 import * as THREE from 'three';
 import { nerve } from './nerve.js';
 import { drawing } from './props.js';
@@ -105,8 +106,10 @@ export class MimeTricks {
     P.pos.x += (px - P.pos.x) * k; P.pos.z += (pz - P.pos.z) * k;
     if (a.path && a.t > .9) { h.walk = .55; h.setPath(a.path); a.path = null; }
     this.clock = CLOCK * nerve.now.slack; h.meter = .5 + .47 * Math.min(1, a.t / this.clock);
+    // how far in front of his middle he touches things on the side x, z: his nose, his paws or his back end (body.js)
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), own = parts(P.cat.pose), touch = (x, z) => Math.max(.09, ...own.map(q => (fx * x + fz * z) * q.z + q.r));
     SIDES.forEach(([x, z], i) => {
-      const at = (P.pos.x - a.at.x) * x + (P.pos.z - a.at.z) * z, on = push && at > WALL - .15 && push.x * x + push.z * z > .55;
+      const at = (P.pos.x - a.at.x) * x + (P.pos.z - a.at.z) * z, on = push && at + touch(x, z) > WALL - .06 && push.x * x + push.z * z > .55;
       if (!on) { a.side[i] = Math.max(0, a.side[i] - dt * 2); return; }
       const was = a.side[i]; a.side[i] += dt;
       const loose = x === a.out[0] && z === a.out[1];

@@ -239,8 +239,8 @@ export function build(game) {
     { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
     { go: [.45, -1.45] }, { until: g => unseen(g, 4.5), sneak: true },
     { go: [4.7, -1.3] }, { go: [4.85, -2.25] },
-    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },
-    { go: [5.3, -1.45] }, { go: [7.25, -1.45] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
+    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },   // between the column and the newspapers, and round the back: she hears a cat go by
+    { go: [5.35, -2.3] }, { go: [5.35, -3.45] }, { go: [7.6, -3.65] }, { go: [MID, -3.95] }, { wait: 3 },
   ];
   return level;
 }
