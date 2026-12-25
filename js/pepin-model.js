@@ -12,9 +12,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // Phones get fewer layers and hairs. (Tests without a browser get the small version too.)
 const small = typeof window === 'undefined' || matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-const LAYERS = small ? 11 : 22;
-const HAIRS = small ? 7000 : 26000;
-const TUFTS = small ? 6000 : 19000;
+const LAYERS = small ? 10 : 18;
+const HAIRS = small ? 7000 : 32000;
+const TUFTS = small ? 6500 : 23000;
 
 function random(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
@@ -96,8 +96,8 @@ attribute vec3 comb; attribute vec4 fur; attribute vec4 tint;
 uniform float uLength; uniform vec3 uDown; uniform vec3 uSway; uniform float uFloor;
 varying vec3 vStrand; varying vec4 vFur; varying vec4 vTint; varying float vUp;
 // where a hair has got to, h of the way along (in his rest pose)
-vec3 hairAt(vec3 n, float h, float len) { return len * (n * h * (.92 - .26 * h) + comb * h * (.18 + .58 * h)); }
-vec3 hairDir(vec3 n, float h) { return n * (.92 - .52 * h) + comb * (.18 + 1.16 * h); }
+vec3 hairAt(vec3 n, float h, float len) { return len * (n * h * (1.02 - .28 * h) + comb * h * (.14 + .54 * h)); }
+vec3 hairDir(vec3 n, float h) { return n * (1.02 - .56 * h) + comb * (.14 + 1.08 * h); }
 vec3 settle(vec3 p, float h, float len) {
   p += (uDown * .3 * len + uSway * len * 26.) * h * h;
   p.y = max(p.y, uFloor + .0015 * h);
@@ -138,7 +138,7 @@ function hook(mat, uniforms, vert, frag) {
 const SKY_HOOK = ['#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (furIs > .5) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * furShade * (uShine * (.10 + .34 * furEdge) + uGlow * (.14 + .75 * furEdge));
   // daylight in the levels is as strong as real daylight; black fur sends back very little of it
-  if (furIs > .5) { reflectedLight.directDiffuse *= .27; reflectedLight.directSpecular *= .17; reflectedLight.indirectDiffuse *= .52; reflectedLight.indirectSpecular *= .62; }`];
+  if (furIs > .5) { reflectedLight.directDiffuse *= .22; reflectedLight.directSpecular *= .14; reflectedLight.indirectDiffuse *= .38; reflectedLight.indirectSpecular *= .44; }`];
 // One bad pixel would bloom into a glowing spot on his forehead, so nothing on him may be brighter than a highlight.
 const CALM_HOOK = ['#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, 0., 3.); if (!(dot(outgoingLight, vec3(1.)) >= 0.)) outgoingLight = vec3(.01);\n#include <opaque_fragment>'];
 const LIGHT_HOOK = ['#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FRAG_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Fur\n'];
@@ -303,7 +303,7 @@ function eyeMaterial(U) {
       vec2 q = e.xy - look.xy / max(look.z, .35) * max(0., e.z - ${(DATA.eye.r * .55).toFixed(5)}) * .55;
       q /= ${(DATA.eye.r * .87).toFixed(5)};
       float r = length(q), an = atan(q.y, q.x);
-      vec2 slit = vec2(mix(.10, .62, uPupil), mix(.74, .68, uPupil));
+      vec2 slit = vec2(mix(.10, .80, uPupil), mix(.74, .82, uPupil));
       vec2 k = q / slit; float pupil = length(vec2(k.x / max(.05, sqrt(max(0., 1. - k.y * k.y * .75))), k.y * .9));
       float fibres = eyeNoise(an * 34. + 200.) * .5 + eyeNoise(an * 13. + r * 3. + 90.) * .5;
       vec3 deep = uIris * vec3(.72, .86, .55), c = mix(deep, uIris * 1.12, smoothstep(.25, .8, r));
@@ -350,7 +350,7 @@ export class PepinModel {
       uSway: { value: new THREE.Vector3() }, uFloor: { value: .001 }, uPixels: { value: 800 }, uThick: { value: 1 },
       uRoot: { value: c('#0b0808') }, uTip: { value: c('#2a201c') }, uWarm: { value: c('#4a3022') }, uWhite: { value: new THREE.Vector2() },
       uShine: { value: c('#5d5f6b') }, uGlow: { value: c('#6b3d24') }, uGloss: { value: 1 },
-      uIris: { value: c('#b3ab58') }, uPupil: { value: .7 }, uDay: { value: 1 },
+      uIris: { value: c('#b3ab58') }, uPupil: { value: .9 }, uDay: { value: 1 },
     };
 
     // bones
@@ -445,7 +445,7 @@ export class PepinModel {
       const long = len * (.72 + r() * .42 + (r() < .1 ? .22 : 0));
       rows.push({ i, root: p.toArray(), grow: up.normalize().toArray(), comb: lie.toArray(), kind: [long, clamp(long * lerp(.24, .42, r()), .0026, .0120), Math.floor(r() * 4), r()] });
     });
-    return this._ribbons(at, rows, small ? 3 : 5);
+    return this._ribbons(at, rows, small ? 3 : 4);
   }
 
   // Long guard hairs scattered over the coat, tufts on his ears, and whiskers.
@@ -455,7 +455,7 @@ export class PepinModel {
       const j = (k) => (r() - .5) * k;
       lie.x += j(.8); lie.y += j(.8); lie.z += j(.8); up.x += j(.4); up.y += j(.4); up.z += j(.4);
       const long = r() < .12 ? 1.2 + r() * .25 : .85 + r() * .3;
-      rows.push({ i, root: p.toArray(), grow: up.normalize().toArray(), comb: lie.toArray(), kind: [len * long, lerp(.00014, .00026, r()) * (len < .008 ? .7 : 1), 0, r()] });
+      rows.push({ i, root: p.toArray(), grow: up.normalize().toArray(), comb: lie.toArray(), kind: [len * long, lerp(.00012, .00022, r()) * (len < .008 ? .7 : 1), 0, r()] });
     });
     // Hairs placed by hand, in the head's (or an ear's) own space.
     const near = (p) => { let bd = 1e9, bi = 0; for (let i = 0; i < P.count; i++) { const d = (P.getX(i) - p.x) ** 2 + (P.getY(i) - p.y) ** 2 + (P.getZ(i) - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
@@ -472,7 +472,7 @@ export class PepinModel {
         place('head', HEAD_SCALE, V3(s * (.0125 + i * .0022), -.0115 - row * .0028, .0445 - i * .0042), V3(s, up + .05, back), V3(s * -.05, -.35 - r() * .15, -.3), (.05 + i * .011) * (.8 + r() * .35) * (row === 3 ? .7 : 1), .00042, 2, .8);
       }
       for (let i = 0; i < 4; i++) place('head', HEAD_SCALE, V3(s * (.0145 + i * .002), .0245 + i * .0008, .029 - i * .001), V3(s * (.35 + i * .16), 1, .45 - i * .1), V3(s * .3, -.2, -.6), .032 + r() * .012, .0003, 2, .6); // brows
-      for (let i = 0; i < (small ? 60 : 130); i++) {                  // hair across the ear opening
+      for (let i = 0; i < (small ? 110 : 260); i++) {                  // hair across the ear opening
         const v = r() ** 1.4;
         place(s > 0 ? 'earl' : 'earr', HEAD_SCALE, V3(s * -(.017 - v * .010) * (1 - r() * .25), .002 + v * .026, .001 - v * .002), V3(s * (.75 + r() * .5), .7 + r() * .9, .55 + r() * .3), V3(s * .3, .3, -.3), .014 + r() * .018, .00017, 1, .7);
       }
@@ -494,7 +494,7 @@ export class PepinModel {
     for (const s of [1, -1]) {
       const g = new THREE.Group(); g.scale.setScalar(K); g.position.set(s * E.x, E.y, E.z).multiplyScalar(K);
       g.rotation.set(-E.pitch, s * E.yaw, 0, 'YXZ'); H.add(g);
-      const globe = new THREE.Mesh(ball, eye); globe.rotation.y = -s * .20; g.add(globe);        // both eyes on the same thing
+      const globe = new THREE.Mesh(ball, eye); globe.rotation.y = -s * .11; g.add(globe);        // both eyes on the same thing
       const tilt = new THREE.Group(); tilt.rotation.z = s * E.tilt; g.add(tilt);
       const up = new THREE.Mesh(lidGeo, lidMat), low = new THREE.Mesh(lidGeo, lidMat), lid = new THREE.Group(); lid.rotation.z = tilt.rotation.z; lid.add(up); tilt.add(low); g.add(lid);
       for (const m of g.children) m.receiveShadow = true;
@@ -518,11 +518,11 @@ export class PepinModel {
     this.leather = new THREE.MeshStandardMaterial({ roughness: .55 }); this.metal = new THREE.MeshStandardMaterial({ metalness: .7, roughness: .34 });
     const strap = new THREE.TorusGeometry(1, .5, 10, 48); strap.scale(1, 1, 1);
     this.collar = new THREE.Group(); this.cat.body.add(this.collar);
-    const band = new THREE.Mesh(strap, this.leather); band.scale.set(.0665, .0665, .0105); this.collar.add(band);
+    const band = new THREE.Mesh(strap, this.leather); band.scale.set(.0725, .0725, .0125); this.collar.add(band);
     // flatten the ring into a strap about 9 mm wide
     const p = strap.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)), k = (1 + (r - 1) * .07) / r; p.setXY(i, p.getX(i) * k, p.getY(i) * k); } strap.computeVertexNormals();
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.0042, .0007, 8, 18), this.metal); ring.position.set(0, -.0710, .0015); ring.rotation.y = Math.PI / 2;
-    this.tag = new THREE.Group(); this.tag.position.set(0, -.0750, .002);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.0042, .0007, 8, 18), this.metal); ring.position.set(0, -.0772, .0015); ring.rotation.y = Math.PI / 2;
+    this.tag = new THREE.Group(); this.tag.position.set(0, -.0812, .005);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(.0095, .0095, .0016, 28), this.metal); disc.rotation.x = Math.PI / 2; disc.position.y = -.0085;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.0092, .0008, 8, 28), this.metal); rim.position.y = -.0085; this.tag.add(disc, rim);
     this.collar.add(ring, this.tag);
@@ -550,7 +550,7 @@ export class PepinModel {
 
     const shut = 1 - clamp(J.open, 0, 1);
     for (const e of this.eyes) { e.up.rotation.x = lerp(-1.05 + J.grump * 1.1, .62, shut); e.lid.rotation.z = e.s * (DATA.eye.tilt + J.grump * .30 * (1 - shut)); e.low.rotation.x = Math.PI + lerp(.95, .60, shut); }
-    const want = J.pose === 'hunt' ? .95 : J.pose === 'arch' ? .8 : J.motion.crouch ? .6 : J.motion.air || J.motion.jump ? .85 : .7;
+    const want = J.pose === 'hunt' ? 1 : J.pose === 'arch' ? 1 : J.motion.crouch ? .95 : J.motion.air || J.motion.jump ? 1 : .9;
     this.uniforms.uPupil.value += (want - this.uniforms.uPupil.value) * clamp(dt * 3, 0, 1);
     this.uniforms.uLength.value += ((J.pose === 'arch' ? 1.4 : 1) - this.uniforms.uLength.value) * clamp(dt * 5, 0, 1);  // he puffs up
 
