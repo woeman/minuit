@@ -30,6 +30,7 @@ for (const id of only ? [only] : ['home', 'lobby', 'street', 'bus', 'office', 'm
     if ((hold -= dt) < 0) { hold = .3 + rnd() * 1.4; a += (rnd() - .5) * 3; const m = rnd() < .1 ? 0 : 1; ctrl = { x: Math.sin(a) * m, y: Math.cos(a) * m, sneak: rnd() < .2 }; I.keys.clear(); if (rnd() < .5) I.keys.add('shift'); if (rnd() < .2) I.pressed.add(' '); else if (rnd() < .25) I.pressed.add('q'); }
     const x = P.pos.x, z0 = P.pos.z; G.update(dt);
     if (G.mode !== 'play') { G.skipCut(); if (G.mode === 'mirror') G.exitMirror(); G.mode = 'play'; I.enabled = true; }
+    if (G.duel) still = 0;   // Marcel's duel has ropes round it
     if (P.locked || P.posed || P.arc?.to) continue;
     const d = depth(P, W); n++; if (d > .025) { over++; const k = `${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}`; spots.set(k, (spots.get(k) || 0) + 1); } if (d > deep) { deep = d; where = `(${P.pos.x.toFixed(2)}, ${P.pos.y.toFixed(2)}, ${P.pos.z.toFixed(2)}) facing ${(P.yaw * 57.3 % 360).toFixed(0)}`; }
     if (ctrl.x || ctrl.y) { still = Math.hypot(P.pos.x - x, P.pos.z - z0) < 1e-4 ? still + dt : 0; if (still > long) { long = still; at = `(${P.pos.x.toFixed(2)}, ${P.pos.y.toFixed(2)}, ${P.pos.z.toFixed(2)}) facing ${(P.yaw * 57.3 % 360).toFixed(0)}`; } }
