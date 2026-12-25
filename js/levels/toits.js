@@ -131,7 +131,7 @@ export function build(game) {
     garnier.crouch = watch.peep ? .22 : 0; garnier.faceTo = watch.peep ? aim : watch.turn % 2 ? -.35 : Math.PI + .35; garnier.scanAmp = watch.peep ? 0 : .8; garnier.scanRate = 1.3;
     hatchT.t += dt; if (hatchT.t > 5) { hatchT.t = 0; hatchT.down = !hatchT.down; } if (alarm > 0) { alarm -= dt; hatchT.down = false; hatchT.t = 0; }
     student.head.rotation.x = hatchT.down ? .55 : 0; student.eyeUp = alarm > 0 ? .55 : 0; student.scanAmp = hatchT.down ? 0 : .8;
-    garnier.blind = watch.peep || watch.t < .5 || !!level.flags.ending; student.blind = hatchT.down || !!level.flags.ending;
+    garnier.blind = watch.peep || watch.t < 1.1 || !!level.flags.ending; student.blind = hatchT.down || !!level.flags.ending;
     for (const [m, o] of [[mime, garnier], [mimette, student]]) { m.crouch = o.crouch; m.faceTo = o.faceTo; m.scanAmp = o.scanAmp; m.scanRate = o.scanRate; m.head.rotation.x = o.head.rotation.x; m.eyeUp = o.eyeUp; m.blind = o.blind; }
   };
   level.watchers = { garnier: watch, student: hatchT };
