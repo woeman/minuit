@@ -220,6 +220,7 @@ export class Mischief {
     if (this.quiet || this.game.mode !== 'play') return;
     for (const h of this.level.humans || []) {
       if (!h.root.visible || h.root.position.distanceTo(at) > 11) continue;
+      if (h.mime) { h.meter = Math.max(h.meter, .5); h.mime.hear(at); continue; }   // they come and see
       const old = this.heads.find(x => x.h === h); if (old) { old.at = at; old.t = Math.max(old.t, secs); continue; }
       if (h.keepLook) continue;    // in the middle of a chat
       this.heads.push({ h, at, t: secs, wait: .25 });

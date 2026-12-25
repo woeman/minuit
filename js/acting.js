@@ -34,6 +34,8 @@ export const MOODS = {
   sad: { browIn: 1, frown: .5, tilt: .09, nod: .06 },
   stern: { browDown: .35, press: .35, frown: .2 },
   dreamy: { smile: .45, blink: .38, browIn: .3, tilt: .10, nod: -.05 },
+  mime: { browUpL: .55, browUpR: .55, wide: .25, pout: .25 },
+  gleeful: { smile: 1.5, wide: 1, browUpL: .9, browUpR: .9, open: .12, nod: .10, lean: .10 },          // you would run too
 };
 
 // ---------- hands ----------
@@ -58,11 +60,21 @@ export const HANDS = {
   hip: { p: [.055, -.43, .055], elbow: [1, -.1, -.75], turn: -.9, curl: .9 },
   wrist: { p: [-.12, -.15, .26], elbow: [1, -.35, .1], turn: -.7, curl: .7 },
   high: { p: [.20, .33, .12], elbow: [1, -.5, .1], turn: .1, curl: .1 },
+  // the mimes: a wall that isn't there, a rope that isn't there
+  palm: { p: [.02, .02, .41], elbow: [1, -.9, -.3], turn: -1.35, curl: .03, bend: 1.25 },
+  palmOut: { p: [.26, .10, .33], elbow: [1, -.9, -.3], turn: -1.35, curl: .03, bend: 1.25 },
+  side: { p: [.36, -.02, .12], elbow: [.3, -1, -.5], turn: -.2, curl: .03, bend: 1.2 },
+  pull: { p: [-.06, -.08, .47], elbow: [.8, -1, -.2], turn: -.5, curl: 1.5 },
+  pullIn: { p: [-.03, -.20, .15], elbow: [.8, -.7, -.7], turn: -.5, curl: 1.5 },
+  shade: { face: 1, p: [.075, .045, .085], elbow: [1, -.35, .35], turn: -1.3, curl: .06 },
+  ear: { face: 1, p: [.115, -.065, -.02], elbow: [1, -.5, .0], turn: .5, curl: .4 },
+  strap: { p: [.06, .27, .20], elbow: [.9, -.8, .3], turn: 0, curl: 1.5 },
+  brolly: { p: [-.10, .02, .30], elbow: [.7, -1, -.1], turn: 0, curl: 1.5 },
 };
 
 // ---------- moves ----------
 // secs: how long. hands: 'both', or 'one' (whichever is free). from, to: hand places; h: how much of the way there; mix: from one to the other;
-// shake: [curve, how often, which way]. Everything else is a curve for part of the body or the face.
+// lag: the right hand does it this many seconds after the left. shake: [curve, how often, which way]. Everything else is a curve for part of the body or the face.
 export const MOVES = {
   // the Gallic shrug: shoulders to the ears, palms up, mouth turned down, brows up
   shrug: { secs: 1.7, hands: 'both', from: 'open', h: [.28, 1, 1.0, 1, 1.7, 0], clav: [.3, 1, .95, 1, 1.45, 0], tilt: [.35, .14, 1.0, .14, 1.6, 0], nod: [.35, -.07, 1.6, 0], browUpL: [.25, .9, 1.1, .9, 1.6, 0], browUpR: [.25, .9, 1.1, .9, 1.6, 0], frown: [.28, 1, 1.15, 1, 1.65, 0], pout: [.35, .3, 1.1, .3, 1.5, 0] },
@@ -100,6 +112,15 @@ export const MOVES = {
   bow: { secs: 1.3, lean: [.35, .15, .7, .15, 1.3, 0], nod: [.35, .16, .7, .12, 1.3, 0], blink: [.3, .7, .7, .3, .9, 0], browUpL: [.7, 0, .9, .4, 1.3, 0], browUpR: [.7, 0, .9, .4, 1.3, 0] },
   brow: { secs: 1.1, browUpR: [.18, 1, .7, 1, 1.1, 0], browDown: [.18, .3, .7, .3, 1.1, 0], tilt: [.25, -.06, 1.1, 0] },
   sigh: { secs: 2.2, swell: [.6, .9, .85, .9, 1.6, -.5, 2.2, 0], clav: [.6, .4, .85, .4, 1.6, -.3, 2.2, 0], nod: [.6, -.06, 1.6, .10, 2.2, 0], blink: [1, 0, 1.4, .8, 1.8, 0], pout: [.9, 0, 1.15, .4, 1.6, 0] },
+  // the mimes at work
+  wall: { secs: 6.4, hands: 'both', lag: .8, from: 'palm', to: 'palmOut', h: [.5, 1, 5.0, 1, 5.6, 0], mix: [.6, 0, .9, 1, 1.4, 1, 1.7, 0, 2.2, 0, 2.5, 1, 3.0, 1, 3.3, 0, 3.8, 0, 4.1, 1, 5.2, 1], lean: [.6, .07, 5.2, .07, 6.2, 0], turn: [.9, .25, 1.7, -.25, 2.5, .25, 3.3, -.25, 4.1, .25, 5.8, 0], gx: [.9, .3, 1.7, -.3, 2.5, .3, 3.3, -.3, 4.1, .3, 5.8, 0], browIn: [.5, .8, 5.5, 0], pout: [.5, .5, 5.5, 0] },
+  rope: { secs: 6.4, hands: 'both', lag: .65, from: 'pull', to: 'pullIn', h: [.4, 1, 5.2, 1, 5.7, 0], mix: [.5, 0, 1.1, 1, 1.75, 0, 2.4, 1, 3.05, 0, 3.7, 1, 4.35, 0, 5.0, 1], lean: [.6, -.17, 5.3, -.17, 6.2, 0], twist: [.5, .1, 1.1, -.1, 1.75, .1, 2.4, -.1, 3.05, .1, 3.7, -.1, 4.35, .1, 5.0, -.1, 6, 0], puff: [.8, .7, 5.2, .7, 5.8, 0], squint: [.6, .7, 5.3, 0], browDown: [.6, .8, 5.3, 0] },
+  glassBox: { secs: 6.0, hands: 'both', from: 'palm', to: 'side', h: [.5, 1, 5.3, 1, 6, 0], mix: [1.3, 0, 1.9, 1, 2.7, 1, 3.3, 0, 4.0, 0, 4.6, 1], shake: [[.5, 0, .7, .02, 1.2, 0, 2.0, 0, 2.2, .02, 2.6, 0, 3.4, .0, 3.6, .02, 4.0, 0], 3, 'z'], turn: [1.3, 0, 2.0, .3, 2.6, -.3, 3.3, 0, 4.7, .3, 5.3, 0], wide: [.5, .8, 5.5, 0], browIn: [.5, 1, 5.5, 0], open: [.5, .15, 5.4, 0] },
+  brolly: { secs: 6.2, hands: 'both', from: 'brolly', h: [.5, 1, 5.4, 1, 6.2, 0], shake: [[.5, 0, .8, .05, 5.2, .05, 5.6, 0], .8, 'x'], lean: [.8, .22, 1.8, .12, 2.6, .26, 3.7, .12, 4.6, .24, 6, 0], squint: [.6, .8, 5.6, 0], tilt: [.8, .12, 2.2, -.1, 3.8, .12, 5.8, 0], pout: [.6, .8, 5.6, 0] },
+  pull: { secs: 6.4, hands: 'one', from: 'strap', h: [.4, 1, 5.8, 1, 6.4, 0], shake: [[.4, 0, .8, .02, 5.4, .02, 5.8, 0], .7, 'x'], tilt: [.8, .1, 2.4, -.08, 4.0, .1, 6, 0], lean: [.8, .06, 2.4, -.05, 4.0, .07, 6, 0], pout: [.6, .4, 5.8, 0] },   // a strap to hang on to
+  shade: { secs: 3.4, hands: 'one', from: 'shade', h: [.3, 1, 2.9, 1, 3.4, 0], lean: [.4, .10, 2.9, .10, 3.4, 0], squint: [.3, .5, 3.0, 0] },
+  listen: { secs: 1.8, hands: 'one', from: 'ear', h: [.2, 1, 1.4, 1, 1.8, 0], tilt: [.25, -.16, 1.4, -.16, 1.8, 0], lean: [.25, .08, 1.8, 0], wide: [.2, 1, 1.5, 0], browUpL: [.2, 1, 1.6, 0], browUpR: [.2, 1, 1.6, 0] },
+  weep: { secs: 2.6, hands: 'both', from: 'brow', h: [.4, 1, 2.0, 1, 2.6, 0], shake: [[.4, 0, .6, .012, 1.9, .012, 2.1, 0], 3, 'x'], nod: [.4, .25, 2.0, .25, 2.6, 0], browIn: [.3, 1, 2.4, 0], frown: [.3, 1, 2.4, 0], clav: [.5, .4, .8, 0, 1.1, .4, 1.4, 0, 1.7, .4, 2.4, 0] },
   smack: { secs: 1.4, pout: [.3, 1, .7, 1, .85, 0], nod: [.35, .22, .7, .22, 1.2, 0], blink: [.3, 1, .75, 1, 1.0, 0], tilt: [.35, .06, 1.2, 0] },   // a kiss on the head of whoever he is holding
 };
 
@@ -123,6 +144,8 @@ export const MANNERS = {
   porter: { face: 'weary', habits: ['huff', 'scratch'] },
   waitress: { face: 'polite', habits: ['sigh', 'brow', 'eyeroll'] },
   coachman: { face: 'bored', habits: ['watch', 'sigh', 'huff', 'sniff'] },
+  mime: { face: 'mime', habits: ['brow'] },      // mime.js tells them what to do
+  mimette: { face: 'mime', habits: ['brow'] },
 };
 
 // Line by line: the face it is said with, then the moves and how far through the line they come (0 to 1).
@@ -133,6 +156,7 @@ const SAID = {
   forgot: 'delighted start@0 facepalm@.42', daddy: 'tender smack@.75', leave4: 'fond finger@.02 kiss@.55',
   coda1: 'tender sigh@.15 heart@.45', damage: 'shocked start@0 shake@.4',
   // the hall
+  lureC: 'wary crane@0 ask@.35', lureC2: 'weary shake@.1 huff@.5', lureA: 'puzzled ask@.1', lureV: 'shocked start@0 shake@.4', lureB: 'cross crane@0 finger@.4', lureW: 'fond coucou@.05', lureD: 'puzzled brow@.05 crane@.3',
   read: 'cross shake@.2 huff@.6', read2: 'weary eyeroll@.15 shrug@.5', huh: 'wary crane@0 brow@.6',
   bye: 'polite bow@0 wave@.5', byeBack: 'polite nod@0 coucou@.4', post: 'jolly wave@0 lively@.45', postBye: 'jolly wave@.1',
   hallT1: 'delighted coucou@0 ask@.55', hallT2: 'polite shrug@0 ask@.55', hallT3: 'fond heart@.05 kiss@.6',
@@ -168,6 +192,8 @@ const SAID = {
   waitGo: 'fond finger@.02 coucou@.6', waitCoffee: 'polite offer@.05 nod@.7', waitGone: 'shocked gasp@0 shrug@.5',
   fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
   backQuai: 'tender smack@.6', codaQuai: 'puzzled brow@.2',
+  // the mimes, who never say a word
+  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
 };
 const names = new Map(Object.entries(LINES).map(([k, l]) => [l, k]));
 const read = (s) => { const [face, ...m] = s.split(' '); return { face, moves: m.map(x => { const [n, t] = x.split('@'); return [n, +t]; }) }; };

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
+import { addMime, unseen } from '../mime.js';
 import { lights, bin, marking } from './common.js';
 import { drawing } from '../props.js';
 import { put, box, rbox, cyl, sheet, tube, fuse } from '../shapes.js';
@@ -146,6 +147,7 @@ export function build(game) {
     objective: UI.objMetro, humans: [agent, commuter, student], people: [agent, commuter, student, busker, owner], owner, flags: {}, train: state,
     light: { exposure: hour.exposure, sun: [.14, 1, .22], noSun: true, sky: 0, lamps, box: [[-16.4, -1.3, -13.7], [16.4, 5, 8]], cell: .24, probes: [{ pos: [CX, 1.4, 3.4], min: [L0, 0, .3], max: [L1, CH, CEND] }, { pos: [-9, 1.8, -3] }, { pos: [0, 1.8, -3.4] }, { pos: [9, 1.8, -3] }] },
   };
+  addMime(game, level, 'mime', { range: 5, roam: [-3, -3.3, 11, -1.25], beats: [{ x: 4.4, z: -1.9, face: 90, act: 'rope', secs: 8, look: -80 }, { x: 8.2, z: -2.6, face: 180, act: 'glassBox', secs: 8, look: -60 }] });
 
   const beat = [{ x: -6.4, z: -2.0, face: 90, wait: 6 }, { x: -11.7, z: -2.0 }, { x: -11.5, z: 1.35, face: 0, wait: 6 }, { x: -11.7, z: -1.7 }];
   const waiters = () => { commuter.root.visible = commuter.active = true; commuter.setPath([]); commuter.root.position.set(5.7, 0, -2.5); commuter.faceTo = Math.PI; commuter.crouch = 0; student.root.visible = true; student.setPath([]); student.root.position.set(9.6, 0, -.32); student.faceTo = Math.PI; student.crouch = .5; };

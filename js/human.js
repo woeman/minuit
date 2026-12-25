@@ -1,5 +1,6 @@
 // The people of Paris: they walk, sit, look around, talk and notice cats.
 // Their bodies come from art/people/ (see people.js); this file moves them.
+import { nerve } from './nerve.js';
 import * as THREE from 'three';
 import { loadPerson, loadBaguette, preloadPeople } from './people.js';
 import { MOODS, MOVES, HANDS, MANNERS, MUMBLE, acting, lips, at as curveAt } from './acting.js';
@@ -13,26 +14,29 @@ const Q = () => new THREE.Quaternion();
 const DEG = Math.PI / 180, X = V(1), Y = V(0, 1), Z = V(0, 0, 1), DOWN = V(0, -1);
 
 // Who's who. height only sets where their eyes are; the bodies are built to size.
-// hands: what they do while sitting. phone: holds one while looking down. baguette: never without it. What Théo wears is in wardrobe.js.
+// catches: minds a cat; everybody else only shrugs (stealth.js). hands: what they do while sitting. phone: holds one while looking down. baguette: never without it. What Théo wears is in wardrobe.js.
 export const PEOPLE = {
   owner: { name: 'Théo', hands: 'desk', baguette: true },
-  concierge: { name: 'Mme Lefèvre', height: .93, hands: 'desk' },
+  concierge: { name: 'Mme Lefèvre', height: .93, hands: 'desk', catches: true },
   resident: { name: 'M. Garnier', height: 1.04 },
   mother: { name: 'Camille', height: .96 },
   postman: { name: 'le facteur' },
   commuter: { name: 'une passante', height: .97 },
   student: { name: 'un étudiant', phone: true },
   child: { name: 'Lucas', height: .62, scale: .88 },
-  driver: { name: 'le chauffeur', hands: 'wheel' },
+  driver: { name: 'le chauffeur', hands: 'wheel', catches: true },
   colleague: { name: 'Inès', hands: 'desk' },
   // from the other escape attempts; later: not fetched until their level is
-  baker: { name: 'le boulanger', later: true },
-  seller: { name: 'la boulangère', height: .93, later: true },
-  agent: { name: 'l’agente', later: true },
+  baker: { name: 'le boulanger', later: true, catches: true },
+  seller: { name: 'la boulangère', height: .93, later: true, catches: true },
+  agent: { name: 'l’agente', later: true, catches: true },
   busker: { name: 'l’accordéoniste', height: .98, hands: 'desk', later: true },
-  waitress: { name: 'la serveuse', height: .97, later: true },
-  coachman: { name: 'M. Dubreuil', height: 1.01, later: true },
-  porter: { name: 'le bagagiste', height: 1.03, later: true },
+  waitress: { name: 'la serveuse', height: .97, later: true, catches: true },
+  coachman: { name: 'M. Dubreuil', height: 1.01, later: true, catches: true },
+  porter: { name: 'le bagagiste', height: 1.03, later: true, catches: true },
+  // they are why he can't get anywhere (mime.js)
+  mime: { name: 'un mime', height: 1.02, catches: true },
+  mimette: { name: 'une mime', height: .98, catches: true },
 };
 
 // One step of a normal adult walk, from heel strike to heel strike, every 5% of the way.
@@ -53,7 +57,7 @@ const curve = (k, t) => { // smooth, endless curve through the points
 const talking = new Map();
 export function speak(id, secs, line = null) {
   const e = talking.get(id);
-  if (line?.fr) talking.set(id, { ...acting(line), lips: lips(line.fr), secs, t: 0, n: 0, beat: 0, i: 0, by: null });
+  if (line?.fr) talking.set(id, { ...acting(line), lips: lips(line.silent ? '' : line.fr), secs, t: 0, n: 0, beat: 0, i: 0, by: null });
   else if (e && e.t < e.secs) { e.secs = secs; e.t = e.beat = e.i = 0; }
   else talking.set(id, { face: null, moves: [], lips: MUMBLE, secs, t: 0, n: 0, beat: 0, i: 0, by: null });
 }
@@ -124,6 +128,7 @@ export class Human {
     this.first = true; this._pose(0, false);
   }
 
+  get catcher() { return !!this.look.catches; }
   get eye() { const s = this.look.height || 1; return this.root.position.clone().add(new THREE.Vector3(0, 1.62 * s - this.crouch * .5 + (this.eyeUp || 0), 0)); }
   get facing() { const a = this.yaw + this.headYaw; return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); }
 
@@ -131,17 +136,18 @@ export class Human {
 
   // How well does this person see Pépin right now? 0 = not at all, up to about 1.
   sees(player, world) {
-    if (player.hidden || this.blind) return 0;
+    if (player.hidden || this.blind || this.mime?.away) return 0;
     const cp = player.pos.clone(); cp.y += player.sneaking ? .1 : .16;
     const e = this.eye, to = cp.clone().sub(e);
     const flat = Math.hypot(to.x, to.z);
-    if (flat > this.range) return 0;
+    const range = this.range * (this.catcher ? nerve.now.range : 1);
+    if (flat > range) return 0;
     const f = this.facing;
     const ang = Math.acos(clamp((to.x * f.x + to.z * f.z) / Math.max(flat, 1e-3), -1, 1));
     const near = flat < .9;  // right at their feet they'd notice anyway
     if (ang > this.fov / 2 && !near) return 0;
     if (!world.lineClear(e, cp)) return 0;
-    let v = (1 - flat / this.range) * 1.4 + .25;
+    let v = (1 - flat / range) * 1.4 + .25;
     if (player.sneaking) v *= .5;
     if (player.speed < .1) v *= .7;
     if (ang > this.fov / 3) v *= .6;
@@ -400,8 +406,8 @@ export class Human {
       // gestures, with whichever hands have nothing better to do
       for (const o of this.moves) {
         const m = o.m; if (!m.hands || m.hands === 'one' && o.side !== s || !spare(s) || this.look.hands === 'wheel') continue;
-        const h = curveAt(m.h, o.t) * o.w * (1 - Math.min(1, Math.max(k.reach * 2, k.carry, k.bend))); if (h < .002) continue;
-        const H = HANDS[m.from], J = HANDS[m.to] || H, u = m.to ? curveAt(m.mix, o.t) : 0, mix = (a, b) => a + (b - a) * u;
+        const T = m.lag && s === 'R' ? o.t - m.lag : o.t, h = curveAt(m.h, T) * o.w * (1 - Math.min(1, Math.max(k.reach * 2, k.carry, k.bend))); if (h < .002) continue;
+        const H = HANDS[m.from], J = HANDS[m.to] || H, u = m.to ? curveAt(m.mix, T) : 0, mix = (a, b) => a + (b - a) * u;
         const spot = P => V(sd * P.p[0], P.p[1], P.p[2]).multiplyScalar(size).applyQuaternion(P.face ? q.head : q0).add(P.face ? eyes : p['arm' + s]);
         const goal = spot(H); if (u) goal.lerp(spot(J), u);
         if (m.shake) goal[m.shake[2]] += Math.sin(o.t * m.shake[1] * Math.PI * 2) * curveAt(m.shake[0], o.t);

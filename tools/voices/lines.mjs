@@ -12,7 +12,7 @@ const add = (who, text) => {
 };
 const walk = (v) => {
   if (Array.isArray(v)) v.forEach(x => typeof x === 'string' ? add('pepin', broad(x)) : walk(x));
-  else if (v && typeof v === 'object') { if (v.who) { add(v.who, words(v)); walk([].concat(v.back || [])); } else Object.values(v).forEach(walk); }
+  else if (v && typeof v === 'object') { if (v.who) { if (!v.silent) add(v.who, words(v)); walk([].concat(v.back || [])); } else Object.values(v).forEach(walk); }
 };
 for (const f of fs.readdirSync(js, { recursive: true }).map(String).filter(f => /lines[^/\\]*\.js$/.test(f)).sort())
   for (const [name, v] of Object.entries(await import(new URL(f.replaceAll('\\', '/'), js)))) if (!NOT_SPOKEN.includes(name) && typeof v !== 'function') walk(v);

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
+import { addMime, unseen } from '../mime.js';
 import { lights, facade, sky, shaft, streetLamp, tree, bollard, sign, marking } from './common.js';
 import { drawing, bistroTable, bistroChair, umbrellaStand } from '../props.js';
 import { put, box, rbox, cyl, frameGeo, tube, turned, fuse } from '../shapes.js';
@@ -107,6 +108,8 @@ export function build(game) {
     objective: UI.objBread, humans: [seller, baker, first, second], people: [seller, baker, first, second, owner], owner, flags: {}, shop: state,
     light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2, lamps, box: [[-8, -.12, -5], [8, 4, 14]], cell: .17, probes: [{ pos: [-3, 1.5, -2] }, { pos: [-1.4, 1.5, 1.6], min: [X0, 0, 0], max: [X1, H, MID] }, { pos: [0, 1.6, 6.3], min: [X0, 0, MID], max: [X1, H, BACK] }, { pos: [2, 1.6, 11.6] }] },
   };
+  // He does his wall against the shop window, and it isn't clear that he knows it is a real one.
+  addMime(game, level, 'mime', { range: 4.2, roam: [-7.4, -2.5, 6.4, -.62], beats: [{ x: 1.2, z: -.75, face: 0, act: 'wall', secs: 9, look: -90 }, { x: 4.4, z: -1.3, face: 90, act: 'rope', secs: 8, look: 260 }] });
 
   // ---------- comings and goings ----------
   const buy = (h, lines) => ({ fn: () => { if (level.flags.ending) return; for (const l of lines) game.say(l, { quiet: l === lines[0] }); } });
@@ -182,9 +185,9 @@ export function build(game) {
   level.afterReturn = () => open(1.5);
   level.spots = [['eclair', 1.8, 1.95], ['stick', .1, 4.1], ['leaves', 2.7, 1.95], ['oven', 2.6, 7.9]].map(([k, x, z]) => game.judgeSpot(k, x, z, .6)).concat([tinSpot, { pos: new THREE.Vector3(HOME[0] - .1, 0, HOME[2] - .5), r: .62, label: 'Get in t’basket', once: true, used: false, fn: pack }]);
 
-  // Watch-me-play: he strolls in and joins the queue, and is carried out; the second time he thinks first.
+  // Watch-me-play: he strolls up to have a look at the mime, and is carried off; the second time he thinks first.
   const inside = g => state.door > .7 && [first, second].some(h => h.root.visible && h.root.position.z > .5 && h.root.position.x < -1.6 && h.pi <= 3);
-  level.autopilot = [{ go: [-3.4, -.6] }, { until: inside }, { go: [DOOR - .15, -.4] }, { go: [DOOR - .15, .8] }, { go: [-.35, 1.62] }, { pose: 'sit', for: 40 }];
+  level.autopilot = [{ go: [-3.4, -.6] }, { go: [-1.2, -1.3] }, { go: [.2, -1.4] }, { pose: 'sit', for: 40 }];
   const sellerAway = () => seller.pi === 2 && Math.abs(Math.cos(seller.yaw) - 1) < .3 || seller.pi === 0 && Math.abs(Math.cos(seller.yaw) - 1) < .3;
   level.autopilotRetry = [
     { go: [-3.4, -.6] }, { until: inside }, { go: [DOOR - .2, -.4] }, { go: [DOOR - .2, .8], sneak: true }, { go: [-3.3, 1.75], sneak: true }, { until: sellerAway, sneak: true, timeout: 20 }, { go: [-2.5, 3.0], sneak: true }, { go: [-2.4, 5.4] },
