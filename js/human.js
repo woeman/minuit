@@ -416,8 +416,8 @@ export class Human {
       const fb = hb.clone().multiply(turn(0, 0, -sd * curl * .8)); this._set('fing' + s, fb.multiply(f.hand));
       this._set('tips' + s, hb.clone().multiply(turn(0, 0, -sd * curl * 2.0)).multiply(f.hand));
       const fist = this.B['point' + s] ? clamp((curl - 1) * 3, 0, 1) : 0;
-      if (this.B['point' + s]) { const ib = hb.clone().multiply(turn(0, 0, -sd * index * .8)); this._set('point' + s, ib.multiply(f.hand)); this._set('ptip' + s, hb.clone().multiply(turn(0, 0, -sd * index * 2.0)).multiply(f.hand)); }
-      this._set('thumb' + s, hb.clone().multiply(turn(-.1 - curl * .2 + .85 * fist, sd * .8 * fist, -sd * (curl * .35 + .1 * fist))).multiply(f.hand));
+      if (this.B['point' + s]) { const ib = hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * .8 - .25 * fist))); this._set('point' + s, ib.multiply(f.hand)); this._set('ptip' + s, hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * 2 - .25 * fist))).multiply(f.hand)); }
+      this._set('thumb' + s, hb.clone().multiply(turn((-.1 - curl * .2) * (1 - fist) + .9 * fist, sd * .4 * fist, sd * (.5 * fist - curl * .35 * (1 - fist)))).multiply(f.hand));
     }
 
     // hand it all to the bones (each one turns relative to its parent)

@@ -52,7 +52,7 @@ export const HANDS = {
   brow: { face: 1, p: [.10, -.045, .09], elbow: [.8, -.7, .35], turn: .1, curl: .45 },
   nape: { face: 1, p: [.105, -.05, -.15], elbow: [1, .15, .3], turn: .3, curl: .6 },
   up: { p: [.17, .18, .20], elbow: [.6, -1, -.1], turn: -.25, curl: .12 },                          // a wave
-  finger: { p: [.09, .10, .21], elbow: [.6, -1, -.1], turn: -.2, curl: 1.35, index: .05 },         // one finger, raised
+  finger: { p: [.15, .11, .20], elbow: [.6, -1, -.1], turn: -.2, curl: 1.35, index: .05 },         // one finger, raised
   aim: { p: [.03, -.08, .47], elbow: [.6, -1, -.2], turn: -.7, curl: 1.4, index: .02 },             // pointing
   toss: { p: [.27, .06, .28], elbow: [.6, -1, -.2], turn: -.6, curl: .2 },                         // away with it
   hip: { p: [.055, -.43, .055], elbow: [1, -.1, -.75], turn: -.9, curl: .9 },
