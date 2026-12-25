@@ -34,3 +34,5 @@ body.pad #touch { display: none; }
   body.touch:not(.cut):not(.mirroring) #subs { width: calc(100vw - 420px); left: calc(50% - 25px); bottom: 14px; } body.touch:not(.cut):not(.mirroring) #subs .fr { font-size: 19px; }
 }
 @media (max-width: 420px) { #nudge, #lesson { top: 168px; } #havoc b { font-size: 18px; } #havoc { top: 124px; } }
+/* a tall phone: the words go under the buttons, not behind them */
+@media (max-width: 560px) and (orientation: portrait) { #objective { top: calc(max(12px, env(safe-area-inset-top)) + 58px); } #objective span { max-width: 34vw; } }
