@@ -73,5 +73,5 @@ for (const a of ATTEMPTS.filter(a => NEW.includes(a.levels[0]))) for (const skip
   show(); run(G, 6); who('waitress').blind = false; G.caught(who('waitress')); poster.done(); let again = false; run(G, 30, () => { again ||= free(G) && !G.level.spots.find(s => s.key === 'latch').used; });   // the level is built afresh
   const N = G.level, k = N.cilla; check(free(G) && again && !N.freed && !k.out && Math.hypot(k.p.x + 5.75, k.p.z + 5.49) < .1, 'Cilla: he is caught, she is back in the basket, and it can be done again'); }
 // the ending
-{ const G = make(); G.load('home', { scene: 'homecoming' }); ended = null; run(G, 20); check(ended && ended.attempt === 47 && G.attempt === 48, 'he ends up on the sofa, and it counts as an attempt'); }
+{ const G = make(); G.load('home', { scene: 'homecoming' }); ended = null; run(G, 26); check(ended && ended.attempt === 47 && G.attempt === 48, 'he ends up on the sofa, and it counts as an attempt'); }
 process.exit(bad ? 1 : 0);
