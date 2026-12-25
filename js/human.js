@@ -48,6 +48,12 @@ const curve = (k, t) => { // smooth, endless curve through the points
   return (p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)))) * DEG;
 };
 
+// How they hold a telephone: it lies across straight fingers with the thumb over its edge, so nothing goes through it.
+// at: from the shoulder's height, for the hand; the rest as for a gesture. selfie: at arm's length, looking back at them.
+const PHONE = {
+  read: { at: [-.14, -.17, .30], elbow: [-1, -.6, -.1], turn: -1.75, bend: 0 }, selfie: { at: [-.24, .10, .48], elbow: [-1, -.5, 0], turn: -.9, bend: -.8 }, snap: { at: [-.45, -.34, .40], elbow: [-1, -.6, 0], turn: -.5, bend: 0, curl: .9 },
+  curl: -.2, lies: V(.0445, -.036, .014), turned: Q().setFromEuler(new THREE.Euler(1.3, 1.67, 0, 'ZXY')), thumb: Q().setFromUnitVectors(V(.76, -.36, .54).normalize(), V(.58, -.8, .25).normalize()),
+};
 // Whoever says a line moves their lips and acts it out (called with the ids used in lines.js).
 // Called again without the line, once it is known how long it really takes, it starts the same line over at that length.
 const talking = new Map();
@@ -74,7 +80,7 @@ export class Human {
     this.fov = 70 * Math.PI / 180; this.range = 6;
     this.meter = 0; this.alert = 0; this.state = 'idle';
     this.say = null; this.carry = null; this.held = null;   // held: a small flat thing he looks at in his right hand
-    this.crouch = 0; this.reach = 0;
+    this.crouch = 0; this.reach = 0; this.selfie = false; this.glass = V();   // selfie: holds the phone out and looks into it ('snap': we are the phone)
     this.stoop = 0;       // sitting: how far they lean down to look at the floor, 0 to 1
     this.seat = .47;      // height of what they sit on
     this.grip = null;     // a point in the world the nearest hand holds on to, such as a pole
@@ -83,7 +89,7 @@ export class Human {
     this.chest = new THREE.Group(); this.chest.position.y = 1.05; this.body.add(this.chest);
     this.head = new THREE.Group();
     // slow-moving amounts, so nothing ever snaps
-    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, held: 0, grip: 0, amp: 1, loaf: 0, talk: 0, stoop: 0 };
+    this.k = { walk: 0, sit: 0, bend: 0, reach: 0, carry: 0, look: 0, phone: 0, selfie: 0, held: 0, grip: 0, amp: 1, loaf: 0, talk: 0, stoop: 0 };
     this.mood = null;     // a face from acting.js to keep on, whatever happens (null: up to them)
     this.moves = []; this.mien = {}; this.act = {}; this.lip = [0, 0, 0, 0]; this.beat = 0; this.habit = 3 + Math.random() * 6; this.smack = 2.5;
     this.phase = Math.random(); this.age = Math.random() * 60; this.blinkT = 1 + Math.random() * 3; this.blink = 0;
@@ -115,13 +121,14 @@ export class Human {
     // how far one full stride carries this body, so feet don't slide
     const z = t => Math.sin(curve('hip', t)) * this.len.thigh + Math.sin(curve('hip', t) - curve('knee', t)) * this.len.shin;
     this.stride = (z(.08) - z(.5)) / .42;
-    if (this.look.phone) {
-      const g = new THREE.Mesh(new THREE.BoxGeometry(.072, .148, .008), new THREE.MeshStandardMaterial({ color: '#15161a', roughness: .25, metalness: .3 }));
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(.066, .14), new THREE.MeshStandardMaterial({ color: '#0b0d12', emissive: '#b9cbe6', emissiveIntensity: .7, roughness: .1 })); s.position.z = .0045; g.add(s);
-      g.castShadow = true; g.visible = false; this.phone = g; this.body.add(g);
-    }
+    if (this.look.phone) this._phone();
     if (this.loaf) this.loaf.visible = true;
     this.first = true; this._pose(0, false);
+  }
+  _phone() {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(.072, .148, .008), new THREE.MeshStandardMaterial({ color: '#15161a', roughness: .25, metalness: .3 }));
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(.066, .14), new THREE.MeshStandardMaterial({ color: '#0b0d12', emissive: '#b9cbe6', emissiveIntensity: .7, roughness: .1 })); s.position.z = .0045; g.add(s);
+    g.castShadow = true; g.visible = false; this.phone = g; this.body.add(g);
   }
 
   get eye() { const s = this.look.height || 1; return this.root.position.clone().add(new THREE.Vector3(0, 1.62 * s - this.crouch * .5 + (this.eyeUp || 0), 0)); }
@@ -176,6 +183,7 @@ export class Human {
     if (!moving && this.faceTo != null) this.yaw += angDiff(this.yaw, this.faceTo) * clamp(dt * 4, 0, 1);
     // head: glance around when idle, or look at a target
     this.scan += dt;
+    if (this.selfie === true && this.k.selfie > .3) this.lookAt = this.glass; else if (this.lookAt === this.glass) this.lookAt = null;
     if (this.lookAt) {
       const d = this.lookAt.clone().sub(this.root.position);
       this.headTarget = clamp(angDiff(this.yaw, Math.atan2(d.x, d.z)), -1.2, 1.2);
@@ -292,8 +300,9 @@ export class Human {
     const down = this.head.rotation.x; this.headPitch = now ? down : ease(this.headPitch, down, 4, dt);
     go('loaf', this.carry || (sitting && this.look.hands !== 'desk') ? 1 : 0, 5);
     go('held', this.held ? 1 : 0, 4);
-    go('phone', this.look.phone && down > .3 && !moving && !this.grip ? 1 : 0, 3.5);
+    go('phone', (this.selfie || this.look.phone && down > .3) && !moving && !this.grip ? 1 : 0, 3.5); go('selfie', this.selfie ? 1 : 0, 4);
     if (!this.B) return;
+    if (this.selfie && !this.phone) this._phone();
     if (!this.root.visible && !now) return;
     const { R, q, p, fix, len } = this, E = new THREE.Euler();
     const turn = (x, y = 0, z = 0) => Q().setFromEuler(E.set(x, y, z, 'YXZ'));
@@ -387,7 +396,10 @@ export class Human {
         else if (H === 'wheel') use(k.sit, V(sd * .19, y + .34, p.hips.z + .47), V(sd * .7, -.8, 0), -sd * .7, 1.1);
         else if (free(s)) use(k.sit, V(sd * .10, y + .125, p.hips.z + .30), V(sd * .8, -.3, -.5), -sd * 1.2, .35);
       }
-      if (k.phone > .002) use(s === 'R' ? k.phone : k.phone * .0, V(-.08, shoulder - .20, z0 + .25), V(-.6, -1, -.1), -1.35, .7);
+      if (k.phone > .002 && s === 'R') {
+        const a = PHONE.read, b = this.selfie === 'snap' ? PHONE.snap : PHONE.selfie, u = k.selfie, mix = i => a.at[i] + (b.at[i] - a.at[i]) * u;
+        use(k.phone, V(mix(0), shoulder + mix(1), z0 + mix(2)), V(...a.elbow).lerp(V(...b.elbow), u), a.turn + (b.turn - a.turn) * u, b.curl ?? PHONE.curl, a.bend + (b.bend - a.bend) * u);
+      }
       if (k.reach > .002) {
         const both = k.sit < .5; // sitting people point with one hand
         const goal = this.lookAt ? this.body.worldToLocal(this.lookAt.clone().setY(this.lookAt.y + (both ? .12 : .45))) : V(0, shoulder - .28 - k.bend * .3, z0 + .5);
@@ -412,24 +424,22 @@ export class Human {
       const Tw = x => Q().setFromAxisAngle(Y, x);
       this._set('arm' + s, a.clone().multiply(f.arm)); this._set('fore' + s, b.clone().multiply(Tw(twist * .55)).multiply(f.fore));
       const hb = b.clone().multiply(Tw(twist)).multiply(turn(0, 0, sd * (.06 + bendHand))); this._set('hand' + s, hb.clone().multiply(f.hand));
-      if (s === 'R' && this.phone) { this.phone.position.copy(p.fingR); this.phone.quaternion.copy(hb); }
+      if (s === 'R' && this.phone) { this.phone.position.copy(PHONE.lies).applyQuaternion(hb).add(p.fingR); this.phone.quaternion.copy(hb).multiply(PHONE.turned); }
       if (s === 'R' && this.held) { this.held.position.copy(p.fingR); this.held.quaternion.copy(hb).multiply(turn(0, 0, -.9)); }
       const fb = hb.clone().multiply(turn(0, 0, -sd * curl * .8)); this._set('fing' + s, fb.multiply(f.hand));
       this._set('tips' + s, hb.clone().multiply(turn(0, 0, -sd * curl * 2.0)).multiply(f.hand));
       const fist = this.B['point' + s] ? clamp((curl - 1) * 3, 0, 1) : 0;
       if (this.B['point' + s]) { const ib = hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * .8 - .25 * fist))); this._set('point' + s, ib.multiply(f.hand)); this._set('ptip' + s, hb.clone().multiply(turn(.45 * fist, 0, -sd * (index * 2 - .25 * fist))).multiply(f.hand)); }
-      this._set('thumb' + s, hb.clone().multiply(turn((-.1 - curl * .2) * (1 - fist) + .9 * fist, sd * .4 * fist, sd * (.5 * fist - curl * .35 * (1 - fist)))).multiply(f.hand));
+      const tq = turn((-.1 - curl * .2) * (1 - fist) + .9 * fist, sd * .4 * fist, sd * (.5 * fist - curl * .35 * (1 - fist)));
+      if (s === 'R' && k.phone > .002) tq.slerp(PHONE.thumb, k.phone);
+      this._set('thumb' + s, hb.clone().multiply(tq).multiply(f.hand));
     }
 
     // hand it all to the bones (each one turns relative to its parent)
     const inv = Q();
     for (const n in this.B) { const o = this.B[n], pa = this.par[n]; if (pa) o.quaternion.copy(inv.copy(q[pa]).invert().multiply(q[n])); else { o.position.copy(p[n]); o.quaternion.copy(q[n]); } }
     this.chest.position.copy(p.chest).y -= .12; this.chest.quaternion.copy(q0);
-    if (this.phone) {
-      this.phone.visible = k.phone > .3;
-      this.phone.position.add(V(.028, -.012, 0).applyQuaternion(this.phone.quaternion)); // flat on the palm, screen up
-      this.phone.quaternion.multiply(turn(0, Math.PI / 2, 0));
-    }
+    if (this.phone) { this.phone.visible = k.phone > .3 && this.selfie !== 'snap'; if (this.selfie === true) this.body.localToWorld(this.glass.copy(this.phone.position)); }
 
     // the face
     this.blinkT -= dt; if (this.blinkT < 0) { this.blinkT = 1.8 + Math.random() * 4.5; this.blink = 1; }

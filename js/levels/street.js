@@ -10,6 +10,7 @@ import { surface, plain, metric, picture } from '../assets.js';
 import { M } from '../materials.js';
 import { UI } from '../lines.js';
 import { Life } from '../life/index.js';
+import { Airs, AIRS } from '../theo.js';
 import { streetEnds, placeBus, topSpeed, START, END } from './street-ends.js';
 
 export const MODELS = ['planter.box-long'];
@@ -141,6 +142,8 @@ export function build(game) {
     owner.root.position.set(25, 0, -1.7); owner.setPath([{ x: 12.8, z: -1.9 }, { ...STAND, face: 180 }]);
   };
   const atTheStop = () => { owner.root.visible = owner.active = true; owner.blind = false; owner.carry = null; owner.reach = 0; owner.head.rotation.x = 0; owner.walk = 1.3; owner.setPath([]); owner.root.position.set(STAND.x, 0, STAND.z); owner.yaw = owner.faceTo = Math.PI; };
+  // he has a captive audience until the bus comes
+  const airs = level.airs = new Airs(game, owner, { talks: AIRS.street, crowd: () => [commuter, student], first: 3, every: 9, when: () => (state.phase === 'wait' || state.phase === 'arrive') && !owner.path.length });
   let studentT = 0;
   level.update = (dt) => {
     const P = game.player; sunlight.follow(P.pos.x + 2, -4);
@@ -187,7 +190,7 @@ export function build(game) {
       P.jumpTo(P.pos.z > -5.55 ? new THREE.Vector3(P.pos.x, 0, -3.8) : new THREE.Vector3(P.pos.x, -.12, -7.5));
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
-    life.update(dt);
+    life.update(dt); airs.update(dt);
     // up the step at the front door
     for (const h of level.people) if (h !== driver && Math.abs(h.root.position.x - 13.1) < 1) { const z = h.root.position.z; h.root.position.y = h.root.visible && z < -4 ? Math.min(.23, (-4 - z) * .5) : 0; }
   };

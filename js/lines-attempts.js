@@ -101,7 +101,7 @@ export const LINES = {
     ['Atelier Morel. Morel. Why do I know that name?', '…Oh, you’re joking.'],
     ['‘La commande.’ That’s an order. I’ve been ordered.', 'Hang on. ‘Morel’?'],
   ] },
-  breadT1: { who: 'owner', fr: 'C’est lourd, dites donc… Pépin\u00a0?! Mon petit croissant\u00a0!', en: 'It’s heavy, isn’t it… Pépin?! My little croissant!', called: 'croissant', back: [
+  breadT1: { who: 'owner', fr: 'Levain… beurre… une note de… Pépin\u00a0?! Mon petit croissant\u00a0!', en: 'Sourdough… butter… a hint of… Pépin?! My little croissant!', called: 'croissant', back: [
     ['Three thousand bakeries in Paris. I counted on there being three thousand.', 'He’s called me a croissant. I’m in a basket o’ croissants. He’s not even had to try.'],
     ['Thirty-nine croissants and me, and he’s spotted me straight off.', 'That’s it. I’m a bun now. That’s me life.'],
   ] },

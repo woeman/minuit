@@ -94,8 +94,8 @@ export function setupMirror(G) {
   // ---------- a photo, on its poster ----------
   const words = (p) => {
     if (p.kind === 'pose') { const s = SNAPS[p.pose] || SNAPS.sit; return { title: 'Chat perdu', date: day(p.at), desc: p.desc, by: 'Récompense\u00a0: un bisou.', fr: s.fr, en: s.en, back: s.back, name: poseName(p.pose) }; }
-    if (p.kind === 'home') return { title: 'Chat rentré', date: day(p.at), desc: p.desc, by: 'Avec son papa.', fr: 'Mon petit chou et moi.', en: 'My little cabbage and me.', back: 'Look at his face. Now look at mine.', name: `Attempt no. ${p.attempt}` };
-    return { title: p.own ? 'Chat retrouvé' : 'Chat trouvé', date: day(p.at), desc: p.desc, by: p.own ? 'Avec son papa.' : `Trouvé par ${p.who}.`, fr: p.fr, en: p.en, back: p.mutter, name: `Attempt no. ${p.attempt}` };
+    if (p.kind === 'home') return { title: 'Chat rentré', date: day(p.at), desc: p.desc, by: 'Avec son papa. © Théo Laurent.', fr: 'Mon petit chou et moi.', en: 'My little cabbage and me.', back: 'Look at his face. Now look at mine.', name: `Attempt no. ${p.attempt}` };
+    return { title: p.own ? 'Chat retrouvé' : 'Chat trouvé', date: day(p.at), desc: p.desc, by: p.own ? 'Avec son papa. © Théo Laurent.' : `Trouvé par ${p.who}.`, fr: p.fr, en: p.en, back: p.mutter, name: `Attempt no. ${p.attempt}` };
   };
   function show(p) {
     const near = p.kind === 'pose' ? MIRROR_POSES.flatMap(([k]) => album.poses().filter(x => x.pose === k)) : album.found();
