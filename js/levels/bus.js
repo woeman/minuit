@@ -2,124 +2,108 @@
 import * as THREE from 'three';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
-import { lights, facade, tree, sky, sign } from './common.js';
-import { box, rbox, cyl, lathe } from '../props.js';
-import { std, M, stoneTex, tex } from '../materials.js';
+import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples } from './common.js';
+import { box, rbox, drawing } from '../props.js';
+import { put, sheet, turned } from '../shapes.js';
+import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 
+const SUN = [6, 8.5, 9];
+export const MODELS = [];
+
+// The tower, far away: four lattice legs that lean together, three platforms, and the mast.
 function eiffel() {
-  // A slim lattice tower silhouette made of tapered legs and platforms (seen far away).
-  const g = new THREE.Group(), m = std('#6b5a4a', { roughness: .8, fog: true });
-  const legs = 4;
-  for (let i = 0; i < legs; i++) {
-    const a = i / legs * Math.PI * 2 + Math.PI / 4;
-    const pts = [];
-    for (let k = 0; k <= 12; k++) { const t = k / 12, h = t * 300, r = 62 * Math.pow(1 - t, 2.1) + 2.5; pts.push(new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r)); }
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 3.2, 6), m); g.add(tube);
-  }
-  for (const [h, w] of [[57, 70], [115, 40], [276, 12]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(w, 5, w), m); p.position.y = h; g.add(p); }
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(34, 3, 6, 24, Math.PI), m); arch.position.y = 20; g.add(arch);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(3, 30, 6), m); tip.position.y = 312; g.add(tip);
-  return g;
+  const g = new THREE.Group(), R = [[0, 62], [57, 34], [115, 19], [190, 10], [276, 5], [300, 3]], W = [[0, 25], [57, 15], [115, 9.5], [190, 10], [276, 5], [300, 3]];
+  const at = (t, h) => { let i = 0; while (i < t.length - 2 && h > t[i + 1][0]) i++; const k = (h - t[i][0]) / (t[i + 1][0] - t[i][0]); return t[i][1] * (t[i + 1][1] / t[i][1]) ** k; };
+  const lattice = drawing('treillis', 256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#fff'; c.lineWidth = 34; c.strokeRect(0, 0, 256, 256); c.lineWidth = 20; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 256); c.moveTo(256, 0); c.lineTo(0, 256); c.stroke(); c.lineWidth = 9; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64 + 64, 128); c.lineTo(i * 64, 256); c.stroke(); } });
+  const iron = plain('#6e5a48', { roughness: .8, alphaMap: lattice, alphaTest: .35, side: THREE.DoubleSide }), solid = plain('#64513f', { roughness: .8 });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) for (let f = 0; f < 4; f++) sheet(1, 40, (u, v) => { const h = v * 300, r = at(R, h), w = Math.min(at(W, h), r), q = u, e = [[q, 0], [1, q], [1 - q, 1], [0, 1 - q]][f]; return [a * (r - e[0] * w), h, b * (r - e[1] * w)]; }, iron, g, 1, 26);
+  for (const [h, w, t] of [[57, 74, 6], [115, 42, 5], [276, 14, 5]]) { box(w, t, w, iron, 0, h - t, 0, g); box(w + 2, 1.6, w + 2, solid, 0, h, 0, g); }
+  for (let i = 0; i < 4; i++) { const arch = new THREE.Mesh(new THREE.TorusGeometry(37, 2.2, 6, 40, Math.PI), solid); arch.position.set(i % 2 ? 0 : (i - 1) * 52, 14, i % 2 ? (i - 2) * 52 : 0); arch.rotation.y = i % 2 ? 0 : Math.PI / 2; g.add(arch); }
+  turned([[2.6, 0], [3.4, 6], [1.2, 12], [.5, 30], [0, 31]], solid, 0, 300, 0, g, 10); return g;
 }
 
 export function build(game) {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#e2e1da', 60, 420);
+  scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 40, 900);
   const world = new World();
   const g = new THREE.Group(); scene.add(g);
-  sky(scene, '#86b6de', '#f0e3cc');
-  const blockers = [];
+  sky(scene, { sun: SUN });
+  const blockers = [], H = 2.42, GROUND = -.35;
 
-  // The inside of the bus (it stays still; Paris moves past).
-  const L = 11, W = 2.5, H = 2.45;
-  const floorM = std('#4a4f55', { roughness: .8 }), wallM = std('#e9ebe8', { roughness: .5 }), seatM = std('#1f6f73', { roughness: .85 }), poleM = std('#e5b83a', { metalness: .5, roughness: .35 });
-  box(L, .05, W, floorM, 0, -.05, 0, g);
-  const roof = box(L, .08, W, wallM, 0, H, 0, g);
-  for (const s of [-1, 1]) {
-    box(L, .95, .06, wallM, 0, 0, s * W / 2, g);
-    box(L, .35, .06, wallM, 0, H - .35, s * W / 2, g);
-    for (let x = -L / 2; x <= L / 2; x += 1.5) box(.08, 1.15, .07, wallM, x, .95, s * W / 2, g);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.15), new THREE.MeshPhysicalMaterial({ color: '#dfeef0', transparent: true, opacity: .1, roughness: .02, side: THREE.DoubleSide }));
-    glass.position.set(0, 1.525, s * W / 2); g.add(glass);
-  }
-  box(.06, H, W, wallM, -L / 2, 0, 0, g); box(.06, 1.2, W, wallM, L / 2, 0, 0, g);
-  // seats: pairs facing forward (+x), and a pole every few rows
-  const seats = [];
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const x = -4 + i * 1.3;
-    if (s === 1 && (i === 2 || i === 3)) continue; // the middle door
-    const sg = new THREE.Group(); sg.position.set(x, 0, s * .72); g.add(sg);
-    cyl(.035, .035, .42, std('#2a2a2a', { metalness: .5 }), 0, 0, 0, sg, 8);
-    rbox(.48, .1, .9, .04, seatM, 0, .42, 0, sg);
-    const back = rbox(.1, .5, .9, .04, seatM, -.24, .5, 0, sg); back.rotation.z = -.12;
-    seats.push([x, s]);
-  }
-  for (const x of [-3.35, -.75, 1.85, 4.45]) cyl(.025, .025, H, poleM, x, 0, 0, g, 10);
-  // the stop request strip and a ceiling light row
-  for (let x = -4.5; x < 5; x += 1.8) box(.9, .03, .25, std('#fffbea', { emissive: '#fff1c8', emissiveIntensity: .7 }), x, H - .04, 0, g);
-  const disp = sign('Prochain arrêt : Quai des Lumières', { w: 1.6, h: .2, bg: '#111', fg: '#ffb43a', border: false, glow: .9, font: 'monospace', size: .45 });
-  disp.position.set(L / 2 - .2, H - .3, 0); disp.rotation.y = -Math.PI / 2; g.add(disp);
-  const inner = new THREE.PointLight('#fff4dc', 2, 9, 1.2); inner.position.set(0, 2.2, 0); scene.add(inner);
+  // The bus itself stays still and Paris moves past. It faces +x here.
+  const bus = new THREE.Group(); bus.rotation.y = Math.PI / 2; g.add(bus);
+  const out = shell({ inside: true }); out.position.y = GROUND; bus.add(out, cabin());
+  // things people leave behind, and what Pépin sees from under the seat
+  { const T = drawing('ticket', 256, 128, (c) => { c.fillStyle = '#e9e3f0'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#5c3b7a'; c.fillRect(0, 0, 256, 26); c.fillRect(0, 96, 256, 10); c.font = '700 30px Arial'; c.fillText('Ticket t+', 16, 66); }); for (const [x, z, r] of [[2.95, .2, .5], [-2.1, -.35, 2.2]]) { const t = new THREE.PlaneGeometry(.066, .03); t.rotateX(-Math.PI / 2); const m = put(t, plain('#ffffff', { map: T, roughness: .7 }), x, .004, z, g, false); m.rotation.y = r; } }
 
   // Passengers.
-  const mother = new Human(PEOPLE.mother); mother.seat = .52; mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
-  const child = new Human(PEOPLE.child); child.seat = .52; child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
+  const mother = new Human(PEOPLE.mother); mother.seat = .49; mother.crouch = .5; mother.root.position.set(1.4, 0, -.72); mother.yaw = Math.PI / 2; mother.faceTo = mother.yaw;
+  const child = new Human(PEOPLE.child); child.seat = .49; child.crouch = .35; child.root.position.set(.1, 0, -.72); child.yaw = Math.PI / 2; child.faceTo = child.yaw;
   const stander = new Human(PEOPLE.student); stander.root.position.set(-1.08, 0, .24); stander.yaw = stander.faceTo = Math.PI / 2 + .25;
   stander.grip = new THREE.Vector3(-.75, 1.42, .02);   // holds the pole
-  for (const h of [mother, child, stander]) scene.add(h.root);
+  const driver = new Human(PEOPLE.driver); driver.crouch = .5; driver.seat = .57; driver.root.position.set(4.13, 0, -.62); driver.yaw = driver.faceTo = Math.PI / 2;
+  for (const h of [mother, child, stander, driver]) scene.add(h.root);
 
-  // Paris going past: a row of buildings on the left, the river and the far bank on the right.
-  const town = new THREE.Group(); g.add(town);
-  const fronts = [];
-  for (let i = 0; i < 7; i++) {
-    const w = 9 + (i % 3) * 2;
-    const f = facade(w, { seed: 20 + i, floors: 6, shop: i % 2 ? { name: ['Brasserie', 'Fromagerie', 'Opticien', 'Galerie'][i % 4], color: ['#5a2a2a', '#3f5f3f', '#23345e', '#6a4a2a'][i % 4], awning: '#c8b98f', lit: true } : null });
-    f.position.set(-35 + i * 11, -.12, -9.5); town.add(f); fronts.push(f);
-  }
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 120), std('#5d7a83', { roughness: .15, metalness: .3 }));
-  water.rotation.x = -Math.PI / 2; water.position.set(0, -3.5, 70); g.add(water);
-  const quay = new THREE.Mesh(new THREE.BoxGeometry(400, 3.4, 1.2), std('#cbbd9f', { map: tex(stoneTex(), 100, 1) })); quay.position.set(0, -1.8, 9.5); g.add(quay);
-  const parapet = new THREE.Mesh(new THREE.BoxGeometry(400, .9, .5), std('#d4c7aa', { map: tex(stoneTex(), 100, .3) })); parapet.position.set(0, .3, 9.3); g.add(parapet);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 22), std('#3e3d3c')); road.rotation.x = -Math.PI / 2; road.position.set(0, -.12, 0); g.add(road);
-  const trees = new THREE.Group(); g.add(trees);
-  for (let i = 0; i < 12; i++) { const t = tree(i + 3); t.position.set(-60 + i * 11, -.12, 7.6); t.scale.setScalar(1.1); trees.add(t); }
-  // the far bank and the tower
-  for (let i = 0; i < 9; i++) { const f = facade(12, { seed: 40 + i }); f.position.set(-140 + i * 30, -3.5, 128); f.rotation.y = Math.PI; f.scale.setScalar(1.5); g.add(f); }
-  const tower = eiffel(); tower.position.set(160, -3.5, 330); tower.scale.setScalar(.6); g.add(tower);
+  // Paris going past: building fronts on the left, the river and the far bank on the right.
+  const town = new THREE.Group(); town.userData.dynamic = town.userData.bake = true; g.add(town); // everything that slides at the bus's own speed
+  const flat = (w, d, m, x, y, z, parent = town) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); return put(metric(q, { oz: z }), m, x, y, z, parent); };
+  const names = ['Brasserie', 'Fromagerie', 'Opticien', 'Galerie'], kinds = [0, 1, 2, 3, 4].map(i => facade(11, { seed: 20 + i, shop: i % 2 || i === 4 ? { name: names[i % 4], color: ['#5a2a2a', '#3f5f3f', '#23345e', '#6a4a2a'][i % 4], awning: ['#c8b98f', '#7a2a2a', '#c8b98f', '#2f4a63'][i % 4], lit: true } : null })), fronts = [];
+  for (let i = 0; i < 10; i++) { const f = i < 5 ? kinds[i] : kinds[i - 5].clone(); f.position.set(-49.5 + i * 11, GROUND + .14, -10.5); f.userData.dynamic = f.userData.bake = true; g.add(f); fronts.push(f); }
+  const LONG = 640, X = 220, stone = surface('ashlar', '#e6d8bd'), cap = surface('stone', '#ddd0b8'), granite = surface('stone', '#a3abb8', { rough: .9 }), paving = surface('paving');
+  flat(LONG, 14.6, surface('asphalt'), X, GROUND, .6); flat(LONG, 4.2, paving, X, GROUND + .14, -8.7); flat(LONG, 3, paving, X, GROUND + .14, 8.3);
+  for (const z of [-6.6, 6.8]) box(LONG, .16, .2, granite, X, GROUND - .01, z, town);
+  for (let x = -60; x < 260; x += 6) marking(2.4, .13, 'dash', (c, w, h) => c.fillRect(0, 0, w, h), x, GROUND + .004, 1.9, town);
+  // the river wall, with its parapet
+  put(metric(new THREE.BoxGeometry(LONG, .82, .42)), stone, X, GROUND + .55, 9.8, town); box(LONG, .13, .56, cap, X, GROUND + .94, 9.8, town); put(metric(new THREE.BoxGeometry(LONG, 5, .5)), stone, X, GROUND - 2.4, 9.9, town);
+  const planes = [0, 1, 2, 3].map(i => { const t = tree(i + 3); t.scale.setScalar(1.12); return t; }), trees = [];
+  for (let i = 0; i < 12; i++) { const t = i < 4 ? planes[i] : planes[i % 4].clone(); t.position.set(-55 + i * 11, GROUND + .14, 7.8); t.userData.dynamic = true; g.add(t); trees.push(t); }
+  const lamp = streetLamp(), posts = []; for (let i = 0; i < 4; i++) { const l = i ? lamp.clone() : lamp; l.position.set(-49.5 + i * 33, GROUND + .14, 7.5); l.userData.dynamic = true; g.add(l); posts.push(l); }
+  // the river: green, rippled, moving
+  const rip = ripples(); if (rip) { rip.repeat.set(90, 26); }
+  const water = put(new THREE.PlaneGeometry(1100, 122), plain('#33463c', { roughness: .1, metalness: 0, normalMap: rip, normalScale: new THREE.Vector2(.55, .55), envMapIntensity: 1.3 }), 0, -4.6, 71, g, false); water.rotation.x = -Math.PI / 2; water.userData.dynamic = true;
+  // the far bank: a quay wall, trees and more fronts; it slides more slowly the further it is
+  const far = new THREE.Group(); far.userData.dynamic = true; g.add(far);
+  put(metric(new THREE.BoxGeometry(1100, 5.6, 2)), stone, 0, -2.6, 133, far, false); flat(1100, 40, paving, 0, .2, 153, far);
+  for (let i = 0; i < 30; i++) { const f = kinds[(i * 3) % 5].clone(); f.position.set(-160 + i * 11, .2, 152); f.rotation.y = Math.PI; f.scale.setScalar(1.05); for (const m of [...f.children]) if (m.material?.color?.getHex() < 0x202020) m.removeFromParent(); /* no ironwork at this distance */ far.add(f); if (i % 2 || i % 3) { const t = planes[i % 4].clone(); t.position.set(-160 + i * 11, .2, 137 + (i % 3)); t.scale.setScalar(1.5); far.add(t); } }
+  far.traverse(o => { o.castShadow = false; });
+  const tower = eiffel(); tower.position.set(170, 0, 420); tower.scale.setScalar(.72); tower.userData.dynamic = true; g.add(tower);
   // a stone bridge across the river
-  const bridge = new THREE.Group(); bridge.position.set(40, -3.5, 60); g.add(bridge);
-  box(14, 1.6, 120, std('#cfc2a5', { map: tex(stoneTex(), 4, 30) }), 0, 5.5, 0, bridge);
-  for (let i = -2; i <= 2; i++) { const a = new THREE.Mesh(new THREE.TorusGeometry(9, 1.2, 8, 24, Math.PI), std('#c8bb9e')); a.position.set(0, 0, i * 22); a.rotation.y = Math.PI / 2; bridge.add(a); const p = box(14, 6, 4, std('#c8bb9e'), 0, 0, i * 22 + 11, bridge); }
+  const bridge = new THREE.Group(); bridge.position.set(62, 0, 72); bridge.userData.dynamic = true; g.add(bridge);
+  { const S = new THREE.Shape(); S.moveTo(-61, -5.5); S.lineTo(-61, 1.2); S.quadraticCurveTo(0, 4.2, 61, 1.2); S.lineTo(61, -5.5); for (let i = 2; i >= -2; i--) { const x = i * 24; S.lineTo(x + 10, -5.5); S.absellipse(x, -4.8, 10, 6.4 - Math.abs(i) * .5, 0, Math.PI, false); S.lineTo(x - 10, -5.5); } S.closePath();
+    const e = new THREE.ExtrudeGeometry(S, { depth: 13, bevelEnabled: false, curveSegments: 24 }); e.rotateY(-Math.PI / 2); put(metric(e), stone, 6.5, 0, 0, bridge);
+    for (const x of [-6.6, 6.6]) { sheet(40, 1, (u, v) => { const z = (u - .5) * 122; return [x, 1.2 + 1.5 * (1 - (z / 61) ** 2) + .2 + v * 1.05, z]; }, surface('stone', '#ddd0b8', { side: THREE.DoubleSide }), bridge, 122, 1); for (let i = -2; i < 2; i++) { const p = turned([[2.6, -5.6], [2.6, -2.5], [2.2, -1.6], [0, -1]], cap, x, 0, i * 24 + 12, bridge, 16); p.scale.z = .7; } } }
 
-  lights(scene, { sunPos: [30, 40, 30], sunAt: [0, 0, 0], sunI: 2.6, hemi: .9, shadowSize: 8, mapSize: game.low ? 1024 : 2048 });
+  lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 3.2), sunAt: [0, 0, 0], sunI: 15, hemi: 2, shadowSize: 9, far: 70, mapSize: game.low ? 2048 : 4096 });
 
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
-    spawn: { x: 2.6, y: 0, z: .72, rot: -90 },
-    objective: UI.objBus, humans: [], flags: { ride: true }, cinematic: true,
+    spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
+    objective: UI.objBus, humans: [], people: [mother, child, stander, driver], flags: { ride: true }, cinematic: true,
+    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   let t = 0, speed = 9;
   level.update = (dt) => {
     t += dt;
     // the city slides past; buildings wrap round
     const k = t > 22 ? Math.max(0, 1 - (t - 22) / 3) : 1;
-    const v = speed * k;
-    for (const f of fronts) { f.position.x -= v * dt; if (f.position.x < -45) f.position.x += 77; }
-    trees.position.x -= v * dt; if (trees.position.x < -40) trees.position.x += 44;
-    bridge.position.x -= v * dt * .35; tower.position.x -= v * dt * .02;
+    const v = speed * k; level.speed = v;
+    town.position.x -= v * dt;
+    for (const [list, wrap] of [[fronts, 110], [trees, 132], [posts, 132]]) for (const f of list) { f.position.x -= v * dt; if (f.position.x < -wrap / 2) f.position.x += wrap; }
+    bridge.position.x -= v * dt * .55; far.position.x -= v * dt * .3; tower.position.x -= v * dt * .04;
+    if (rip) rip.offset.set(t * .012, t * .02);
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
-    for (const h of [mother, child, stander]) h.update(dt);
+    for (const h of [mother, child, stander, driver]) h.update(dt);
     if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
   };
   level.intro = [
-    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); game.say('aboard'); game.sound('busRide'); } },
+    { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('loaf', 8); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); game.say('aboard'); } },
     { t: 4.2, fn: () => game.camShot([-1.8, 1.4, .4], [3, 1.2, -6], { slide: [.6, 0, 0] }) },
-    { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.6, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([3.6, .9, -.2], [.4, .7, -.72]); } },
+    { t: 6.5, fn: () => { child.lookAt = new THREE.Vector3(2.42, 0, .72); child.reach = .7; game.say('kid1'); game.camShot([1.3, 1.12, .66], [.6, .78, -.72]); } },
     { t: 9.5, fn: () => { mother.lookAt = new THREE.Vector3(10, 1, 20); game.say('kid2'); } },
     { t: 12.2, fn: () => { child.reach = 0; child.lookAt = new THREE.Vector3(10, 1, 20); game.camShot([-3.5, 1.25, -.9], [30, 3, 60], { slide: [.4, 0, 0] }); } },
-    { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([3.8, .32, -.2], [2.6, .18, .72]); } },
+    { t: 17.5, fn: () => { game.say('stop'); game.sound('ding'); game.camShot([1.98, .25, -.34], [2.36, .16, .7]); } },
     { t: 20.5, fn: () => game.say('smell') },
     { t: 24.5, fn: () => { game.player.posed = false; game.next('office'); } },
   ];

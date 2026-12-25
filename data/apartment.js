@@ -86,7 +86,7 @@ export default {
     { type: 'bistroChair', x: 2.25, z: 5.75, rot: -110 },
     { type: 'bowls', x: 2.8, z: 4.95, rot: 0 },
     { type: 'shelf', x: 1.3, z: 7.88, rot: 180, w: 1.6, y: 1.65 },
-    { type: 'pendant', x: 1.75, z: 5.5, ceiling: true, drop: 1.2, color: '#e8e1d3' },
+    { type: 'pendant', x: 1.75, z: 5.5, ceiling: true, drop: 1.2, color: '#e8e1d3', on: true },
 
     // Entrée
     { type: 'shoeBench', x: 3.66, z: 7.0, rot: 90 },
@@ -95,10 +95,12 @@ export default {
     { type: 'umbrellaStand', x: 6.05, z: 7.75 },
     { type: 'tallMirror', x: 5.83, z: 4.78, rot: 0, id: 'miroir' },
     { type: 'rug', x: 5.4, z: 6.4, w: .9, d: 2.2, a: '#6b3a2a', b: '#d9c39a' },
-    { type: 'pendant', x: 5.4, z: 6.3, ceiling: true, color: '#b8913f', drop: .7 },
+    { type: 'pendant', x: 5.4, z: 6.3, ceiling: true, color: '#b8913f', drop: .7, on: true },
 
     // WC and bathroom
     { type: 'toilet', x: 8.0, z: 7.6, rot: 180 },
+    { type: 'pendant', x: 8.0, z: 6.6, ceiling: true, drop: .4, on: true },
+    { type: 'pendant', x: 9.5, z: 6.5, ceiling: true, drop: .4, on: true },
     { type: 'tub', x: 10.5, z: 6.4 },
     { type: 'pedestalSink', x: 9.2, z: 7.7, rot: 180 },
     { type: 'towelRail', x: 8.68, z: 5.6, rot: 90 },

@@ -5,37 +5,32 @@ import L from '../../data/apartment.js';
 import { buildApartment } from '../apartment.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
-import { lights } from './common.js';
+import { lights, shaft } from './common.js';
+import { sky } from '../town.js';
+import { HOME_MODELS } from '../props.js';
 import { UI } from '../lines.js';
+
+export const MODELS = [...HOME_MODELS];
 
 export function build(game) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#cfd8dc');
   const world = new World();
   const { group, tags } = buildApartment(L, world);
   scene.add(group);
   const B = tags.bounds;
 
-  // Morning light through the street windows, plus a soft fill in each room.
-  const { sun, hemi } = lights(scene, { sunPos: [1.5, 8.5, -7.5], sunAt: [4, 0, 3.5], sunI: 3.4, hemi: .75, sky: '#e9eef2', ground: '#7a5a40', shadowSize: 8, mapSize: game.low ? 1024 : 2048 });
-  for (const r of L.rooms) {
-    const p = new THREE.PointLight('#ffe9cf', r.w * r.d > 10 ? 3.2 : 1.6, Math.max(r.w, r.d) * 1.6, 1.2);
-    p.position.set(r.x + r.w / 2, B.ceiling - .5, r.z + r.d / 2); scene.add(p);
-  }
-  // soft beams of light from the windows
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff1d6', transparent: true, opacity: .055, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-  for (const id of ['fenetre1', 'fenetre2', 'fenetre3']) {
-    const o = tags.doors[id]; if (!o) continue;
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(o.w, 2.6, 3.2), beamMat);
-    beam.position.set(o.mid, 1.3, 1.1); beam.rotation.x = -.62; beam.position.z = 1.45; beam.position.y = 1.0;
-    scene.add(beam);
-  }
+  // Morning sun through the street windows. Everything it bounces off is in art/light/home.bin.
+  const SUN = [-2.5, 5.5, -8];
+  lights(scene, { sun: '#ffe9cc', sunPos: [4 + SUN[0] * 1.6, 1 + SUN[1] * 1.6, 2.5 + SUN[2] * 1.6], sunAt: [4, 1, 2.5], sunI: 17, hemi: 2, sky: '#e9eef2', ground: '#7a5a40', shadowSize: 7.5, mapSize: game.low ? 2048 : 4096 });
+  sky(scene, { sun: SUN });
+  const shafts = [];
+  for (const id of ['fenetre1', 'fenetre2', 'fenetre3']) { const o = tags.doors[id]; if (o) shafts.push(shaft(scene, [o.mid, .5 + (o.h - .5) / 2, -.05], o.w - .16, o.h - .55, SUN)); }
 
   // The tall mirror in the hall gets a real reflection.
   const mirror = tags.items.miroir?.tag?.mirror;
   let reflector = null;
   if (mirror && game.renderer) {
-    const res = game.low ? 384 : 768;
+    const res = game.low ? 512 : 1024;
     reflector = new Reflector(new THREE.PlaneGeometry(mirror.w, mirror.h), { textureWidth: res, textureHeight: Math.round(res * mirror.h / mirror.w), color: 0xc7c4bc, clipBias: .003 });
     reflector.position.set(0, mirror.y, .03);
     mirror.group.add(reflector);
@@ -55,7 +50,8 @@ export function build(game) {
     id: 'home', scene, world, blockers: tags.camBlockers,
     camOpts: { ceiling: B.ceiling, floor: 0 },
     spawn: { x: 4.95, y: 0, z: 5.75, rot: 160 },
-    objective: UI.objHome, humans: [], tags, reflector, mirrorSpot, owner,
+    objective: UI.objHome, humans: [], people: [owner], tags, reflector, mirrorSpot, owner,
+    light: { exposure: 1.2, adapt: .32, sun: SUN, sky: 2.3, lamps: L.items.filter(i => i.type === 'pendant' && i.on).map(i => ({ pos: [i.x, B.ceiling - Math.max(i.drop || .9, .75) + .1, i.z], color: [1, .86, .7], power: i.x > 7.5 ? 4 : 6.5, r: .17 })), box: [[-.5, 0, -1.5], [11.5, 3.12, 10.9]], cell: .125, probes: L.rooms.map(r => ({ pos: [r.x + r.w / 2 + (r.id === 'salon' ? .9 : 0), 1.45, r.z + r.d / 2 + (r.id === 'salon' ? 1.1 : 0)], min: [r.x, 0, r.z], max: [r.x + r.w, B.ceiling, r.z + r.d] })).concat({ pos: [5, 3, -5] }) },
     flags: {},
   };
 
@@ -131,7 +127,7 @@ export function build(game) {
   ];
 
   level.update = (dt) => {
-    owner.update(dt);
+    owner.update(dt); for (const s of shafts) s.tick(game.time);
     if (!level.flags.open) {
       const k = front.open + (doorTarget.v - front.open) * Math.min(1, dt * 3);
       if (Math.abs(doorTarget.v - front.open) > .001) setDoor(k);

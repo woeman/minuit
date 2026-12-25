@@ -27,26 +27,36 @@ Modes on the title screen: **Jouer** (play), **Regarde-moi jouer** (the game pla
 | `data/apartment.js` | **The apartment's layout**: rooms, walls, doors, windows and furniture, in metres. Change this file to match a real flat. |
 | `js/main.js` | Start-up, the game loop, modes and level switching. |
 | `js/cat.js` | Pépin: his animation, poses and look. |
+| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
-| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |
 | `js/props.js` | Furniture and fittings. |
+| `js/town.js`, `js/vehicle.js` | Building fronts, shops, trees and street furniture; the 38 bus, inside and out. |
+| `js/shapes.js` | Shape helpers: soft-edged boxes, turned legs, mouldings, cloth, pillows. |
+| `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
 | `js/levels/` | The building's hall, the street and bus, and the workplace. |
 | `js/lines.js` | Every line of French dialogue with its English subtitle. |
-| `js/photo.js` | The lost-and-found photo screen. |
-| `js/materials.js` | Textures painted in code. Real art goes in `art/` and is listed in `ART_OVERRIDES`. |
+| `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Regarde-moi jouer": plays each level from a list of steps kept in the level file. |
-| `js/audio.js` | Meows, purrs, doors, the bus and a quiet waltz, all made on the fly with Web Audio. |
+| `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
+| `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
 | `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
-## Swapping in art
+## Changing the light
 
-Textures are drawn in code as stand-ins. To use a picture instead, save it in `art/` and add a line to `ART_OVERRIDES` in `js/materials.js`, for example `parquet: 'art/parquet.jpg'`.
+Daylight that bounces round the rooms is worked out ahead of time and kept in `art/light/<level>.bin`. After moving walls, windows or furniture (for example in `data/apartment.js`), make it again:
+
+```
+THREE_DIR=node_modules/three node tools/light/export.cjs /tmp/lx home
+python3 tools/light/bake.py /tmp/lx home 200
+```
+
+The first command needs Playwright and three 0.170.0, the second numpy, numba, scipy, embreex and Pillow. It takes a few minutes. The game still runs with an old or missing file, only with the light in the wrong places.
 
 ## The levels
 

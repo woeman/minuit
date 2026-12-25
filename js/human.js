@@ -49,7 +49,7 @@ export class Human {
   constructor(look = PEOPLE.resident) {
     this.look = look;
     this.id = Object.keys(PEOPLE).find(k => PEOPLE[k] === look) || 'resident';
-    this.root = new THREE.Group();
+    this.root = new THREE.Group(); this.root.userData.dynamic = this.root.userData.mover = true;   // see look.js
     this.speed = 0; this.yaw = 0;
     this.path = []; this.pi = 0; this.wait = 0; this.loop = false;
     this.headYaw = 0; this.headTarget = 0; this.scan = 0;

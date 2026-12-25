@@ -8,16 +8,16 @@ import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const touch = matchMedia('(pointer: coarse)').matches;
-const low = touch || Math.min(innerWidth, innerHeight) < 700;
+const low = touch || Math.min(innerWidth, innerHeight) < 480;
 document.body.classList.toggle('touch', touch);
 
 // ---------- renderer ----------
-const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.4 : 2));
+const renderer = new THREE.WebGLRenderer({ antialias: low, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.6 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.prepend(renderer.domElement);
@@ -166,7 +166,7 @@ $('#bReplay').onclick = () => startGame(false);
 $('#bMenu').onclick = () => toTitle();
 $('#bQuit').onclick = () => toTitle();
 $('#bResume').onclick = () => pause(false);
-$('#bRestart').onclick = () => { pause(false); G.load(G.levelId); };
+$('#bRestart').onclick = () => { pause(false); G.next(G.levelId); };
 $('#bPause').onclick = () => pause(true);
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
@@ -178,7 +178,10 @@ function openMirror() {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
   G.watch = false; ui.watch(false); input.enabled = true;
-  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') G.load('home', { backdrop: true });
+  if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') return G.open('home', { backdrop: true }, atMirror);
+  atMirror();
+}
+function atMirror() {
   G.level.owner.root.visible = false;
   G.fromTitle = true;
   G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
@@ -200,16 +203,17 @@ function pause(on) {
 }
 
 // The title screen shows the flat in the morning, Pépin asleep on the rug.
-function backdrop() {
-  G.load('home', { backdrop: true });
+function backdrop() { return G.open('home', { backdrop: true }, dozing); }
+function dozing() {
   G.mode = 'title';
-  G.player.place(2.9, 0, 1.6, 60); G.player.posed = true; G.cat.setPose('curl', 50);
+  G.player.place(2.45, 0, 1.35, 150); G.player.posed = true; G.cat.setPose('curl', 50);
   G.level.owner.root.visible = false;
   let a = 0;
   G.rig.fixed = (dt) => {
     a += dt;
-    G.camera.position.set(1.6 + Math.sin(a * .06) * .22, .72 + Math.sin(a * .09) * .05, .5 + Math.cos(a * .05) * .04);
-    G.camera.lookAt(3.0, .22, 2.0);
+    G.camera.position.set(3.3 + Math.sin(a * .06) * .12, .56 + Math.sin(a * .09) * .03, .55 + Math.cos(a * .05) * .04);
+    // the menu covers the left of a wide screen, so he sleeps on the right; on a tall one he is in the middle
+    if (G.camera.aspect > 1) G.camera.lookAt(2.3, .27, 2.4); else G.camera.lookAt(2.4, .48, 1.55);
   };
 }
 
@@ -231,6 +235,7 @@ addEventListener('pointerdown', () => audio.start(), { once: true });
 // ---------- size ----------
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
+  G.look.resize();
   G.camera.aspect = innerWidth / innerHeight;
   G.camera.fov = innerWidth < innerHeight ? 68 : 55;
   G.camera.updateProjectionMatrix();
@@ -240,11 +245,19 @@ addEventListener('resize', resize);
 resize();
 
 // ---------- loop ----------
-backdrop();
-let last = performance.now();
+backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
+// If the picture cannot keep up, draw it with fewer pixels, a step at a time. It never drops below what still looks sharp enough.
+const full = renderer.getPixelRatio(), steps = [1, .84, .7, .58]; let step = 0, frames = 0, since = performance.now(), slow = 0;
+function pace(now) {
+  if (G.loading || paused || document.hidden || now - since > 4000) { frames = 0; since = now; slow = 0; return; }
+  frames++; if (now - since < 1500) return;
+  const fps = frames * 1000 / (now - since); frames = 0; since = now; slow = fps < (low ? 28 : 42) ? slow + 1 : 0;
+  if (slow >= 2 && step < steps.length - 1) { slow = 0; step++; renderer.setPixelRatio(full * steps[step]); G.look.resize(); }
+}
+let last = performance.now(), odd = false;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = (now - last) / 1000; last = now;
+  const now = performance.now(), dt = (now - last) / 1000; last = now; pace(now);
   if (!paused) G.update(dt); else input.endFrame();
+  if (low) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every other frame on phones
   G.render();
 });
-setTimeout(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); }, 300);
