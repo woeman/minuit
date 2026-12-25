@@ -122,7 +122,7 @@ export class Duel {
   say(key, over = false, back = false) { const G = this.game; if (over) { G.lineQ = []; G.lineT = 0; } else if (G.talking) return; G.say(key, { plain: !back }); }
   turnOf(list) { const i = this.told[list[0]] = (this.told[list[0]] ?? -1) + 1; return list[i % list.length]; }
   // How to play, the first couple of times each thing happens
-  tip(id, text, key) { const n = this.told['tip' + id] = (this.told['tip' + id] || 0) + 1; this.hint = n > 2 ? null : { text, key }; this.hintT = 2.6; this.show(); }
+  tip(id, text, key) { if (key === DODGE && !this.game.player.dash) key = null; const n = this.told['tip' + id] = (this.told['tip' + id] || 0) + 1; this.hint = n > 2 ? null : { text, key }; this.hintT = 2.6; this.show(); }
   show(card) {
     const G = this.game, d = this.plan.map((k, i) => i < this.round ? 0 : i > this.round ? 1 : clamp(this.dignity / ROUNDS[k].dignity, 0, 1));
     G.ui.duel?.({ patience: this.patience, of: PATIENCE, dignity: d, tip: G.watch ? null : this.hint, ...card && { card } });
@@ -408,7 +408,7 @@ export class Duel {
       return d > .58 ? go(a + Math.PI) : { ...no, act: this.wait < -.08 };
     }
     if (this.m === 'slap' && this.set) return off();
-    if (this.m === 'pounce' && this.mt > .8 || this.m === 'lunge' && this.mt > .72) { if (this.mt < 1 && G.player.dash?.()) return no; return go(side(a)); }
+    if (this.m === 'pounce' && this.mt > .8 || this.m === 'lunge' && this.mt > .72) { const w = side(a); if (G.player.dash?.(V(Math.sin(w), 0, Math.cos(w)))) return no; return go(w); }
     if (this.m === 'spin') return this.mt > .62 && this.mt < .7 ? { ...no, jump: true } : no;
     if (d < .8) return off(); if (d > 1.5) return go(a + Math.PI, .6); return no;
   }

@@ -13,7 +13,7 @@ export function showDuel(s) {
   const paws = el.querySelector('.paws'); if (paws.children.length !== s.of) paws.innerHTML = PAW.repeat(s.of);
   [...paws.children].forEach((p, i) => p.classList.toggle('gone', i >= s.patience)); paws.setAttribute('aria-label', `${s.patience} of ${s.of}`);
   el.querySelectorAll('.bars span').forEach((b, i) => { b.hidden = i >= s.dignity.length; b.style.setProperty('--left', s.dignity[i] ?? 0); });
-  const tip = el.querySelector('.tip'); tip.classList.toggle('on', !!s.tip); if (s.tip) { const k = tip.querySelector('kbd'); k.textContent = touch ? TOUCH[s.tip.key] || '' : s.tip.key || ''; k.hidden = !s.tip.key; tip.querySelector('span').textContent = s.tip.text; }
+  const tip = el.querySelector('.tip'); tip.classList.toggle('on', !!s.tip); if (s.tip) { const k = tip.querySelector('kbd'); const there = !touch || [...document.querySelectorAll('[data-btn]')].some(b => b.textContent === TOUCH[s.tip.key]); k.textContent = touch ? TOUCH[s.tip.key] || '' : s.tip.key || ''; k.hidden = !s.tip.key || !there; tip.querySelector('span').textContent = s.tip.text; }
   if (s.card) {
     const c = el.querySelector('.card'); c.querySelector('b').textContent = s.card[0]; c.querySelector('span').textContent = s.card[1];
     c.classList.add('on'); clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1400);

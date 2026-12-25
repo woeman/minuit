@@ -41,7 +41,7 @@ for (const t of ['{', 'null', '[]', '{"plans":[],"judged":3,"by":null}', '{"call
 { wipe(); check(MEDALS.every(m => { const [n, of] = m.have(record); return n < of && of > 0; }), `${MEDALS.length} medals, none won to begin with`);
   const { MIRROR_POSES } = await import('../js/cat.js'), { WARDROBE } = await import('../js/outfits.js'), D = record.data;
   for (const a of ATTEMPTS) D.plans[a.id] = { done: 1, best: 80, unseen: 1 }; for (const k in JUDGE) D.judged[k] = 'home'; D.called = [...NAMES]; D.mischief = Object.keys(CRIMES); D.found = KEEPSAKES.map(k => k.id); D.poses = MIRROR_POSES.map(p => p[0]);
-  D.worn = Object.entries(WARDROBE).flatMap(([s, l]) => l.filter(k => k.key).map(k => `${s}:${k.key}`)); D.by = { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 }; Object.assign(D, { pigeons: 50, stared: 1, moans: 100, attempt: 60 }); record.save();
+  D.worn = Object.entries(WARDROBE).flatMap(([s, l]) => l.filter(k => k.key).map(k => `${s}:${k.key}`)); D.by = { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 }; Object.assign(D, { pigeons: 50, stared: 1, duels: 1, moans: 100, attempt: 60 }); record.save();
   check(MEDALS.every(m => D.medals[m.id]), 'every medal can be won'); }
 check(new Set(MEDALS.map(m => m.id)).size === MEDALS.length && MEDALS.every(m => m.name && m.how && m.say && m.glyph), 'every medal has its words');
 check(Object.keys(CRIMES).every(k => BILL[k]) && ATTEMPTS.every(a => a.levels.every(l => PLACES[l])), 'every crime and every place has a name');
