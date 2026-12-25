@@ -17,7 +17,7 @@ def plain(s):
 for l in json.load(open(a.lines)):
     if not os.path.exists(os.path.join(a.out, l['key'] + '.mp3')) or zlib.crc32(l['key'].encode()) % n != i or (a.who and a.who != l['who']): continue
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(a.out, l['key'] + '.mp3'), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-    cat = l['who'] == 'pepin'
+    cat = l['who'] in ('pepin', 'cilla', 'gaz', 'tape')
     s, _ = m.transcribe(np.frombuffer(pcm, np.float32), language='en' if cat else 'fr', beam_size=2, condition_on_previous_text=False); got = ' '.join(x.text.strip() for x in s)
     want = plain(re.sub(r"‘(.*?)’(?![^\W\d_])", '', l['text']) if cat else l['text']); g = plain(got)
     same = sum(b.size for b in difflib.SequenceMatcher(None, want, g, False).get_matching_blocks() if b.size > 1) / max(1, len(want))

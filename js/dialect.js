@@ -46,7 +46,7 @@ export function broad(text) {
     return bit.replace(/(?<![\p{L}])(t’)?([\p{L}]+(?:’[\p{L}]+)*)/gu, (m, t = '', w) => {
       let x = WORDS[w.toLowerCase()];
       if (w === 'I') x = 'Ah'; else x = x ? like(w, x) : w;
-      if (x === w && /[a-z]{2}ing$/i.test(w) && !/^(thing|string|spring|king|ring|sing|bring|wing)s?$/.test(w)) x = w.slice(0, -1) + '’';
+      if (x === w && /[a-z]{2}ing$/i.test(w) && !/^(thing|string|spring|king|ring|sing|bring|wing|swing)s?$/i.test(w)) x = w.slice(0, -1) + '’';
       if (/^h[aeiouy]/i.test(x) && !/^(ha$|honest|hour|heir)/i.test(x)) x = '’' + like(x, x.slice(1));   // nobody up there has an aitch
       return t + x;
     });
