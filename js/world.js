@@ -7,6 +7,8 @@ export const REACH = 1.0;     // how high he can jump up
 export const LEAP = 1.5;      // how far he can jump across
 export const RAD = .1;        // his body radius for collisions
 
+const SOLID = new Set(['wall', 'glass', 'frontdoor', 'door', 'facade']);
+
 export class World {
   constructor() {
     this.boxes = [];     // { min:[x,y,z], max:[x,y,z], tag, on }
@@ -47,12 +49,20 @@ export class World {
   }
 
   // Is a circle of radius r at (x, z) at height y blocked by something taller than a step?
-  blocked(x, z, y, r = RAD, h = .3) {
+  // Given where he is now (x0, z0), a box he is already touching only counts if the step takes him further into it,
+  // so he can always walk away from something he has landed against.
+  blocked(x, z, y, r = RAD, h = .3, x0, z0) {
     for (const b of this.boxes) {
       if (!b.on) continue;
       if (b.max[1] <= y + STEP || b.min[1] >= y + h) continue;
       const cx = Math.max(b.min[0], Math.min(x, b.max[0])), cz = Math.max(b.min[2], Math.min(z, b.max[2]));
-      if ((cx - x) ** 2 + (cz - z) ** 2 < r * r) return b;
+      const d = (cx - x) ** 2 + (cz - z) ** 2;
+      if (d >= r * r) continue;
+      if (x0 != null) {
+        const ax = Math.max(b.min[0], Math.min(x0, b.max[0])), az = Math.max(b.min[2], Math.min(z0, b.max[2]));
+        const was = (ax - x0) ** 2 + (az - z0) ** 2; if (was < r * r && d >= was - 1e-9) continue;
+      }
+      return b;
     }
     return null;
   }
@@ -69,6 +79,7 @@ export class World {
       if (p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2]) continue;
       // the top must be wide enough to stand on
       if (b.max[0] - b.min[0] < .14 || b.max[2] - b.min[2] < .14) continue;
+      if (b.tag === 'wall' && top > 1.5) continue;   // the top of a wall is no place for a cat
       // nearest point of the top, a little inside the edge
       const m = .1;
       const tx = Math.max(b.min[0] + Math.min(m, (b.max[0] - b.min[0]) / 2), Math.min(p.x + dx * .35, b.max[0] - Math.min(m, (b.max[0] - b.min[0]) / 2)));
@@ -79,10 +90,26 @@ export class World {
       if (facing < .55) continue;
       // nothing taller in the way at the landing spot
       if (this.blocked(tx, tz, top, .08, .25)) continue;
+      if (this.walled(p, { x: tx, y: top, z: tz }, b)) continue;
       const score = d - facing * .6 + (top - p.y) * .2;
       if (!best || score < best.score) best = { x: tx, y: top, z: tz, score, box: b };
     }
     return best;
+  }
+
+  // Is there a wall, a shut door or a window between two places he might jump between?
+  walled(a, b, ignore) {
+    const from = new THREE.Vector3(a.x, a.y + .2, a.z), d = new THREE.Vector3(b.x, b.y + .15, b.z).sub(from);
+    return this.boxes.some(x => x.on && x !== ignore && SOLID.has(x.tag) && segBox(from, d, x.min, x.max));
+  }
+
+  // Is this point inside something? tall: only count things that reach at least this high, and leave out thin poles.
+  inside(p, tall = -1e9) {
+    for (const b of this.boxes) {
+      if (!b.on || b.max[1] < tall || tall > -1e9 && b.max[0] - b.min[0] < .5 && b.max[2] - b.min[2] < .5) continue;
+      if (p.x > b.min[0] - .04 && p.x < b.max[0] + .04 && p.z > b.min[2] - .04 && p.z < b.max[2] + .04 && p.y > b.min[1] - .04 && p.y < b.max[1] + .04) return b;
+    }
+    return null;
   }
 
   // Is the straight line from a to b (both Vector3) clear of boxes taller than "minTop"?

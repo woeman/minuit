@@ -19,6 +19,8 @@ export const DEFAULT_LOOK = {
   tag: '#c9a24c',      // brass tag
   socks: false,        // white paws
   locket: false,       // white chest patch
+  hat: null,           // what he is wearing, from WARDROBE in outfits.js, such as 'cap:grey'
+  scarf: null,
 };
 
 // [name, value], and for the collar its French name, for the lost-and-found poster

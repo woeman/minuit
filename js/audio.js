@@ -6,6 +6,8 @@ import { Soundscape } from './soundscape.js';
 const TAKES = {
   meow: [['meow', .5, () => .92 + Math.random() * .2]], grumble: [['meow', .3, () => .56 + Math.random() * .12]], clink: [['cup', .5, 1], ['cup', .35, 1.12, .4]], crunch: [['eat', .5, 1.15], ['eat', .5, 1.3, .8]], scratch: [0, .13, .27, .4, .55].map((w, i) => ['scratch', .4, .8 + i * .05, w]),
   handle: [['latch', .7, 1]], keys: [['latch', .3, 1.9], ['latch', .25, 2.2, .12], ['latch', .2, 2.05, .25]], creak: [['open', .6, .9], ['creak', .35, .8, .25]], slam: [['close', .9, .9], ['thud', .6, .7, .02]], bigdoor: [['latch', .7, .7], ['creak', .5, .6, .3], ['thud', .5, .55, 1.3]], ding: [['ding', .45, 1]],
+  nudge: [['glass', .4, () => 1.3 + Math.random() * .2]], nudgeMetal: [['clang', .16, 1.7]], nudgeCard: [['card', .3, 1.6]], smash: [['smash', .75, 1], ['smash', .5, 1.25, .05], ['glass', .35, 1.5, .16], ['glass', .25, 1.8, .3], ['glass', .18, 2.1, .46]],
+  crash: [['china', .7, 1], ['smash', .4, .85, .03], ['china', .3, 1.7, .17], ['china', .2, 2.1, .33]], clang: [['clang', .6, () => .8 + Math.random() * .15]], crumple: [['card', .55, .8], ['soft', .3, .8, .08]], rake: [['scratch', .4, () => .85 + Math.random() * .25], ['rip', .3, () => .75 + Math.random() * .2, .06]],
   tap: [0, .22, .44].map(w => ['glass', .5, () => 1.1 + Math.random() * .1, w]), pad: [['soft', .4, 1.2], ['soft', .3, 1.35, .06]], thump: [['land', .55, 1.1], ['soft', .4, 1, .07]],
 };
 export class Audio {
@@ -62,6 +64,14 @@ export class Audio {
   clink() { this.tone(2900, .25, 'sine', .12); this.tone(4100, .2, 'sine', .08, .01, .02); this.tone(2600, .3, 'sine', .1, .01, .42); this.noise(.08, 5000, 2, 'bandpass', .2, .002, .42); }
   crunch() { for (let i = 0; i < 6; i++) this.noise(.04, 2500 + Math.random() * 2000, 1, 'bandpass', .25, .002, i * .18 + Math.random() * .05); }
   coo() { for (let i = 0; i < 3; i++) this.tone(430, .22, 'sine', .08, .05, i * .35, 380); }
+  nudge() { this.tone(2700, .12, 'sine', .08); }
+  nudgeMetal() { this.tone(1500, .1, 'triangle', .06); }
+  nudgeCard() { this.noise(.06, 900, 1, 'bandpass', .15); }
+  smash() { this.noise(.25, 5200, .8, 'highpass', .4, .002); for (let i = 0; i < 6; i++) this.tone(2400 + Math.random() * 3200, .12, 'sine', .07, .002, .03 + Math.random() * .35); }
+  crash() { this.noise(.2, 2200, .7, 'bandpass', .5, .002); for (let i = 0; i < 5; i++) this.tone(1100 + Math.random() * 1500, .08, 'triangle', .07, .002, .03 + Math.random() * .3); }
+  clang() { this.tone(640, .5, 'triangle', .14, .002); this.tone(1730, .35, 'sine', .08, .002); }
+  crumple() { for (let i = 0; i < 4; i++) this.noise(.06, 700 + Math.random() * 900, 1, 'bandpass', .2, .004, i * .06); }
+  rake() { this.noise(.22, 2600, 1.2, 'bandpass', .22, .02); }
   scratch() { for (let i = 0; i < 8; i++) this.noise(.06, 3500, 1.5, 'bandpass', .18, .01, i * .11); }
   keys() { for (let i = 0; i < 4; i++) this.tone(3200 + i * 370, .09, 'sine', .06, .002, i * .07); }
   handle() { this.noise(.05, 2200, 4, 'bandpass', .4); this.noise(.06, 900, 3, 'bandpass', .3, .002, .12); }
@@ -70,6 +80,7 @@ export class Audio {
   bigdoor() { this.tone(110, 1.5, 'sawtooth', .04, .3, 0, 80); this.noise(1.4, 300, 6, 'bandpass', .05, .3); }
   doors() { this.noise(.9, 2600, .6, 'highpass', .13, .03); this.noise(.12, 180, 1, 'lowpass', .5, .004, .75); this.tone(880, .12, 'square', .02, .005, .02); } // air, then the leaves meet
   ding() { this.tone(988, .6, 'sine', .12); this.tone(784, .8, 'sine', .12, .01, .35); }
+  shutter() { this.noise(.03, 4200, 2, 'bandpass', .3, .001); this.noise(.04, 2600, 2, 'bandpass', .22, .002, .07); }
   // jumping: claws and a push of air, then soft paws or a heavier landing
   leap() { this.noise(.05, 2600, 1.2, 'bandpass', .07, .004); this.noise(.16, 700, .8, 'bandpass', .06, .04, .02); }
   pad() { this.noise(.07, 260, .9, 'lowpass', .28, .003); this.noise(.06, 220, .9, 'lowpass', .2, .003, .07); }

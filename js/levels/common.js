@@ -19,7 +19,7 @@ export function lights(scene, o = {}) {
   scene.add(sun, sun.target);
   // moves the shadows along with Pépin, in whole shadow pixels so that their edges stay still
   const from = sun.position.clone().sub(sun.target.position), m = new THREE.Matrix4().lookAt(from, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Vector3(); m.extractBasis(a, b, c);
-  const follow = (x, z) => { const px = 2 * S / sun.shadow.mapSize.x; t.set(x, 0, z); const u = t.dot(a), v = t.dot(b); t.addScaledVector(a, Math.round(u / px) * px - u).addScaledVector(b, Math.round(v / px) * px - v); sun.target.position.copy(t); sun.position.copy(t).add(from); };
+  const follow = (x, z) => { const p1 = 2 * S / sun.shadow.mapSize.x, px = p1 * Math.round(.8 / p1); /* long strides, because each one redraws the shadows of everything */ t.set(x, 0, z); const u = t.dot(a), v = t.dot(b); t.addScaledVector(a, Math.round(u / px) * px - u).addScaledVector(b, Math.round(v / px) * px - v); sun.target.position.copy(t); sun.position.copy(t).add(from); };
   return { hemi, sun, follow };
 }
 

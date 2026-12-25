@@ -11,6 +11,7 @@ import { surface, plain, metric, model } from '../assets.js';
 import { M } from '../materials.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long', 'light.pendant-industrial', 'plant.floor-tall', 'plant.floor-02', 'plant.table', 'decor.vase-ceramic', 'chair.dining'];
 const SUN = [-14, 13, -8];
@@ -45,7 +46,7 @@ export function build(game) {
   for (let i = 0; i < 6; i++) { const p = put(new THREE.PlaneGeometry(1.44, 2.34), glassM, -3.25 + i * 1.5, 1.8, .1, g, false); p.rotation.y = Math.PI; }
   for (let i = 0; i <= 6; i++) { rbox(.06, 2.4, .1, .006, frameM, -4 + i * 1.5, .6, .1, g); } for (const y of [.6, 2.35, 2.94]) rbox(9, .055, .09, .006, frameM, .5, y, .1, g);
   world.add([-4, .6, .05], [5, 3.0, .15], 'glass');
-  world.add([-20, 0, .3], [20, 4, 1], 'wall');
+  world.add([-20, 0, .3], [20, 4, 1], 'wall'); for (const x of [-19.5, 19]) world.add([x, 0, -5.4], [x + .5, 4, 1], 'wall');   // and in this bit of street
   { const T = drawing('atelier', 2048, 256, (c) => { c.clearRect(0, 0, 2048, 256); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600 168px "Cormorant Garamond", Georgia, serif'; c.fillText('ATELIER MOREL', 1024, 104); c.font = '500 52px "Cormorant Garamond", Georgia, serif'; c.fillText('A R C H I T E C T U R E', 1024, 220); }); // painted on the lintel
     rbox(3.9, .56, .03, .006, frameM, .5, 3.08, -.005, g); const p = put(new THREE.PlaneGeometry(3.6, .45), plain('#e9e0c8', { map: T, alphaTest: .4, roughness: .5, metalness: .2 }), .5, 3.36, -.024, g, false); p.rotation.y = Math.PI; }
   // the door
@@ -97,13 +98,17 @@ export function build(game) {
     objective: UI.objOffice, humans: [], people: [owner, ines], flags: {},
     light: { exposure: .76, sun: SUN, sky: 2, lamps, box: [[-15, 0, -8.6], [12, 3.3, 6.2]], cell: .2, probes: [{ pos: [-7, 1.6, -3] }, { pos: [1.4, 1.5, -2.2] }, { pos: [8, 1.6, -3] }, { pos: [1.2, 1.7, 3], min: [-4.45, 0, .2], max: [7.35, 3.1, 6.15] }] },
   };
-  level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Knock for t\u2019English', once: true, used: false, fn: () => reunion() }];
+  level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Knock for t\u2019English', once: true, used: false, when: () => !level.flags.knocked, fn: () => reunion() }];
+  // knocking at the poster itself: he trots along the ledge to where the English must be sitting
+  level.spots.push({ pos: new THREE.Vector3(-.25, .62, -.12), r: .7, label: 'Knock for t\u2019English', once: true, used: false, when: () => !level.flags.knocked, fn: () => reunion() });
 
   level.spots.push(...[['bakery', -11.8, -.5], ['bike', 7.2, -3.6], ['bstop', -9.2, -4.2]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8)));
 
   function reunion() {
     const P = game.player;
-    P.locked = true; P.posed = true; game.cat.setPose('meerkat', 5);
+    level.flags.knocked = true;
+    if (Math.abs(P.pos.x - 1.4) > .55) { P.jumpTo(new THREE.Vector3(1.4, .62, -.13), () => reunion()); return; }
+    P.locked = true; P.posed = true; P.yaw = 0; game.cat.setPose('meerkat', 5);
     game.say('tap'); game.sound('tap');
     game.cutscene([
       { t: .2, fn: () => game.camShot([3.2, 1.2, -2.8], [1.4, 1.0, .5]) },
@@ -111,18 +116,26 @@ export function build(game) {
       { t: 2.6, fn: () => { owner.lookAt = P.pos.clone(); game.cat.setPose('scorn', 5); } },
       { t: 3.0, fn: () => game.say('realise') },
       { t: 4.6, hush: true, fn: () => { owner.lookAt = null; owner.setPath([{ x: 3.6, z: 1.2 }, { x: 6.2, z: .6 }, { x: 6.2, z: -.6 }, { x: 2.42, z: -.62, face: 285 }]); owner.walk = 1.9; game.camShot([-.4, 1.0, -2.3], [2.4, .95, -.2]); } },
-      { t: 8.8, fn: () => { owner.lookAt = P.pos.clone(); game.say('what'); game.sound('gasp'); game.camShot([-.2, 1.15, -2.6], [1.6, .9, -.3]); } },
+      { t: 8.8, fn: () => { owner.lookAt = P.pos.clone(); game.say('what'); game.sound('gasp'); game.camShot([-.55, 1.08, -.6], [1.95, .98, -.36]); } },
       { t: 10.4, fn: () => { ines.crouch = 0; ines.faceTo = Math.PI; ines.setPath([{ x: 3.8, z: 1.0 }, { x: 6.1, z: .3, face: 200 }]); } },
       { t: 11.4, hush: true, fn: () => { game.say('ines'); owner.reach = 1; owner.crouch = .25; } },
       { t: 12.6, fn: () => { owner.carry = true; owner.reach = 0; owner.crouch = 0; owner.lookAt = null; game.carry(owner); owner.faceTo = Math.PI * 1.12; } },
       { t: 13.6, hush: true, fn: () => { game.camShot([1.5, 1.38, -2.05], [2.32, 1.27, -.6], { slide: [.12, 0, 0] }); game.say('poster'); } },
-      { t: 15.4, hush: true, fn: () => { game.say('home'); game.camShot([-6.4, 1.15, -3.2], [-1.5, 1.2, -2.2]); owner.faceTo = null; owner.walk = 1.05; owner.setPath([{ x: 1.4, z: -2.2 }, { x: -9, z: -2.9 }]); } },
+      { t: 15.4, hush: true, fn: () => { game.say('home'); game.camShot([-8.2, 1.15, -3.2], [-3, 1.2, -2.4]); owner.faceTo = null; owner.walk = .95; owner.setPath([{ x: 1.4, z: -2.2 }, { x: -7, z: -2.5 }]); } },
       { t: 20.5, hush: true, fn: () => game.next('home', false, { scene: 'homecoming' }) },
     ]);
   }
 
+  // The shower that wet the last street has just gone over; pigeons at the baker's door, a neighbour on his way. See js/life/
+  const awn = [[-16.9, -7.1], [9.1, 18.9]].map(([a, b]) => [a, 2.79, -1.23, b]);
+  const life = new Life(game, level, {
+    weather: { light: sunlight, area: [-20, -18, 20, 6.4], after: true, drips: awn, roofs: [...awn.map(([a, , , b]) => [a, -1.25, b, .4]), [-4, 0, 5, 6]] },
+    flock: { n: 13, homes: [[-6.6, -2.6, 1.0], [-5.2, -3.6, .8], [-1.4, -2.9, 1.0], [7.6, -2.6, 1.1]], perches: [-9.6, -8.4, -6.4, -5.9, -4.6, -2.9, -1.2, 1.1, 2.4, 3.0, 5.2, 7.1, 8.3, 10.6].map(x => [x, 8.545, -.38, Math.PI]) },
+    crowd: (c) => { c.add({ who: 'postman', route: [[16, -2.3], [4, -2.0], [-5, -1.7], [-16, -1.6]], from: 1.5, walk: 1.25, says: 'postCat', does: 'nod' }); },
+  });
+
   let t = 0;
-  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); };
+  level.update = (dt) => { t += dt; beam.tick(t); sunlight.follow(Math.max(-9, Math.min(4, game.player.pos.x + 1)), -.5); owner.update(dt); ines.update(dt); life.update(dt); };
   level.intro = [
     { t: 0, fn: () => { game.camShot([-7.5, .5, -2.6], [-8.4, .22, -3.6]); game.player.posed = true; game.cat.setPose('scorn', 20); } },
     { t: .6, fn: () => game.say('office1') },

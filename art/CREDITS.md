@@ -37,7 +37,7 @@ Worked out from the game's own rooms by `tools/light/`.
 
 ## Sounds (`art/sounds/`)
 
-From the npm package `game-sound-effects`, which collects CC0 recordings: footsteps, doors, creaks, latches, glass and soft landings by [Kenney](https://kenney.nl); birds, the cat, the dog, crowd, clock, bicycle bell, typing, paper, leaves, eating and the chime by authors on [OpenGameArt](https://opengameart.org); the cups by a [Freesound](https://freesound.org) author (FSD50K).
+From the npm package `game-sound-effects`, which collects CC0 recordings: footsteps, doors, creaks, latches, glass, crockery, metal, cardboard, tearing cloth and soft landings by [Kenney](https://kenney.nl); birds, the cat, the dog, crowd, clock, bicycle bell, typing, paper, leaves, eating and the chime by authors on [OpenGameArt](https://opengameart.org); the cups by a [Freesound](https://freesound.org) author (FSD50K).
 
 ## People (`art/people/`)
 

@@ -155,14 +155,32 @@ export class Bucket {
     return g;
   }
 }
+// Shared materials that differ only in their colour can be one, with the colours painted onto the points.
+const alike = new WeakMap(), skip = /^(uuid|name|color|id|userData|version|defines|_|on[A-Z]|customProgramCacheKey|type$|needsUpdate)/, white = new Map();
+export function kin(m) { // the same text for materials that can be joined; null for one that must stay itself
+  if (alike.has(m)) return alike.get(m);
+  let k = null;
+  if (m.userData.shared && !m.userData.raw && !m.vertexColors && m.color && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) {
+    k = m.type; for (const n in m) { if (skip.test(n)) continue; const v = m[n]; if (typeof v === 'function') continue; k += '|' + (v?.uuid || (v?.isColor ? v.getHexString() : v?.toArray ? v.toArray().join() : v)); }
+  }
+  alike.set(m, k); return k;
+}
+export function tint(g, m, list) { // list: [material, how many points] in the order they were added. Gives back the one white material
+  const n = g.attributes.position.count, c = new Float32Array(n * 3), k = kin(m); let i = 0;
+  for (const [t, many] of list) for (let j = 0; j < many; j++) { c[i++] = t.color.r; c[i++] = t.color.g; c[i++] = t.color.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  if (!white.has(k)) { const w = m.clone(); w.color.set('#ffffff'); w.vertexColors = true; w.userData = { ...m.userData, look: undefined, joined: false }; w.defines = { ...m.defines }; delete w.defines.MINUIT; w.onBeforeCompile = THREE.Material.prototype.onBeforeCompile; white.set(k, w); }
+  return white.get(k);
+}
 // Joins everything in a group into one mesh per material. The group itself can still move.
-export function fuse(g) {
+// colours: also join materials that differ only in colour (afterwards the pieces can't be told apart by colour).
+export function fuse(g, colours = false) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), by = new Map(), gone = [];
   g.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.userData.keep) return; for (let p = o; p && p !== g; p = p.parent) if (p.userData.dynamic) return;
-    const k = o.material.uuid + o.castShadow; if (!by.has(k)) by.set(k, { b: new Bucket(), o }); by.get(k).b.add(o.geometry, m4.multiplyMatrices(inv, o.matrixWorld)); gone.push(o);
+    const k = (colours && kin(o.material) || o.material.uuid) + o.castShadow; if (!by.has(k)) by.set(k, { b: new Bucket(), o, tints: [] }); const q = by.get(k), from = q.b.c; q.b.add(o.geometry, m4.multiplyMatrices(inv, o.matrixWorld)); q.tints.push([o.material, q.b.c - from]); gone.push(o);
   });
   for (const o of gone) { o.geometry.dispose(); o.removeFromParent(); }
-  for (const { b, o } of by.values()) put(b.geometry(), o.material, 0, 0, 0, g, o.castShadow);
+  for (const { b, o, tints } of by.values()) { const s = b.geometry(), m = colours && kin(o.material) ? tint(s, o.material, tints) : o.material; put(s, m, 0, 0, 0, g, o.castShadow); }
   return g;
 }

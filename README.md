@@ -16,7 +16,9 @@ Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **
 
 To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
 
-Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses and Pépin's look).
+The buttons above **Play** choose the escape plan: the 38 bus, the Métro, the bread van or the Gare du Nord. Each time he is carried home the next plan is picked for you.
+
+Modes on the title screen: **Play**, **Watch me play** (the game plays itself) and **The mirror** (poses, hats and scarves, and a photo album).
 
 ## Folder layout
 
@@ -29,8 +31,11 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/cat.js` | Pépin: his animation, poses and look. |
 | `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
+| `js/outfits.js` | His wardrobe: hats, scarves and their cloth. New colours go in the list at the top. |
+| `js/mirror.js`, `js/album.js`, `css/mirror.css` | The mirror's panel, the photo album (kept on the player's device) and the posters photos open as. |
 | `js/pepin-mesh.js` | His shape, written by `tools/build-pepin.mjs`. Change the shape there, not here. |
 | `js/human.js` | The people: how they walk, sit, look and talk, and what they can see. |
+| `js/wardrobe.js` | What Théo wears: ten looks, a new one in every scene, always with a beret, a thin moustache and a baguette. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |
@@ -38,15 +43,31 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/town.js`, `js/vehicle.js` | Building fronts, shops, trees and street furniture; the 38 bus, inside and out. |
 | `js/shapes.js` | Shape helpers: soft-edged boxes, turned legs, mouldings, cloth, pillows. |
 | `js/look.js` | Light and camera: bounced light, reflections, contact shadows, sunbeams, film response. |
-| `js/levels/` | The building's hall, the street and bus, and the workplace. |
+| `js/speed.js` | Keeps it smooth: a ladder of picture settings, from everything to the lightest, that the game climbs or steps down by watching how fast the device draws. Also what is made ready while a level loads. |
+| `js/shadows.js` | Shadows of things that never move are drawn once and kept. |
+| `js/levels/` | One file for each place. |
+| `js/life/` | What goes on in a street besides the story: `weather.js` and `wet.js` (cloud, showers, wind, puddles), `pigeons.js`, `marcel.js` (the café's cat), `crowd.js` (passers-by, and what they do when they notice him), their lines and their sounds. `index.js` ties it together; a level says what it wants in one `new Life(...)`. |
 | `js/lines.js` | Every line in the game: the French with its subtitle and what Pépin mutters about it, the things he can judge, and the moans behind the meow button. Add an ad lib to a list there and it is in the game. |
+| `js/attempts.js`, `js/lines-attempts.js` | The list of escape plans and which levels each is made of, and the words for the newer ones. |
+| `js/rail.js`, `js/station.js`, `js/bread.js` | What the newer levels are built from: the Métro train and luggage trolley; the station's roof, trains and signs; the bakery's bread, ovens and van. |
+| `js/mischief.js` | Pépin's bad behaviour, ready to use in any level: knocking things off, scratching, stealing cheese, boxes to sit in or go about under, and who turns to look. |
+| `js/mischief-props.js`, `js/mischief-lines.js` | The things he breaks, steals and hides in; what he says about each, and what it costs Théo. |
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Watch me play": plays each level from a list of steps kept in the level file. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays the whole mission in watch mode, `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+
+## Keeping it smooth
+
+The pause menu shows the frames a second, and has a choice of picture: automatic, best looking or smoothest. Add `?speed` to the address to watch the frame rate and the step in use, and `?quality=0` (everything) to `?quality=5` (lightest) to hold one step.
+
+- Extras in a level should thin out with `game.ease`, which goes from 0 (show everything) to 1 (show the least).
+- Shapes that never move are joined and their shadows kept. Anything that moves needs `userData.dynamic = true` on its group.
+- `tools/speed.cjs` counts how much each level asks of the graphics card, and `tools/speed-check.mjs` tests the stepping.
+- After rebuilding Pépin's shape, run `tools/build-pepin-lod.mjs` too.
 
 ## Changing the light
 
@@ -63,12 +84,24 @@ The first command needs Playwright and three 0.170.0, the second numpy, numba, s
 
 Théo turns up in every one of them.
 
+**The 38 bus**
+
 1. **The flat** (`js/levels/home.js`): Théo leaves for work. Climb the shoe bench, then the side table, and jump for the door handle. Théo is behind the door. The last scene, on the sofa, is here too.
 2. **The hall** (`js/levels/lobby.js`): Madame Lefèvre watches from her lodge, except while she reads her post. Hide behind the palms, under the bench, by the pram or in the shadow under the stairs, and slip out when somebody opens the big door. One of them is Théo.
-3. **The street** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door. Théo is at the stop.
+3. **The street** (`js/levels/street.js`): keep behind the café tables, the kiosk and the advertising column, then board the 38 by its middle door. Théo is at the stop. There are pigeons to stalk, a shower on the way, and Marcel, the café's cat, who will tell everybody about you unless you stare him out.
 4. **The bus** (`js/levels/bus.js`): a short ride under a seat, with Théo on it.
 5. **The office** (`js/levels/office.js`): up onto the planter, onto the window ledge, and knock for the English.
 
-Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge along the way.
+**The other plans.** Each is one level, then the sofa.
+
+- **The Métro** (`js/levels/metro.js`): keep behind the seats and drinks machines, past an accordionist and the woman who checks tickets, and be at the edge of the platform when the doors open. Théo is getting off.
+- **The bread van** (`js/levels/boulangerie.js`): through the shop at the customers' heels, make a noise in the bakery, and hide in the basket bound for Calais. It is Théo's order for the office.
+- **Gare du Nord** (`js/levels/gare.js`): ride the luggage trolley past the gate, then climb into the suitcase with YORKSHIRE on it. It is Théo's suitcase.
+
+To add a plan, make a level with a `finale` that ends in `game.next('home', false, { scene: 'homecoming' })`, and list it in `js/attempts.js`.
+
+Being noticed fills the eye at the top of the screen. When it's full you get the lost-and-found photo, Théo carries you back, and that part starts again. There are 20 French things to judge on the way to the bus, and four in each of the other places.
+
+At the mirror, the shutter (or P) takes a photo of the pose he is in. The album has a frame for each pose and also keeps every lost-and-found photo from the game. What he wears stays on in the levels and is described, in French, on his posters.
 
 A scene is a list of steps in the level file. A step marked `hush` waits until everyone has finished talking, so ad libs can be any length.
