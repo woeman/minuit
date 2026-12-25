@@ -15,6 +15,7 @@ import * as office from './levels/office.js';
 import * as metro from './levels/metro.js';
 import * as boulangerie from './levels/boulangerie.js';
 import * as gare from './levels/gare.js';
+import * as quai from './levels/quai.js';
 import { ATTEMPTS, attempt } from './attempts.js';
 import { Look } from './look.js';
 import { wardrobe } from './wardrobe.js';
@@ -23,7 +24,7 @@ import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { MAYBE } from './life/lines.js';
 
-const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
+const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare, quai };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
 const FIRST_ATTEMPT = 47;   // he has been at this a while
 
@@ -153,9 +154,13 @@ export class Game {
     if (opts.now) { this.lineQ.unshift(said); if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine(); return; }
     this.lineQ.push(said);
     // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
-    if (line.back && !opts.plain && this.lineQ.length < 5) for (const en of this.retort(line.back, line.inOrder)) this.lineQ.push({ who: 'pepin', en, after: said });
+    if (line.back && !opts.plain && this.lineQ.length < 5) for (const b of this.retort(line.back, line.inOrder)) this.lineQ.push({ ...(b.who ? b : { who: 'pepin', en: b }), after: said });
     if (this.lineT <= 0) this._nextLine();
   }
+  // Several lines in a row, each waiting its turn however long that takes.
+  chat(lines) { if (this.hush) return; this.lineQ.push(...lines.map(l => ({ ...(typeof l === 'string' ? LINES[l] : l) }))); if (this.lineT <= 0) this._nextLine(); }
+  // Straight after whatever Pépin has just said.
+  reply(line) { if (!this.hush) this.lineQ.splice(this.lineQ[0]?.moan ? 1 : 0, 0, { ...line, moan: true }); }
   get talking() { return this.lineT > 0 || this.lineQ.length > 0; }
   // The next ad lib from a list. They take turns, starting somewhere different each time the game is opened.
   retort(list, inOrder) {
@@ -165,7 +170,7 @@ export class Game {
   }
   // Pépin gives his opinion of something French nearby.
   judge(key) {
-    this.say('judge:' + key); this.stats.judged.add(key); this.posePlay('scorn', 2.6);
+    this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.posePlay('scorn', 2.6);
   }
   // A place in a level where there is something to judge.
   judgeSpot(key, x, z, r = .6, y = 0) {
@@ -175,7 +180,7 @@ export class Game {
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
     this.meow(); this.level.life?.heard();
-    this.remark(this.level.mischief?.muffled() || this.deal());
+    this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
   }
   remark(en) {
     const line = { who: 'pepin', en, moan: true };
@@ -206,12 +211,12 @@ export class Game {
     this.speaker = l ? l.who : null;
     if (l) l.from = this.time;
     if (!l) { this.ui.say(null); return; }
-    // people: French, with an English subtitle. Pépin: his own words, as they come.
-    const cat = l.who === 'pepin', text = cat ? l.en : l.fr;
-    this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat });
-    speak(l.who, .4 + text.length * .055, l.of);
+    // people: French, with an English subtitle. Pépin and Cilla: their own words, as they come.
+    const cat = !l.fr, text = l.fr || l.en;
+    this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat, id: l.who });
+    speak(l.who, .4 + text.length * .055, l.of || l);
     this.lineT = Math.max(1.9, text.length * .05 + 1);
-    if (cat && Math.random() < .5) this.sound('grumble');
+    if (l.who === 'pepin' && Math.random() < .5) this.sound('grumble');
   }
   objective(o) { this.ui.objective(o); }
   sound(n) { this.audio?.play(n); }
@@ -374,7 +379,7 @@ export class Game {
 
   // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
   wince(dt) {
-    if (!this.speaker || this.speaker === 'pepin') return;
+    if (!this.line?.fr) return;
     const p = this.cat.pose, k = Math.min(1, dt * 22);
     p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
   }

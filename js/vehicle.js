@@ -60,8 +60,8 @@ export function shell(o = {}) {
   g.setDoors = k => { for (const d of doors) for (const l of d.leaves) { l.lf.position.z = l.s * (DOORW / 4 + k * .56); l.lf.position.x = -Math.sin(Math.min(1, k * 2.5) * Math.PI / 2) * .075; } };
   return g;
 }
-function wheel(g, s, z) {
-  const w = at(new THREE.Group(), s * (SIDE - .17), .5, z, g); w.rotation.z = -s * Math.PI / 2; // y now points outwards
+export function wheel(g, s, z, side = SIDE) {
+  const w = at(new THREE.Group(), s * (side - .17), .5, z, g); w.rotation.z = -s * Math.PI / 2; // y now points outwards
   turned([[.27, -.14], [.44, -.14], [.485, -.11], [.5, -.07], [.5, .07], [.485, .11], [.44, .14], [.3, .14], [.28, .12]], surface('rubber', '#1b1b1c', { rough: 1.1 }), 0, 0, 0, w, 48); turned([[.285, .12], [.27, .1], [.26, .03], [.16, .03], [.14, .07], [.1, .1], [.05, .11], [0, .11]].reverse(), plain('#b9bcbd', { metalness: .85, roughness: .4, side: THREE.DoubleSide }), 0, 0, 0, w, 36);
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; cyl(.013, .013, .035, plain('#8f9293', { metalness: .8, roughness: .5 }), Math.cos(a) * .2, .03, Math.sin(a) * .2, w, 8); } cyl(.44, .44, .02, plain('#050505'), 0, -.15, 0, w, 24);
 }

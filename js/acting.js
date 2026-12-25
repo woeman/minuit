@@ -48,7 +48,7 @@ export const HANDS = {
   heart: { p: [-.15, -.13, .145], elbow: [.8, -.9, .1], turn: .35, curl: .25 },
   lips: { face: 1, p: [.05, -.175, .10], elbow: [.7, -1, .25], turn: .3, curl: .75, index: .45 },
   blow: { p: [.02, .07, .44], elbow: [.6, -1, 0], turn: 1.3, curl: .12 },
-  cheek: { face: 1, p: [.09, -.155, .055], elbow: [.8, -1, .3], turn: .15, curl: .3 },
+  cheek: { face: 1, p: [.115, -.15, .03], elbow: [.22, -1, .25], turn: .5, curl: .25 },
   brow: { face: 1, p: [.10, -.045, .09], elbow: [.8, -.7, .35], turn: .1, curl: .45 },
   nape: { face: 1, p: [.105, -.05, -.15], elbow: [1, .15, .3], turn: .3, curl: .6 },
   up: { p: [.17, .18, .20], elbow: [.6, -1, -.1], turn: -.25, curl: .12 },                          // a wave
@@ -121,6 +121,8 @@ export const MANNERS = {
   agent: { face: 'stern', habits: ['brow', 'huff', 'eyeroll'] },
   busker: { face: 'dreamy', habits: ['nod', 'sigh'] },
   porter: { face: 'weary', habits: ['huff', 'scratch'] },
+  waitress: { face: 'polite', habits: ['sigh', 'brow', 'eyeroll'] },
+  coachman: { face: 'bored', habits: ['watch', 'sigh', 'huff', 'sniff'] },
 };
 
 // Line by line: the face it is said with, then the moves and how far through the line they come (0 to 1).
@@ -154,6 +156,10 @@ const SAID = {
   // the Gare du Nord
   garePorter: 'cross toss@.05 toss@.5', garePass: 'stern offer@0 nod@.5 wave@.68', gareKid1: 'delighted point@0', gareKid2: 'fond nod@0 ask@.5',
   gareT1: 'puzzled scratch@0 ask@.5', gareT2: 'shocked gasp@0 shrug@.42', gareT3: 'tender shake@.2 toss@.5', codaGare: 'dreamy heart@.1 finger@.55',
+  // the coach to Liverpool
+  waitGo: 'fond finger@.02 coucou@.6', waitCoffee: 'polite offer@.05 nod@.7', waitGone: 'shocked gasp@0 shrug@.5',
+  fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
+  backQuai: 'tender smack@.6', codaQuai: 'puzzled brow@.2',
 };
 const names = new Map(Object.entries(LINES).map(([k, l]) => [l, k]));
 const read = (s) => { const [face, ...m] = s.split(' '); return { face, moves: m.map(x => { const [n, t] = x.split('@'); return [n, +t]; }) }; };

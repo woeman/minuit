@@ -291,7 +291,7 @@ export class Cat {
 
     this.model.update(dt, {
       torso: pts, neck: [nb, nm, hb], head, jaw: this.jaw, ears: this.ears, tail: pts2, legs: this.legs,
-      open: blink, grump: p.grump, lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
+      open: blink, grump: p.grump * (this.look.grump ?? 1), lick: p.lick, breath: 1 + Math.sin(t * 2.2) * .02 * p.breathe, speed: sp, pose: this.poseName, motion,
     });
   }
 

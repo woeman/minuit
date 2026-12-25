@@ -11,7 +11,7 @@ def dye(im,color,amt=1.0,dark=0):
 # Everything a face can do. js/acting.js mixes these; the names are the ones used there. lr: the same on both sides.
 lr=lambda k,v=1:{k.replace('*','left'):v,k.replace('*','right'):v}
 MORPH=dict(blink=lr('eye-*-closure'),squint=lr('eye-*-slit',.8),wide=lr('eye-*-opened-up'),
-  browUpL={'eyebrows-left-up':1,'eyebrows-left-extern-up':.4},browUpR={'eyebrows-right-up':1,'eyebrows-right-extern-up':.4},browIn=lr('eyebrows-*-inner-up'),browDown=lr('eyebrows-*-down'),
+  browUpL={'eyebrows-left-up':1,'eyebrows-left-inner-up':.55},browUpR={'eyebrows-right-up':1,'eyebrows-right-inner-up':.55},browIn=lr('eyebrows-*-inner-up'),browDown=lr('eyebrows-*-down'),
   smile={'mouth-corner-puller':.9,'mouth-retraction':.2,**lr('eye-*-slit',.25)},frown={'mouth-depression':.6,'mouth-corner-puller':-.6,'mouth-compression':.2},
   open={'mouth-open':1},pout={'mouth-pursing':1,'mouth-protusion':.35,'mouth-open':-.1},ee={'mouth-retraction':.7,'mouth-parling':.4},press={'mouth-compression':1},
   puff={'cheek/l-cheek-volume-incr':1,'cheek/r-cheek-volume-incr':1,'mouth-compression':.4},sneer={**lr('nose-*-elevation'),'nose-compression':.5,'mouth-elevation':.4})
@@ -160,6 +160,11 @@ PEOPLE=dict(
    face={'nose/nose-scale-vert-incr':.4,'nose/nose-hump-incr':.3,'ears/ear-scale-incr':.5,'head/head-rectangular':.4,'cheek/cheek-volume-decr':.3}),
  porter=dict(gender=1,years=44,muscle=.62,weight=.62,height=.52,skin='middleage_caucasian_male',skintint=(.9,.78,.68),eyes='darkbrown',hair=['short02','#2a211c'],browcolor='#241b16',brow='eyebrow007',beard=('beard',6000,.05,'#2a211c'),stubble=.4,outfit='male_casualsuit05',dye=[(jacket,'#7c2f30',255),(shirt,'#e2ddd0',255),(pants,'#2a2c33',235)],shoes=['shoes05'],cap='#6e2728',
    face={'chin/chin-width-incr':.4,'head/head-square':.4,'nose/nose-hump-incr':.3}),
+ # the coach to Liverpool
+ waitress=dict(gender=0,years=27,muscle=.45,weight=.46,height=.56,skin='young_caucasian_female',skintint=(1.0,.95,.92),eyes='brownlight',hair=['ponytail01','#3a231a'],browcolor='#3a261d',brow='eyebrow009',outfit='female_elegantsuit01',dye=[(lambda x,y,z,t,b,n:t>4,'#ece8df',255),(lambda x,y,z,t,b,n:t<4,'#1d1d22',255)],shoes=['shoes04','#1c1a1b'],tights='#1f1c1f',apron='#23252b',
+   face={'nose/nose-point-up':.4,'cheek/cheek-bones-incr':.3,'mouth/mouth-lowerlip-volume-incr':.3,'eyes/eye-scale-incr':.2,'head/head-oval':.4}),
+ coachman=dict(gender=1,years=58,muscle=.5,weight=.76,height=.54,skin='middleage_caucasian_male',skintint=(1.03,.92,.86),eyes='blue',hair=['short02','#8d8983'],browcolor='#77716a',brow='eyebrow010',beard=('moustache',2600,.10,'#8a857e'),stubble=.2,outfit='male_casualsuit05',dye=[(jacket,'#2b3f63',255),(shirt,'#e8e6df',255),(pants,'#34363d',235)],shoes=['shoes04','#1c1a1a'],
+   face={'nose/nose-volume-incr':.6,'cheek/cheek-volume-incr':.5,'head/head-round':.4,'neck/neck-double-incr':.4}),
 )
 if __name__=='__main__':
     os.makedirs(sys.argv[1],exist_ok=True)
