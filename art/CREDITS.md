@@ -47,4 +47,4 @@ See `art/people/LICENSE.txt`.
 
 ## Voices (`art/voices/`)
 
-Synthetic speech, made with `tools/voices/`. Pépin, and the language cassette on the rooftops, are "Jack", a voice from the ElevenLabs voice library, made with ElevenLabs v4 through [Creative Claw](https://creativeclaw.co) on a paid account. Cilla is Google's stock voice "Leda" (Gemini 3.8 Flash TTS), made the same way. The French speakers are stock voices from [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).
+Synthetic speech, made with `tools/voices/`. Pépin, and the language cassette on the rooftops, are "Jack", a voice from the ElevenLabs voice library, made with ElevenLabs v4 through [Creative Claw](https://creativeclaw.co) on a paid account. Cilla is Google's stock voice "Leda" (Gemini 3.8 Flash TTS), made the same way. Gaz from Wakefield is a voice designed for the game with ElevenLabs voice design, from a written description and nobody's recording. The French speakers are stock voices from [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).

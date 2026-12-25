@@ -18,6 +18,11 @@ them, spelled as she says them (norra, gerroff, tha'), and in extras.style:
     adenoidal voice, pitch swooping up and down. Harsh throaty 'ch' for every k and ck at the end of words, t's softened to an s or h,
     'girl' said as 'gairl'. Fast, cheeky and indignant. Never posh, never neutral British. Each paragraph is a separate line: leave a
     full second of silence between paragraphs.
+Gaz from Wakefield is an ElevenLabs voice designed for the game (design_voice), and his four lines are the audition itself:
+    A stout, cheerful middle-aged working man from Wakefield, West Yorkshire, with an extremely thick, broad, authentic West Yorkshire
+    accent. Warm, slightly hoarse, booming and good-natured, a bit out of breath. Polite and apologetic even while shouting, like a brass
+    band man leading his mates into battle. Rougher and rounder than a radio voice. Never posh, never southern, never neutral British.
+Lines Pépin whispers from a hiding place have [furious, hissing under his breath] and full stops; sly or grudging ones [grudging, muttering].
 Cut and finish them the same way, from a WORK/name.json that lists the lines in order: [{ key, who, text, say }], say being the spelling sent.
 """
 import difflib, json, os, re, subprocess, sys, unicodedata
@@ -27,6 +32,7 @@ HEAD, NEXT, ROOM = '[furious, ranting fast, gruff, very broad Yorkshire accent] 
 # Will's choice: two and a half semitones down, with the boom taken out.
 TONE = {'pepin': f'rubberband=pitch={2 ** (-2.5 / 12):.5f}:formant=preserved:pitchq=quality,highpass=f=150,equalizer=f=280:t=q:w=0.8:g=-7,equalizer=f=500:t=q:w=1.2:g=-2,equalizer=f=2600:t=q:w=1:g=2.5',
         'cilla': 'highpass=f=80',                      # Will liked her as she came
+        'gaz': 'highpass=f=80',
         'tape': 'highpass=f=420,lowpass=f=3400,tremolo=f=4:d=.12'}
 
 # He has the accent already, so spellings in js/dialect.js that only show how a vowel sounds go back to normal for him; read
@@ -47,7 +53,7 @@ def plain(w):
 def say(text):
     """The words as he is given them: French in “double quotes”, straight apostrophes."""
     word = r"(?<![A-Za-z])(?<![A-Za-z]’)(t’)?(’?[A-Za-zÀ-ÿ]+(?:’[A-Za-z]+)*’?)"
-    bits = re.split(r'(‘.*?’(?![A-Za-zÀ-ÿ]|s\b))', re.sub(r'(on, |’ll |to )fahnd', r'\1find', text.replace('‘no’s', '“no”s')))
+    bits = re.split(r'(‘.*?’(?![A-Za-zÀ-ÿ]|s\b))', re.sub(r'(on, |’ll |to |an’ )fahnd', r'\1find', text.replace('‘no’s', '“no”s')))
     return ''.join('“' + b[1:-1] + '”' if i % 2 else re.sub(word, lambda m: (m[1] or '') + plain(m[2]), b) for i, b in enumerate(bits)).replace('’', "'")
 
 def loud(t):
