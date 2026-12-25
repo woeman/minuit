@@ -76,7 +76,7 @@ export class Temper {
     G.cat.fury = this.shown;
     if (this.act) this._act(dt);
     if (this.purring) this._purr(dt);
-    if (G.mode !== 'play' || P.locked) return;
+    if (G.mode !== 'play' || P.locked || G.duel || G.tricks?.holding) return;   // a fight, or a mime's trick, has all his attention
     this._rages(dt);
     if (this.act || G.talking || !this.free) return;
     const seen = (L.humans || []).some(h => h.catcher && h.meter > .1), still = P.speed < .05 && !P.arc; if (seen) return;
