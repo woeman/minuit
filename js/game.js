@@ -230,7 +230,7 @@ export class Game {
       const m = this.mirror, c = this.input.camera(), S = L.mirrorSpot;
       m.orbit = Math.max(-.6, Math.min(.6, m.orbit - c.yaw * dt * .8));
       m.h = Math.max(.18, Math.min(1.1, m.h + c.pitch * dt * .6));
-      m.d = Math.max(.6, Math.min(1.6, m.d + c.zoom * dt));
+      m.d = Math.max(.6, Math.min(1.6, (m.d + c.zoom * dt) / (this.input.pinch || 1)));
       if (m.view === 'face') {
         // Pépin turned round to face the room; the camera looks straight at him
         this.camera.position.set(S.x + Math.sin(m.orbit) * m.d, m.h * .75, S.z + Math.cos(m.orbit) * m.d);

@@ -187,7 +187,7 @@ export function build(game) {
     { jump: [2.62, .43, 2.42] }, { wait: .4 }, { act: true }, { wait: 1.6 },
     { go: [2.35, 2.55], r: .2 }, { wait: .3 },
     { fn: g => g.player.jumpTo(new THREE.Vector3(2.0, 0, 2.95)) }, { wait: .9 },
-    { go: [3.2, 3.7] }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 9.5 },
+    { go: [3.2, 3.7] }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 6.5 },
     { fn: g => g.exitMirror() }, { wait: .5 },
     { go: [4.9, 6.1] }, { go: [4.2, 7.0] }, { wait: .3 },
     { jump: [3.68, .5, 7.1] }, { wait: .4 },
