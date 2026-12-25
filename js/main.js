@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { ATTEMPTS, attempt, after } from './attempts.js';
 import { Speed, PICKS, speed } from './speed.js';
+import { nerve } from './nerve.js';
 import { setupMirror } from './mirror.js';
 import { describe } from './album.js';
 import { setupRecord, clock, paws } from './record-ui.js';
@@ -147,6 +148,15 @@ function choosePlan(id) {
   $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.innerHTML = a.name + paws(a); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
 }
 choosePlan(plan);
+// How sharp the mimes and the staff are: the same choice on the title and in the pause menu.
+function chooseNerve(id) {
+  nerve.choose(id);
+  for (const el of document.querySelectorAll('.nerve')) {
+    el.querySelector('.is').textContent = nerve.LEVELS[id].what;
+    el.querySelector('[role=radiogroup]').replaceChildren(...Object.entries(nerve.LEVELS).map(([k, l]) => { const b = document.createElement('button'); b.textContent = l.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === id); b.onclick = () => chooseNerve(k); return b; }));
+  }
+}
+chooseNerve(nerve.pick);
 function startGame(watch, id = plan) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
