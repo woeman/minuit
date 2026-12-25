@@ -106,7 +106,7 @@ vec3 settle(vec3 p, float h, float len) {
 `;
 // Light on hair: brightest across the strand, with a pale shine near the root and a warm one behind it.
 const FRAG_LIGHT = /* glsl */`
-uniform vec3 uShine; uniform vec3 uGlow; uniform float uGloss;
+uniform vec3 uShine; uniform vec3 uGlow; uniform float uGloss; uniform float uLift;
 varying vec3 vStrand;
 float furShade = 1., furLean = 0., furIs = 1., furEdge = 0.;
 void RE_Direct_Fur(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight o) {
@@ -138,7 +138,9 @@ function hook(mat, uniforms, vert, frag) {
 const SKY_HOOK = ['#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (furIs > .5) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * furShade * (uShine * (.10 + .34 * furEdge) + uGlow * (.14 + .75 * furEdge));
   // daylight in the levels is as strong as real daylight; black fur sends back very little of it
-  if (furIs > .5) { reflectedLight.directDiffuse *= .22; reflectedLight.directSpecular *= .14; reflectedLight.indirectDiffuse *= .38; reflectedLight.indirectSpecular *= .44; }`];
+  if (furIs > .5) { reflectedLight.directDiffuse *= .22; reflectedLight.directSpecular *= .14; reflectedLight.indirectDiffuse *= .38; reflectedLight.indirectSpecular *= .44; }
+  // where a scene leaves him in deep shade (under the bus seat), a little light on the hair tips keeps his shape
+  if (furIs > .5) reflectedLight.indirectSpecular += uLift * furShade * (uShine * (.12 + furEdge) + uGlow * (.2 + furEdge));`];
 // One bad pixel would bloom into a glowing spot on his forehead, so nothing on him may be brighter than a highlight.
 const CALM_HOOK = ['#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, 0., 3.); if (!(dot(outgoingLight, vec3(1.)) >= 0.)) outgoingLight = vec3(.01);\n#include <opaque_fragment>'];
 const LIGHT_HOOK = ['#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FRAG_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Fur\n'];
@@ -349,7 +351,7 @@ export class PepinModel {
       uStrands: { value: strands }, uLocks: { value: locks }, uTuft: { value: tuft }, uLength: { value: 1 }, uDown: { value: new THREE.Vector3(0, -1, 0) },
       uSway: { value: new THREE.Vector3() }, uFloor: { value: .001 }, uPixels: { value: 800 }, uThick: { value: 1 },
       uRoot: { value: c('#0b0808') }, uTip: { value: c('#2a201c') }, uWarm: { value: c('#4a3022') }, uWhite: { value: new THREE.Vector2() },
-      uShine: { value: c('#5d5f6b') }, uGlow: { value: c('#6b3d24') }, uGloss: { value: 1 },
+      uShine: { value: c('#5d5f6b') }, uGlow: { value: c('#6b3d24') }, uGloss: { value: 1 }, uLift: { value: 0 },
       uIris: { value: c('#b3ab58') }, uPupil: { value: .9 }, uDay: { value: 1 },
     };
 

@@ -82,7 +82,7 @@ export function build(game) {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
-    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
+    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   let t = 0, speed = 9, braking = 0;
   level.update = (dt) => {
@@ -101,7 +101,7 @@ export function build(game) {
     // nothing to do on the bus but moan, so he can
     if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };
-  const low = () => game.camShot([1.98, .25, -.34], [2.36, .16, .7]), river = new THREE.Vector3(10, 1, 20);
+  const low = () => game.camShot([1.7, .17, .42], [2.35, .16, .68]), river = new THREE.Vector3(10, 1, 20);
   const sitDown = () => { owner.root.visible = true; owner.seat = .49; owner.crouch = .5; owner.root.position.set(2.42, 0, .72); owner.yaw = owner.faceTo = Math.PI / 2; owner.first = true; };
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sulk', 8); low(); game.say('aboard'); } },

@@ -80,6 +80,7 @@ export class Game {
     const L = LEVELS[id].build(this);
     this.level = L; this.levelId = id;
     L.scene.add(this.cat.root);
+    const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0;   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
     this.player.locked = false; this.player.posed = false; this.player.hang = 0;
     this.rig.fixed = null; this.rig.snap(this.player);
