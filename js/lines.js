@@ -6,7 +6,10 @@
 // back:   what Pépin mutters about it afterwards. Each entry is one ad lib (a list is said line by line); they take turns,
 //         starting anywhere, or with the first one if the line is inOrder.
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
+import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
+
 export const WHO = {
+  ...MORE.WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
 };
@@ -14,6 +17,7 @@ export const WHO = {
 const P = (en) => ({ who: 'pepin', en });
 
 export const LINES = {
+  ...MORE.LINES,
   // ---------- the flat, morning ----------
   leave1: { who: 'owner', fr: 'Bon, mon petit chou, je file au boulot\u00a0!', en: 'Right, my little cabbage, I\u2019m off to work!', called: 'cabbage', inOrder: true, back: [
     ['What did he just call me? Mon SHOE?', 'I\u2019m nobody\u2019s shoe, pal.'],
@@ -197,6 +201,7 @@ export const LINES = {
 // ---------- things to turn his nose up at ----------
 // Each level hands out the places; the words are here. label is what the prompt says.
 export const JUDGE = {
+  ...MORE.JUDGE,
   fire: ['Judge the fireplace', '\u2018Cheminée.\u2019 Sounds like a perfume. It\u2019s a hole wi\u2019 soot in.'],
   books: ['Judge the books', 'Not one in English. Hundreds o\u2019 pages, and half t\u2019letters are silent.'],
   guitar: ['Judge the guitar', 'He sings to me on that. \u2018La la la.\u2019 That\u2019s t\u2019best French he does.'],
@@ -219,11 +224,13 @@ export const JUDGE = {
   bstop: ['Read the bus stop', '\u2018Arrêt.\u2019 It means stop. I wish they would.'],
 };
 for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
+export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT };   // how many there are in each level
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.
 // They are shuffled and dealt like cards, so none comes round again until he has got through the lot.
 export const MOANS = {
+  ...MORE.MOANS,
   any: [
     'Half their letters don\u2019t turn up for work.',
     '\u2018Oiseaux.\u2019 That\u2019s \u2018birds\u2019. Seven letters, and they say \u2018wazzo\u2019.',
@@ -299,6 +306,7 @@ export const MOANS = {
 
 // What he is up to: his own words, in the corner of the screen.
 export const UI = {
+  ...MORE.UI,
   objHome: 'Get out o\u2019 this flat',
   objDoor: 'Get that front door open',
   objLeave: 'Leg it, before he comes back again',

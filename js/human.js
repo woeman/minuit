@@ -24,6 +24,12 @@ export const PEOPLE = {
   child: { name: 'Lucas', height: .62, scale: .88, warm: .35 },
   driver: { name: 'le chauffeur', hands: 'wheel' },
   colleague: { name: 'Inès', hands: 'desk' },
+  // from the other escape attempts; later: not fetched until their level is
+  baker: { name: 'le boulanger', later: true },
+  seller: { name: 'la boulangère', height: .93, later: true },
+  agent: { name: 'l’agente', later: true },
+  busker: { name: 'l’accordéoniste', height: .98, hands: 'desk', warm: .6, later: true },
+  porter: { name: 'le bagagiste', height: 1.03, later: true },
 };
 
 // One step of a normal adult walk, from heel strike to heel strike, every 5% of the way.
@@ -43,7 +49,7 @@ const curve = (k, t) => { // smooth, endless curve through the points
 const talking = new Map();
 export function speak(id, secs) { talking.set(id, secs); }
 
-if (typeof window !== 'undefined') addEventListener('load', () => setTimeout(() => preloadPeople(Object.keys(PEOPLE)), 1200));
+if (typeof window !== 'undefined') addEventListener('load', () => setTimeout(() => preloadPeople(Object.keys(PEOPLE).filter(k => !PEOPLE[k].later)), 1200));
 
 export class Human {
   constructor(look = PEOPLE.resident) {

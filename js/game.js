@@ -4,21 +4,24 @@ import * as THREE from 'three';
 import { Cat, DEFAULT_LOOK, MIRROR_POSES } from './cat.js';
 import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
-import { LINES, WHO, JUDGE, MOANS } from './lines.js';
+import { LINES, WHO, JUDGE, MOANS, JUDGE_AT } from './lines.js';
 import { speak } from './human.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
 import * as busRide from './levels/bus.js';
 import * as office from './levels/office.js';
+import * as metro from './levels/metro.js';
+import * as boulangerie from './levels/boulangerie.js';
+import * as gare from './levels/gare.js';
+import { ATTEMPTS, attempt } from './attempts.js';
 import { Look } from './look.js';
 import { wardrobe } from './wardrobe.js';
 import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 
-const LEVELS = { home, lobby, street, bus: busRide, office };
-export const ORDER = ['home', 'lobby', 'street', 'bus', 'office'];
+const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
 const FIRST_ATTEMPT = 47;   // he has been at this a while
 
@@ -38,6 +41,7 @@ export class Game {
     this.huhSaid = new Set();
     this.turns = new Map();   // whose turn it is among the ad libs for each line
     this.packs = new Map();   // shuffled moans still to come
+    this.plan = ATTEMPTS[0];   // which escape this is (attempts.js)
     this.attempt = FIRST_ATTEMPT;
     try { this.attempt = Math.max(FIRST_ATTEMPT, +localStorage.getItem('minuit-attempt') || 0); } catch { }
   }
@@ -76,8 +80,8 @@ export class Game {
     if (my !== this.opening) return;
     this.loading = false;
     then?.();
-    const after = LEVELS[ORDER[ORDER.indexOf(id) + 1]];           // fetch the next part while this one is played
-    if (after) { const n = ORDER[ORDER.indexOf(id) + 1]; wantModels(after.MODELS || []); this.look.light(n); loadPerson('owner', wardrobe.plan(n)).catch(() => { }); }
+    const parts = this.plan.levels, next = parts[parts.indexOf(id) + 1];   // fetch the next part while this one is played
+    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
   }
   load(id, opts = {}) {
     if (this.mode === 'mirror') this.ui.mirror(false);
@@ -115,11 +119,12 @@ export class Game {
     });
   }
 
-  start(watch = false) {
+  start(watch = false, plan = this.plan.id) {
+    this.plan = attempt(plan);
     this.watch = watch; this.stats = this.freshStats();
     this.ui.watch(watch);
     this.input.enabled = !watch;
-    this.next('home', true);
+    this.next(this.plan.levels[0], true);
   }
 
   next(id, instant = false, opts = {}) {
@@ -315,7 +320,7 @@ export class Game {
     this.mode = 'caught'; this.stats.caught++;
     this.input.enabled = false;
     h.lookAt = this.player.pos.clone();
-    const own = h.id === 'owner', line = LINES[CAUGHT_LINE[h.look.name] || 'caughtC'];
+    const own = h.id === 'owner', line = LINES[h.caughtLine || CAUGHT_LINE[h.look.name] || 'caughtC'];
     if (line.called) this.stats.called.add(line.called);
     // Théo picks him up and takes a photo of the two of them; anyone else takes one
     // of the moment, from just behind them
@@ -392,7 +397,7 @@ export class Game {
     this.sound('win');
     this.mode = 'end'; this.input.enabled = true; this.ui.cut(false);
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
-    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: Object.keys(JUDGE).length });
+    this.ui.end({ photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id });
     this.failed();
   }
 
