@@ -30,6 +30,9 @@ body.noen #subs .en, body.noen .said .en { display: none; }
 .tool svg { display: block; margin: auto; }
 #bVoice.off svg { opacity: .5; }
 #bVoice.off { background-image: linear-gradient(to top right, transparent 48%, currentColor 48%, currentColor 52%, transparent 52%); }
+/* tucked away in a hiding place: the edges close in */
+#den { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(4, 5, 10, .72) 100%); }
+#den.on { opacity: 1; }
 #eye { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); width: 84px; opacity: 0; transition: opacity .35s; text-align: center; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
 #eye svg { display: block; width: 84px; height: 84px; overflow: visible; margin-bottom: -14px; }
 #eye .lid { fill: rgba(14, 15, 20, .6); stroke: var(--cream); stroke-width: 2.4; stroke-linejoin: round; transition: stroke .2s; }
