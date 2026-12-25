@@ -10,6 +10,7 @@
 // roam: he never leaves this. chase: false keeps him where he is; he then catches like anyone else, by seeing enough.
 import * as THREE from 'three';
 import { Human, PEOPLE } from './human.js';
+import { nerve } from './nerve.js';
 
 const RAD = Math.PI / 180, CELL = .25, WIDE = .26;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -93,14 +94,14 @@ export class Mime {
         break;
       }
       case 'hunt': {
-        this.away = false; h.scanAmp = 0; h.mood = 'gleeful'; h.walk = 1.95; h.lookAt = P.clone();
+        this.away = false; h.scanAmp = 0; h.mood = 'gleeful'; h.walk = nerve.now.chase; h.lookAt = P.clone();
         const d = flat(h.root.position, P); h.reach = d < 2.2 ? .7 : .25;
         this.lost = this.sees ? 0 : this.lost + dt;
         if (d < GRAB && P.y < 1.5 && W.lineClear(h.eye, P.clone().setY(P.y + .2)) && !game.player.locked && !h.blind) { h.setPath([]); this.game.caught(h); return; }
         // he goes on to where he last saw him, and a moment longer: diving under a chair in front of him doesn't fool anybody
-        if (this.lost < 1.1) this.at = new THREE.Vector3(P.x, 0, P.z);
+        if (this.lost < nerve.now.keen) this.at = new THREE.Vector3(P.x, 0, P.z);
         if ((this.replan -= dt) <= 0) { this.replan = .3; this._walkTo(this.at, .2); }
-        if (this.lost > 1.1 && (!h.path.length || this.lost > 6) || this.t > 18) {
+        if (this.lost > nerve.now.keen && (!h.path.length || this.lost > 6) || this.t > 18) {
           h.reach = 0; h.setPath([]); h.meter = Math.min(h.meter, .55); this.tired = this.t > 18 ? 4 : 0; this.go('search'); h.play('shade'); h.scan = 0;
         }
         break;

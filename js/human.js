@@ -1,5 +1,6 @@
 // The people of Paris: they walk, sit, look around, talk and notice cats.
 // Their bodies come from art/people/ (see people.js); this file moves them.
+import { nerve } from './nerve.js';
 import * as THREE from 'three';
 import { loadPerson, loadBaguette, preloadPeople } from './people.js';
 import { MOODS, MOVES, HANDS, MANNERS, MUMBLE, acting, lips, at as curveAt } from './acting.js';
@@ -139,13 +140,14 @@ export class Human {
     const cp = player.pos.clone(); cp.y += player.sneaking ? .1 : .16;
     const e = this.eye, to = cp.clone().sub(e);
     const flat = Math.hypot(to.x, to.z);
-    if (flat > this.range) return 0;
+    const range = this.range * (this.catcher ? nerve.now.range : 1);
+    if (flat > range) return 0;
     const f = this.facing;
     const ang = Math.acos(clamp((to.x * f.x + to.z * f.z) / Math.max(flat, 1e-3), -1, 1));
     const near = flat < .9;  // right at their feet they'd notice anyway
     if (ang > this.fov / 2 && !near) return 0;
     if (!world.lineClear(e, cp)) return 0;
-    let v = (1 - flat / this.range) * 1.4 + .25;
+    let v = (1 - flat / range) * 1.4 + .25;
     if (player.sneaking) v *= .5;
     if (player.speed < .1) v *= .7;
     if (ang > this.fov / 3) v *= .6;
