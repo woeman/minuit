@@ -25,7 +25,8 @@ if (!only) {
 }
 for (const id of only ? [only] : ['home', 'lobby', 'street', 'bus', 'office', 'metro', 'boulangerie', 'gare', 'quai', 'toits']) {
   const G = make(id), P = G.player, W = G.level.world; let deep = 0, where = '', over = 0, n = 0, still = 0, long = 0, at = '', a = 0, hold = 0, ctrl = {}; const spots = new Map();
-  G._creep = () => ctrl.sneak; const I = G.input; I.move = () => ({ x: ctrl.x || 0, y: ctrl.y || 0 });
+  G._creep = () => ctrl.sneak; G.caught = () => { };   // nobody gets to end the wander
+  const I = G.input; I.move = () => ({ x: ctrl.x || 0, y: ctrl.y || 0 });
   for (let t = 0; t < secs; t += dt) {
     if ((hold -= dt) < 0) { hold = .3 + rnd() * 1.4; a += (rnd() - .5) * 3; const m = rnd() < .1 ? 0 : 1; ctrl = { x: Math.sin(a) * m, y: Math.cos(a) * m, sneak: rnd() < .2 }; I.keys.clear(); if (rnd() < .5) I.keys.add('shift'); if (rnd() < .2) I.pressed.add(' '); else if (rnd() < .25) I.pressed.add('q'); }
     const x = P.pos.x, z0 = P.pos.z; G.update(dt);
