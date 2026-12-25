@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { wetness } from '../look.js';
 import { plain } from '../assets.js';
+import { now } from '../night.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const HAS_DOM = typeof document !== 'undefined';
@@ -108,13 +109,15 @@ export class Weather {
     this.game = game; this.scene = scene; this.o = o; this.light = o.light; this.level = null;
     this.area = o.area; this.t = 0; this.cloud = 0; this.rain = 0; this.wind = .3; this.gust = 0;
     const last = game.skies || (game.skies = { visits: 0, wet: 0 });
-    this.wet = o.after ? last.wet * .85 : 0;                              // the street stays wet after the shower that wet it
+    const H = this.hour = now.day ? null : now;                              // at night the clouds are already in the sky, and the street may start wet
+    this.damp = H?.wet || 0;
+    this.wet = Math.max(this.damp, o.after ? last.wet * .85 : 0);                              // the street stays wet after the shower that wet it
     this.kind = game.forceWeather || o.kind || (last.visits++ ? ['shower', 'shower', 'gusty', 'fair'][Math.random() * 4 | 0] : 'shower');
     if (o.after) this.kind = last.wet > .3 ? 'clearing' : o.kind || 'gusty';
     this.K = KINDS[this.kind] || { wind: .5, cloud: .3 };
     this.at = this.K.at ?? 1e9; this.said = {};
     this.base = { sun: this.light.sun.intensity, fog: scene.fog && { c: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far } };
-    scene.traverse(q => { if (q.userData.sky) this.sky = q; }); this.skyK = this.sky?.material.color.r;
+    scene.traverse(q => { if (q.userData.sky) this.sky = q; }); this.skyK = this.sky?.material.color?.r;
     this.U = { t: { value: 0 }, px: { value: .001 }, amount: { value: 0 }, wind: { value: new THREE.Vector3() }, mid: { value: new THREE.Vector3() }, size: { value: game.low ? new THREE.Vector3(9, 6, 9) : new THREE.Vector3(13, 7, 13) }, light: { value: new THREE.Color(1, 1, 1) },
       wTop: wetness.wTop, wArea: wetness.wArea, wSpan: wetness.wSpan };
     const [x0, z0, x1, z1] = this.area; wetness.wArea.value.set(x0, z0, x1 - x0, z1 - z0);
@@ -171,7 +174,7 @@ export class Weather {
     const cloudy = this.kind === 'shower' ? (q > 0 && q < 5 + K.lasts ? 1 : 0) : K.cloud || 0;
     s.cloud += clamp(cloudy - s.cloud, -dt / 7, dt / 4.5);
     s.rain += clamp((raining ? .55 + .45 * Math.sin(now * .21) ** 2 : 0) - s.rain, -dt / 5, dt / 4);
-    s.wet = clamp(s.wet + (s.rain > .05 ? s.rain * dt / 7 : -dt / 110), 0, 1);
+    s.wet = clamp(s.wet + (s.rain > .05 ? s.rain * dt / 7 : -dt / 110), this.damp, 1);
     if (game.skies) game.skies.wet = s.wet;
     // wind: always a little, with gusts that come and go
     const g = Math.max(0, Math.sin(now * .43) * .6 + Math.sin(now * .97 + 1.3) * .5 + Math.sin(now * .19 + 4) * .45 - .35);
@@ -183,9 +186,9 @@ export class Weather {
     const c = s.cloud * s.cloud * (3 - 2 * s.cloud);
     this.light.sun.intensity = this.base.sun * mix(1, .035, c);
     const L = game.look;
-    if (L && L.g && L.level === this.level) { wetness.wDim.value.set(mix(1, .62, c), mix(1, .71, c), mix(1, .82, c)); L.base = (this.level.light.exposure ?? 1) * mix(1, 1.8, c); }
-    if (this.sky) this.sky.material.color.setScalar(this.skyK * mix(1, .7, c));
-    this.clouds.visible = s.cloud > .01; this.clouds.material.uniforms.cover.value = s.cloud; this.clouds.material.uniforms.bright.value = mix(2.4, 1.25, c);
+    if (L && L.g && L.level === this.level) { const k = this.hour ? c * .3 : c; wetness.wDim.value.set(mix(1, .62, k), mix(1, .71, k), mix(1, .82, k)); L.base = (this.level.light.exposure ?? 1) * mix(1, 1.8, k); }
+    if (this.hour) { if (this.sky?.material.uniforms) this.sky.material.uniforms.dim.value = mix(1, .55, c); } else if (this.sky) this.sky.material.color.setScalar(this.skyK * mix(1, .7, c));
+    this.clouds.visible = !this.hour && s.cloud > .01; this.clouds.material.uniforms.cover.value = s.cloud; this.clouds.material.uniforms.bright.value = mix(2.4, 1.25, c);
     if (this.scene.fog && this.base.fog) { const F = this.scene.fog, B = this.base.fog, k = s.rain; F.color.copy(B.c).multiplyScalar(mix(1, .62, c)); F.near = mix(B.near, 6, k); F.far = mix(B.far, 130, k); }
     wetness.wWet.value = s.wet; wetness.wRain.value = s.rain; wetness.wTime.value = now;
 
@@ -195,7 +198,7 @@ export class Weather {
       this.streaks.geometry.instanceCount = Math.ceil(this.n.rain * e); this.splashes.geometry.instanceCount = Math.ceil(this.n.splash * e); U.amount.value = s.rain * e;
       const cam = game.camera, P = game.player.pos; cam.getWorldDirection(U.mid.value).multiplyScalar(4.2).add(cam.position); U.mid.value.y = Math.max(cam.position.y + 1.2, 2.6);
       if (P.distanceTo(cam.position) < 6) { this.splashMid = P; }
-      U.light.value.setRGB(.85, .92, 1).multiplyScalar(mix(1.9, 1.15, c));
+      if (this.hour) U.light.value.setRGB(.62, .60, .66).multiplyScalar(.42); else U.light.value.setRGB(.85, .92, 1).multiplyScalar(mix(1.9, 1.15, c));
     }
     this._leaves(dt);
     this._coat(dt);

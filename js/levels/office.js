@@ -1,6 +1,7 @@
 // Level 5: the wrong end of the 38. There is a poster of Yorkshire in an office window, so there must be English people inside.
 // Up onto the planter, up onto the window ledge, knock on the glass, and it is Théo's office.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, streetLamp, tree, planter, sky, shaft, bench, bin, bicycle, rack, bollard, marking, manhole } from './common.js';
@@ -14,13 +15,12 @@ import { UI } from '../lines.js';
 import { Life } from '../life/index.js';
 
 export const MODELS = ['planter.box-long', 'light.pendant-industrial', 'plant.floor-tall', 'plant.floor-02', 'plant.table', 'decor.vase-ceramic', 'chair.dining'];
-const SUN = [-14, 13, -8];
 export function build(game) {
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 20, 420);
+  const hour = nightfall('office'), scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
   const world = new World();
   const g = new THREE.Group(); scene.add(g);
-  sky(scene, { sun: SUN });
+  sky(scene, hour);
   const blockers = [];
 
   // the street
@@ -71,7 +71,7 @@ export function build(game) {
   for (const [o, x, z] of [[{ h: 1.3, potR: .22, potH: .4, seed: 77 }, -3.9, .95], [{ h: .9, potR: .18, potH: .3, seed: 5 }, 6.9, 5.6]]) { const p = plant(o); p.g.position.set(x, 0, z); room.add(p.g); } { const p = plant({ h: .3, potR: .08, potH: .12, seed: 4 }); p.g.position.set(1.95, .76, 1.7); room.add(p.g); }
   const pic = picture({ w: 1.2, h: .8, y: 1.4, seed: 2 }); pic.g.position.set(1.7, 0, 6.13); pic.g.rotation.y = Math.PI; room.add(pic.g);
   const lamps = []; for (const [x, z] of [[1.4, 1.95], [-2.2, 2.4], [3.8, 3.7], [-.6, 4.7], [6.2, 2.6]]) { const m = model('light.pendant-industrial', { fit: [.42, null, null] }); if (m) { m.position.set(x, 1.98, z); room.add(m); } else turned([[.2, 0], [.05, .16], [0, .17]], frameM, x, 1.98, z, room); cyl(.003, .003, .9, frameM, x, 2.2, z, room, 6); put(new THREE.SphereGeometry(.045, 18, 12), plain('#fff3dc', { emissive: '#ffcf90', emissiveIntensity: 9 }), x, 2.03, z, room); lamps.push({ pos: [x, 1.95, z], color: [1, .82, .6], power: 7, r: .12, dir: [0, -1, 0], edge: -.1 }); }
-  const beam = shaft(scene, [.5, 1.8, .1], 8.8, 2.3, SUN, 4.2, .008);
+  const beam = shaft(scene, [.5, 1.8, .1], 8.8, 2.3, hour.dir, 4.2, .008, hour.warm);
 
   // planter under the window: the first step up
   const pt = planter(1.4, .45); pt.position.set(1.4, 0, -.7); g.add(pt);
@@ -85,7 +85,7 @@ export function build(game) {
   // the bait: Théo's poster of Yorkshire, taped to the inside of the window
   { const p = dalesPicture(.92); p.position.set(-.25, 1.02, .088); p.rotation.y = Math.PI; g.add(p); }
 
-  const sunlight = lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 2), sunAt: [0, 0, 0], sunI: 15, hemi: 2, shadowSize: 11, far: 110, mapSize: game.low ? 2048 : 4096 });
+  const sunlight = lights(scene, { hour, sunPos: hour.dir.map(v => v * 2), sunAt: [0, 0, 0], hemi: 2, shadowSize: 11, far: 110, mapSize: game.low ? 2048 : 4096 });
 
   const owner = new Human(PEOPLE.owner);
   owner.crouch = .45; owner.root.position.set(1.4, 0, 1.25); owner.yaw = 0; owner.faceTo = 0;
@@ -96,7 +96,7 @@ export function build(game) {
     id: 'office', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: -8.4, y: 0, z: -3.6, rot: 70 },
     objective: UI.objOffice, humans: [], people: [owner, ines], flags: {},
-    light: { exposure: .76, sun: SUN, sky: 2, lamps, box: [[-15, 0, -8.6], [12, 3.3, 6.2]], cell: .2, probes: [{ pos: [-7, 1.6, -3] }, { pos: [1.4, 1.5, -2.2] }, { pos: [8, 1.6, -3] }, { pos: [1.2, 1.7, 3], min: [-4.45, 0, .2], max: [7.35, 3.1, 6.15] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2, lamps, box: [[-15, 0, -8.6], [12, 3.3, 6.2]], cell: .2, probes: [{ pos: [-7, 1.6, -3] }, { pos: [1.4, 1.5, -2.2] }, { pos: [8, 1.6, -3] }, { pos: [1.2, 1.7, 3], min: [-4.45, 0, .2], max: [7.35, 3.1, 6.15] }] },
   };
   level.spots = [{ pos: new THREE.Vector3(1.4, .62, -.12), r: .5, label: 'Knock for t\u2019English', once: true, used: false, when: () => !level.flags.knocked, fn: () => reunion() }];
   // knocking at the poster itself: he trots along the ledge to where the English must be sitting

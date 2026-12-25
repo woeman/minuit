@@ -6,6 +6,7 @@ import { Input } from '../js/input.js';
 import { LINES } from '../js/lines.js';
 import { CRIMES, MUFFLED } from '../js/mischief-lines.js';
 import { broad } from '../js/dialect.js';
+import { CRIMES_HERE } from '../js/levels/bus-ride.js';
 
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
@@ -59,6 +60,7 @@ for (const id of ['home', 'lobby']) {
     check(G.stats.mischief.has(kid), `${kid}: counted`);
   }
 }
+for (const k of CRIMES_HERE) found.add(k);   // those on the bus: see bus-check.mjs
 check(Object.keys(CRIMES).every(k => found.has(k)), `all ${found.size} crimes have a place`);
 // caught in the middle of each
 for (const kid of ['boule', 'bench', 'comte', 'disguise']) for (const at of [.1, .5, 1.2, 3]) {

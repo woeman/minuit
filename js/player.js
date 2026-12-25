@@ -1,10 +1,18 @@
 // Pépin as the player: walking, sneaking, jumping onto things, falling, hiding.
 import * as THREE from 'three';
 import { STEP } from './world.js';
+import { STANCES } from './stances.js';
 import { Jump, Suspension, Dust } from './jump.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+
+// What he does with himself when nobody is telling him what to do, secs after he first sits down.
+const PASTIMES = [['sit', 3, 6], ['groom', 4, 17.2], ['sit', 4, 4], ['sulk', 2, 24], ['sit', 3, 2.2], ['stretch', 3, 2.4], ['loaf', 2, 30]];   // [pose, rate, seconds]
+function pastime(secs) {
+  secs %= PASTIMES.reduce((n, p) => n + p[2], 0);
+  for (const p of PASTIMES) if ((secs -= p[2]) < 0) return p;
+}
 
 export class Player {
   constructor(cat) {
@@ -17,6 +25,7 @@ export class Player {
     this.suspension = new Suspension(); this.dust = new Dust();
     this.onSound = null;                    // (name) => {}, set by the game
     this.walkSpeed = 1.35; this.sneakSpeed = .5;
+    this.stance = null;                     // a key of STANCES, or null for his usual self
   }
 
   place(x, y, z, rotDeg = 0) {
@@ -48,7 +57,7 @@ export class Player {
       }
     } else if (!this.locked) {
       this.sneaking = !!ctrl.sneak;
-      const top = (this.cover ? .42 : this.sneaking ? this.sneakSpeed : this.walkSpeed) * (ctrl.speed || 1);
+      const top = (this.cover ? .42 : this.sneaking ? this.sneakSpeed : this.walkSpeed * (STANCES[this.stance]?.walk.speed ?? 1)) * (ctrl.speed || 1);
       const want = mag * top;
       this.speed += (want - this.speed) * clamp(dt * 7, 0, 1);
       if (mag > .05) {
@@ -109,14 +118,13 @@ export class Player {
     c.root.rotation.y = this.yaw;
     if (!this.posed) {
       if (this.sneaking) c.setPose(this.stalking && this.speed < .05 ? 'hunt' : 'sneak', 8);   // see life/pigeons.js
-      else if (this.idle > 22) c.setPose('loaf', 2);
-      else if (this.idle > 7) c.setPose('sit', 3);
-      else c.setPose('stand', 7);
+      else if (this.idle > 7) { const [name, rate] = pastime(this.idle - 7); c.setPose(name === 'sit' && this.stance ? this.stance + 'Sit' : name, rate); }
+      else c.setPose(this.stance || 'stand', 7);
     }
     this.wasHanging = this.hang > 0;
     this.suspension.update(dt); this.dust.update(dt);
     const a = this.arc;
-    c.update(dt, { speed: a ? 0 : this.speed, crouch: this.sneaking, hang: this.hang > 0, turn, jump: a?.pose, pitch: a?.pitch, air: a?.phase === 'air', give: this.suspension });
+    c.update(dt, { speed: a ? 0 : this.speed, crouch: this.sneaking, stance: this.posed || this.cover ? null : this.stance, hang: this.hang > 0, turn, jump: a?.pose, pitch: a?.pitch, air: a?.phase === 'air', give: this.suspension });
   }
 }
 

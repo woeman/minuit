@@ -45,4 +45,4 @@ See `art/people/LICENSE.txt`.
 
 ## Voices (`art/voices/`)
 
-Synthetic; nobody was recorded and no real person is imitated. Made by `tools/voices/`. Pépin is a blend of two stock British voices from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), given Yorkshire pronunciation. The French speakers are stock voices from [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).
+Synthetic speech, made with `tools/voices/`. Pépin, and the language cassette on the rooftops, are "Jack", a voice from the ElevenLabs voice library, made with ElevenLabs v4 through [Creative Claw](https://creativeclaw.co) on a paid account. The French speakers are stock voices from [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M).

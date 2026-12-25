@@ -6,13 +6,16 @@
 // back:   what Pépin mutters about it afterwards. Each entry is one ad lib (a list is said line by line); they take turns,
 //         starting anywhere, or with the first one if the line is inOrder.
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
+import { STANCES } from './stances.js';
 import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
+import * as ROOFS from './lines-toits.js';
 import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpool
 import { MISCHIEF_LINES } from './mischief-lines.js';
+import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
 
 export const WHO = {
-  ...MORE.WHO, ...COACH.WHO,
+  ...MORE.WHO, ...COACH.WHO, ...ROOFS.WHO,
   ...STREET_WHO,
   pepin: 'Pépin', owner: 'Théo', concierge: 'Mme Lefèvre', resident: 'M. Garnier', postman: 'Le facteur',
   commuter: 'Une passante', child: 'Lucas', mother: 'Sa maman', driver: 'Le chauffeur', colleague: 'Inès', voice: 'Annonce',
@@ -21,20 +24,20 @@ export const WHO = {
 const P = (en) => ({ who: 'pepin', en });
 
 export const LINES = {
-  ...MORE.LINES, ...COACH.LINES,
-  // ---------- the flat, morning ----------
+  ...MORE.LINES, ...COACH.LINES, ...ROOFS.LINES,
+  // ---------- the flat, at sunset. Théo has a deadline: he works through the night ----------
   leave1: { who: 'owner', fr: 'Bon, mon petit chou, je file au boulot\u00a0!', en: 'Right, my little cabbage, I\u2019m off to work!', called: 'cabbage', inOrder: true, back: [
     ['What did he just call me? Mon SHOE?', 'I\u2019m nobody\u2019s shoe, pal.'],
     ['What did he just call me?', 'Cabbage. A little cabbage. I\u2019m a grown cat.'],
     ['What did he just call me?', '\u2018Shoo.\u2019 In English that means clear off. If only.'],
-    ['What did he just call me?', 'A vegetable. Before breakfast. In me own hallway.'],
+    ['What did he just call me?', 'A vegetable. At bedtime. In me own hallway.'],
   ] },
   leave2: { who: 'owner', fr: 'Tu gardes l\u2019appart, hein, mon gros\u00a0?', en: 'You look after the flat, eh, big fella?', called: 'fatty', back: [
     '\u2018Gros.\u2019 That\u2019s \u2018fat\u2019, is that. It\u2019s fur, you cheeky beggar.',
     'Two insults, and he\u2019s not even got his coat on.',
     '\u2018Hein.\u2019 That\u2019s not a word. That\u2019s a door wants oiling.',
   ] },
-  leave3: { who: 'owner', fr: 'À ce soir, ma puce\u00a0!', en: 'See you tonight, sweetheart!', called: 'flea', back: [
+  leave3: { who: 'owner', fr: 'On est charrette\u00a0! À demain matin, ma puce\u00a0!', en: 'Up against a deadline! See you in the morning, sweetheart!', called: 'flea', back: [
     ['\u2018Ma puce.\u2019 My flea.', 'He\u2019s called a cat a flea. There\u2019s lines, lad.'],
     ['Flea. He\u2019s only gone and called me his flea.', 'I\u2019ve scratched better than him.'],
     ['\u2018Puce.\u2019 Flea. To me face.', 'And he said it like it were a present.'],
@@ -83,18 +86,18 @@ export const LINES = {
     'Nobody. And if there were, he\u2019d not answer to that.',
     '\u2018Hein.\u2019 Bless you.',
   ] },
-  bye: { who: 'resident', fr: 'Bonne journée, madame Lefèvre\u00a0!', en: 'Have a good day, Madame Lefèvre!', back: [
-    '\u2018Journée.\u2019 They\u2019ve two words for \u2018day\u2019 and I\u2019ve not enjoyed either.',
-    'Every blessed morning. \u2018Now then\u2019 does t\u2019same job.',
+  bye: { who: 'resident', fr: 'Bonne soirée, madame Lefèvre\u00a0!', en: 'Have a good evening, Madame Lefèvre!', back: [
+    '\u2018Soirée.\u2019 They\u2019ve two words for \u2018evening\u2019 and I\u2019ve not enjoyed either.',
+    'Every blessed night. \u2018Now then\u2019 does t\u2019same job.',
     'It\u2019s like being sung at by a drain.',
   ] },
-  byeBack: { who: 'concierge', fr: 'Bonne journée, monsieur Garnier\u00a0!', en: 'Have a good day, Monsieur Garnier!', back: [
+  byeBack: { who: 'concierge', fr: 'Bonne soirée, monsieur Garnier\u00a0!', en: 'Have a good evening, Monsieur Garnier!', back: [
     'And she\u2019s said it back. That\u2019s seven syllables. A nod\u2019s free.',
     '\u2018Monsieur.\u2019 There\u2019s an N and an R in that. Go on, find \u2019em.',
-    'They\u2019ll be at it all day if nobody stops \u2019em.',
+    'They\u2019ll be at it all night if nobody stops \u2019em.',
   ] },
-  post: { who: 'postman', fr: 'Bonjour, bonjour\u00a0! C\u2019est le courrier\u00a0!', en: 'Morning, morning! Post!', back: [
-    '\u2018Bonjour.\u2019 Good day. We\u2019ll be t\u2019judge of that.',
+  post: { who: 'postman', fr: 'Bonsoir, bonsoir\u00a0! Le courrier, avec un peu de retard\u00a0!', en: 'Evening, evening! Post, a little bit late!', back: [
+    '\u2018Un peu.\u2019 A little bit late. It\u2019s gone ten at night.', '\u2018Bonsoir.\u2019 Good evening. We\u2019ll be t\u2019judge of that.',
     'Twice. He said it twice. Once were plenty.',
     '\u2018Courrier.\u2019 You could\u2019ve said \u2018post\u2019 and been back in t\u2019van.',
   ] },
@@ -158,11 +161,6 @@ export const LINES = {
     '\u2018Bit of cabbage.\u2019 Cabbage again! It\u2019s t\u2019whole country!',
     'It\u2019s cabbage again. They see a cat, they think of coleslaw.',
   ] },
-  kid1: { who: 'child', fr: 'Maman\u00a0! Il est sous le monsieur, le chat\u00a0!', en: 'Mum! The cat\u2019s under the man!', back: ['Shurrup, Lucas.', 'Four year old and he\u2019s fluent. Tragic.'] },
-  kid2: { who: 'mother', fr: 'Mais non, mon trésor. Regarde plutôt la Seine.', en: 'Don\u2019t be silly, treasure. Look at the Seine.', back: [
-    ['\u2018Treasure.\u2019 T\u2019lad gets \u2018treasure\u2019. I get \u2018flea\u2019.', 'Hang on. River? There\u2019s no river on t\u2019way to t\u2019station.'],
-    ['\u2018La Seine.\u2019 It\u2019s a she, t\u2019river. So\u2019s t\u2019table. I give up.', 'Hang on. What river?'],
-  ] },
   stop: { who: 'voice', fr: 'Prochain arrêt\u00a0: Quai des Lumières.', en: 'Next stop: Quai des Lumières.', back: [
     ['\u2018Quai.\u2019 Four letters, and they say \u2018kay\u2019.', '\u2026I\u2019m on t\u2019wrong bus.'],
     ['\u2018Prochain arrêt.\u2019 Sounds like a threat.', '\u2026I\u2019m on t\u2019wrong bus.'],
@@ -203,7 +201,7 @@ export const LINES = {
 // ---------- things to turn his nose up at ----------
 // Each level hands out the places; the words are here. label is what the prompt says.
 export const JUDGE = {
-  ...MORE.JUDGE, ...COACH.JUDGE,
+  ...MORE.JUDGE, ...COACH.JUDGE, ...ROOFS.JUDGE,
   fire: ['Judge the fireplace', '\u2018Cheminée.\u2019 Sounds like a perfume. It\u2019s a hole wi\u2019 soot in.'],
   books: ['Judge the books', 'Not one in English. Hundreds o\u2019 pages, and half t\u2019letters are silent.'],
   guitar: ['Judge the guitar', 'He sings to me on that. \u2018La la la.\u2019 That\u2019s t\u2019best French he does.'],
@@ -226,16 +224,17 @@ export const JUDGE = {
   bstop: ['Read the bus stop', '\u2018Arrêt.\u2019 It means stop. I wish they would.'],
 };
 for (const [k, [, en]] of Object.entries(JUDGE)) LINES['judge:' + k] = P(en);
-export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT, ...COACH.JUDGE_AT };   // how many there are in each level
+export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE_AT, ...COACH.JUDGE_AT, ...ROOFS.JUDGE_AT };   // how many there are in each level
 
 Object.assign(LINES, MISCHIEF_LINES);
+Object.assign(LINES, BUS_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
 
 // ---------- having a moan (M) ----------
 // Every meow is a dig at the French language. any: anywhere at all; the rest: only in that place.
 // They are shuffled and dealt like cards, so none comes round again until he has got through the lot.
 export const MOANS = {
-  ...MORE.MOANS, ...COACH.MOANS,
+  ...MORE.MOANS, ...COACH.MOANS, ...ROOFS.MOANS,
   any: [
     'Half their letters don\u2019t turn up for work.',
     '\u2018Oiseaux.\u2019 That\u2019s \u2018birds\u2019. Seven letters, and they say \u2018wazzo\u2019.',
@@ -311,13 +310,14 @@ export const MOANS = {
 
 // What he is up to: his own words, in the corner of the screen.
 export const UI = {
-  ...MORE.UI, ...COACH.UI,
+  ...MORE.UI, ...COACH.UI, ...ROOFS.UI,
   objHome: 'Get out o\u2019 this flat',
   objDoor: 'Get that front door open',
   objLeave: 'Leg it, before he comes back again',
   objHall: 'Get out t\u2019big door. No seeing, no speaking',
   objStreet: 'Get on t\u2019bus. Not wi\u2019 him',
   objBus: 'Don\u2019t. Make. A. Sound',
+  objRide: 'Ruin his journey, unseen',
   objOffice: 'Get t\u2019attention o\u2019 them English folk',
 };
 
@@ -336,6 +336,7 @@ export const DRESSING = {
 // The photos taken at the mirror end up on Théo's lost-cat posters. For each pose: what Théo writes under it,
 // what that means, and what Pépin thinks of it.
 export const SNAPS = {
+  ...Object.fromEntries(Object.entries(STANCES).map(([k, s]) => [k, s.snap])),
   scorn: { fr: 'Il est un peu timide.', en: 'He\u2019s a bit shy.', back: 'Shy. I\u2019m not shy, I\u2019m judging.' },
   sit: { fr: 'Sage comme une image\u00a0!', en: 'Good as gold!', back: 'I\u2019m sat down. That\u2019s all this is.' },
   sulk: { fr: 'Mon petit boudin boude.', en: 'My little sausage is sulking.', back: '\u2018Boudin.\u2019 That\u2019s black pudding. \u2026I\u2019ll allow that one.' },

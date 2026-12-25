@@ -1,5 +1,6 @@
 #!/bin/sh
-# Records every line that is new or has changed, and drops the ones nobody says any more. Free, and needs no account.
+# Records every French line that is new or has changed, and drops the ones nobody says any more. Free, and needs no account.
+# Pépin's are paid for and made with pepin.py; his new lines are listed at the end as "no recording".
 #   sh tools/voices/build.sh            about a second a line
 #   sh tools/voices/build.sh --check    also listens to all of them and prints any that came out wrong (about 5 minutes)
 # Needs node, python3 and ffmpeg. The voices (about 1 GB) are fetched once into VOICE_DIR, by default ~/.cache/minuit-voices.

@@ -1,13 +1,13 @@
 // Pépin is broad Yorkshire. His lines are written in lines.js in lightly northern English; this turns them into
 // the real thing, for the captions and for his voice, so nobody has to spell it out line by line.
 // Words in ‘curly quotes’ are other people's and are left alone.
-// How each of these spellings is said is in tools/voices/yorkshire.py: a new spelling here needs its sound there.
+// A new spelling that only shows how a vowel sounds also goes in PLAIN in tools/voices/pepin.py, or it is read out as another word.
 
 // Turns of phrase, before single words. $1 and so on are the bits in brackets.
 const PHRASES = [
   [/\bwhat did he just call me\b/gi, 'what’s ’e just call us'], [/\bI’m nobody’s\b/g, 'I’s nobody’s'], [/\bI said\b/g, 'I sez'], [/\bI’m off home\b/g, 'I’m bahn yam'],
-  [/\b(he|she)’s there\b(?=[.!])/gi, '$1’s ower yonder'], [/\bstood right there\b/gi, 'stood reyt theer an’ all'], [/\b(it|he|she|that) (?:is not|isn’t|’s not)\b/gi, '$1 in’t'], [/\bit’s not\b/gi, 'it in’t'], [/\bit’s\b(?! (?:got|been|gone|had|taken|took|come|made|only))/gi, '’tis'],
-  [/\bto have a lie-down\b/gi, 'to ’ev a lig-dahn'], [/\bhad to\b/gi, 'wor forced to'], [/\ball day long\b/gi, 'all t’lahve-lang day'], [/\bcheeky beggar\b/gi, 'cheeky gert beggar'], [/\bI am\b/g, 'I is'],
+  [/\b(he|she)’s there\b(?=[.!])/gi, '$1’s ower yonder'], [/\bstood right there\b/gi, 'stood reyt theer an’ all'], [/\b(it|he|she|that) (?:is not|isn’t|’s not)\b/gi, '$1 in’t'], [/\bit’s not\b/gi, 'it in’t'], [/\bit’s\b(?! (?:got|been|gone|had|taken|took|come|made|only|never))/gi, '’tis'],
+  [/\bto have a lie-down\b/gi, 'to ’ev a lig-dahn'], [/(?<!even )\bhad to\b/gi, 'wor forced to'], [/\ball day long\b/gi, 'all t’lahve-lang day'], [/\bcheeky beggar\b/gi, 'cheeky gert beggar'], [/\bI am\b/g, 'I is'],
   [/\b(of|to|at|for|with|on|behind|tell|pleases|told) you\b(?!’)/gi, '$1 thee'], [/\byou(?=[.!?,]|$)/gi, 'thee'], [/\byou say yourself\b/gi, 'tha says thissen'],
   [/\blook at (?:that|it)\b(?=[.!])/gi, 'sithee, look at yon'], [/\b(better|more|worse|other|rather) than\b/gi, '$1 nor'], [/\bthat (poster|picture|scarf|dog|cat|hat|door|bus)\b(?!’)/gi, 'yon $1'], [/\bthem shoes\b/gi, 'yon shoes'],
   [/^whoops\b/i, 'By ’eck'], [/\blovely\. cheers\b/gi, 'champion. Ta'], [/^((?:[^.]*\. )?)good\. (?=I)/i, '$1Champion. '], [/\bvery much\b/gi, 'reyt well'], [/\bhave to\b/gi, 'mun'], [/\bhas to\b/gi, 'mun'], [/\bI think\b/g, 'I reckon'], [/\bout loud\b/gi, 'aht lahd'],
@@ -47,7 +47,7 @@ export function broad(text) {
       let x = WORDS[w.toLowerCase()];
       if (w === 'I') x = 'Ah'; else x = x ? like(w, x) : w;
       if (x === w && /[a-z]{2}ing$/i.test(w) && !/^(thing|string|spring|king|ring|sing|bring|wing)s?$/.test(w)) x = w.slice(0, -1) + '’';
-      if (/^h[aeiouy]/i.test(x) && !/^(honest|hour|heir)/i.test(x)) x = '’' + like(x, x.slice(1));   // nobody up there has an aitch
+      if (/^h[aeiouy]/i.test(x) && !/^(ha$|honest|hour|heir)/i.test(x)) x = '’' + like(x, x.slice(1));   // nobody up there has an aitch
       return t + x;
     });
   }).join('').replace(/’’/g, '’');

@@ -57,6 +57,7 @@ const ui = {
     setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
   prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden) {
     const e = $('#eye');
     e.style.opacity = v > .03 || hidden ? 1 : 0;
@@ -194,7 +195,7 @@ function pause(on) {
   if (on) $('#pace').textContent = quick.pace.fps ? `${Math.round(quick.pace.fps)} frames a second` : '';
 }
 
-// The title screen shows the flat in the morning, Pépin on the rug, dreaming of elsewhere.
+// The title screen shows the flat at sunset, Pépin on the rug, dreaming of elsewhere.
 function backdrop() { return G.open('home', { backdrop: true }, dozing); }
 function dozing() {
   G.mode = 'title';
