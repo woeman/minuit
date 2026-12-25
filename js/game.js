@@ -39,6 +39,7 @@ const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, 
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
 const FIRST_ATTEMPT = 47;   // he has been at this a while
 
+const RINGSIDE = new Set(['pepin', 'marcel', 'gaz', 'cilla']);   // who may speak while Marcel's duel is on
 export class Game {
   constructor({ renderer = null, ui, audio = null, input, low = false, aspect = 16 / 9 }) {
     this.renderer = renderer; this.ui = ui; this.audio = audio; this.input = input; this.low = low;
@@ -170,6 +171,7 @@ export class Game {
   say(key, opts = {}) {
     const line = typeof key === 'string' ? LINES[key] : key;
     if (!line || this.hush) return;
+    if (this.duel?.on && this.mode === 'play' && !RINGSIDE.has(line.who)) return;   // nobody else gets a word in during a fight
     if (opts.only && !opts.only()) return;
     if (opts.quiet && this.talking) return;
     if (this.lineQ.some(l => l.of === line) || this.lineT > 0 && this.line?.of === line) return;   // he is already on about it

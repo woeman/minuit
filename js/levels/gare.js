@@ -164,7 +164,7 @@ export function build(game) {
   level.spots = [['board', -2.6, .4], ['horloge', CL.x - .1, CL.z + .75], ['booth', 8.5, -2.4], ['butty', -8.6, -2.6]].map(([k, x, z]) => game.judgeSpot(k, x, z, .8)).concat([ride.spot, { pos: new THREE.Vector3(CASE.x - .3, 0, CASE.z), r: .85, label: 'Climb in', once: true, used: false, fn: climb }]);
 
   // Marcel is leaving as well, he says. He is in the corner by the big window, for anybody who wants him.
-  const marcel = visit(game, level, { seat: [-7.0, 8.6, 100], off: [[-8.4, 9.1]], way: [-7.4, 7.6, -4.8, 8.6], near: (p) => p.z > 5.6, says: ['gareMarcel1', 'gareMarcel2'], ring: [-8.4, 7.3, -4.6, 8.9], view: -1, plan: ['slap', 'loaf'], title: 'On the concourse' });
+  const marcel = visit(game, level, { seat: [-7.0, 8.6, 100], off: [[-8.4, 9.1]], way: [-7.4, 7.6, -4.8, 8.6], near: (p) => p.z > 5.6, says: ['gareMarcel1', 'gareHate'], ring: [-8.4, 7.3, -4.6, 8.9], view: -1, plan: ['slap', 'war'], title: 'On the concourse' });
 
   // Watch-me-play: behind the benches to the trolley, through the gate among the cases, and into the one that says YORKSHIRE.
   level.autopilot = [

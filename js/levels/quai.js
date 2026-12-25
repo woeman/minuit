@@ -109,7 +109,7 @@ export function build(game) {
   const nest = basket(); nest.userData.bake = true; nest.position.set(HOME.x, 0, HOME.z); nest.rotation.y = 20 * Math.PI / 180; g.add(nest); world.add([HOME.x - .29, 0, HOME.z - .31], [HOME.x + .29, .44, HOME.z + .3], 'basket');
   const life = new Life(game, level, { flock: { n: 9, homes: [[-1.4, -2.9, 1.1], [-8.2, 5.8, 1.0], [10.6, 5.4, .8]], perches: [-5.4, 3.4, 5.2, 14.2].map(x => [x, TOP, WALL + .2, Math.PI]) },
     // Marcel has a second terrace, and a second chance at you
-    marcel: { seat: [1.5, -3.85, -60], off: [[2.05, -3.5], [2.1, -3.95]], way: [-1.2, -3.8, 1.4, -2.7], near: (p) => p.z < -1.6, says: ['quaiMarcel1', 'quaiMarcel2'], mine: 'marcel2', ring: [-2.4, -4.05, 1.8, -2.55], table: { g: his, x: .6, z: -4.55, y: .757 }, view: 1, plan: ['slap', 'table'], title: 'By the river', lift: .06 } });
+    marcel: { seat: [1.5, -3.85, -60], off: [[2.05, -3.5], [2.1, -3.95]], way: [-1.2, -3.8, 1.4, -2.7], near: (p) => p.z < -1.6, says: ['quaiMarcel1', 'quaiHate'], mine: 'marcel2', ring: [-2.4, -4.05, 1.8, -2.55], table: { g: his, x: .6, z: -4.55, y: .757 }, view: 1, plan: ['slap', 'war', 'table'], title: 'By the river', lift: .06 } });
   // Cilla wouldn't miss it: from her basket, or from a seat at the end.
   life.marcel.onDuel = (e) => {
     const say = (k) => game.say(k, { quiet: e === 'hit' }), out = kitty.state !== 'caged';
