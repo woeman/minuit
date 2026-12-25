@@ -97,7 +97,7 @@ export function build(game) {
   const seller = person(PEOPLE.seller, .5, 3.6, 180, { range: 5, scanAmp: .45, scanRate: .7, walk: .9, caughtLine: 'caughtV' });
   const baker = person(PEOPLE.baker, 2.2, 7.35, 90, { range: 4.6, scanAmp: .25, scanRate: .5, walk: 1, caughtLine: 'caughtB' });
   const first = person(PEOPLE.commuter, -5.6, -1.7, 90, { range: 3, walk: 1.15, caughtLine: 'caughtQ' }), second = person(PEOPLE.resident, 7, -1.7, -90, { range: 3, walk: 1.05, caughtLine: 'caughtQ' });
-  const owner = person({ ...PEOPLE.owner }, 1.2, 1.7, 0, { blind: true }); owner.root.visible = false;
+  const owner = person(PEOPLE.owner, 1.2, 1.7, 0, { blind: true }); owner.root.visible = false;
 
   const state = { door: 0, tin: null, served: 0 };
   const level = {

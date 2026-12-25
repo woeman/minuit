@@ -62,8 +62,9 @@ export function metroCar({ front = false, dest = 'GARE DU NORD' } = {}) {
     const d = display(dest, 1.25, .17, L / 2 + .115, 2.1, 0, S, Math.PI / 2, 3); d.rotation.z = 0;
     for (const s of [-1, 1]) { const l = put(new THREE.SphereGeometry(.085, 18, 12), plain('#fffbe8', { emissive: '#fff2cf', emissiveIntensity: 9 }), L / 2 + .235, .52, s * .78, S); l.scale.x = .3; const r = put(new THREE.SphereGeometry(.05, 14, 10), plain('#7c1512', { roughness: .1 }), L / 2 + .245, .52, s * .56, S); r.scale.x = .3; }
   }
+  if (front) { const x = L / 2 - .95; for (const [z, w] of [[-.72, .8], [.72, .8]]) box(.04, T, w, lining, x, 0, z, S); box(.05, T, .64, jade, x, 0, 0, S); for (const z of [-.72, 0, .72]) put(new THREE.PlaneGeometry(.42, .6), dark, x - .027, 1.4, z, S, false).rotation.y = -Math.PI / 2; }   // the driver's door
   // inside: benches back to back, grab poles, a line map over each door
-  for (const s of [-1, 1]) for (const x of [-4.2, -1.3, -.45, .45, 1.3, 4.2]) { if (Math.abs(x) > 4 && front && x > 0) continue; const q = at(new THREE.Group(), x, 0, s * .72, S, Math.sign(-x || 1) * (Math.abs(x) === .45 || Math.abs(x) > 4 ? -1 : 1) * Math.PI / 2); rbox(.82, .08, .42, .03, seatM, 0, .4, 0, q); const b = rbox(.82, .5, .07, .03, seatM, 0, .48, -.2, q); b.rotation.x = -.1; rbox(.1, .4, .3, .01, alu, 0, 0, -.02, q); }
+  for (const s of [-1, 1]) for (const x of [-4.2, -1.3, -.45, .45, 1.3, 4.2]) { if (x > 4 && front) continue; const q = at(new THREE.Group(), x, 0, s * .72, S, Math.sign(-x || 1) * (Math.abs(x) === .45 || Math.abs(x) > 4 ? -1 : 1) * Math.PI / 2); rbox(.82, .08, .42, .03, seatM, 0, .4, 0, q); const b = rbox(.82, .5, .07, .03, seatM, 0, .48, -.2, q); b.rotation.x = -.1; rbox(.1, .4, .3, .01, alu, 0, 0, -.02, q); }
   for (const x of CAR.doors) { cyl(.017, .017, T, pole, x, 0, 0, S, 14); for (const s of [-1, 1]) for (const e of [-1, 1]) cyl(.015, .015, T, pole, x + e * .82, 0, s * .68, S, 12); }
   for (const s of [-1, 1]) { const b = cyl(.014, .014, L - 1, pole, 0, 0, 0, S, 10); b.rotation.z = Math.PI / 2; b.position.set(0, 1.85, s * .5); }
   const line = drawing('ligne', 1024, 96, (c) => { c.fillStyle = '#f2f0e8'; c.fillRect(0, 0, 1024, 96); c.strokeStyle = '#2f8f80'; c.lineWidth = 9; c.beginPath(); c.moveTo(60, 66); c.lineTo(970, 66); c.stroke(); c.font = '600 17px Arial'; ['Gare du Nord', 'Poissonnière', 'Rue des Martyrs', 'Trinité', 'Opéra', 'Pont Neuf', 'Jardins', 'Lumières'].forEach((t, i) => { const x = 60 + i * 130; c.fillStyle = '#fff'; c.strokeStyle = '#1b1b1b'; c.lineWidth = 4; c.beginPath(); c.arc(x, 66, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1b2430'; c.save(); c.translate(x - 4, 48); c.rotate(-.22); c.fillText(t, 0, 0); c.restore(); }); });
@@ -123,7 +124,7 @@ export function suitcase(w = .45, h = .66, d = .26, color = '#2f4a63', kind = 'h
   return g;
 }
 // The porter's trolley, pushed along +x: a low deck with cases on top, and room underneath for a cat.
-export const TROLLEY = { len: 1.7, w: .82, deck: .42 };
+export const TROLLEY = { len: 1.7, w: .82, deck: .56 };
 export function trolley() {
   const g = new THREE.Group(), fr = plain('#8c2f2a', { roughness: .35, metalness: .3 }), rub = plain('#1a1b1c', { roughness: .85 }), st = plain('#c4c7c9', { roughness: .3, metalness: .85 }), L = TROLLEY.len, W = TROLLEY.w, D = TROLLEY.deck;
   rbox(L, .05, W, .012, M.wood('#a8845c'), 0, D - .05, 0, g); for (const s of [-1, 1]) { rbox(L + .04, .06, .035, .008, fr, 0, D - .06, s * W / 2, g); } for (const x of [-L / 2, L / 2]) rbox(.035, .06, W, .008, fr, x, D - .06, 0, g);

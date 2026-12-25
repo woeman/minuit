@@ -67,7 +67,7 @@ export function build(game) {
     for (const s of [-1, 1]) { tube([[e * 16, .9, MID + s * 2.66], [e * 60, .9, MID + s * 2.66]], .035, dark, g, 2, 8); }
   }
   // platforms, their edges, and the track bed
-  const asphalt = surface('stone', '#8b867d', { rough: 1, scale: .7 });
+  const asphalt = surface('stone', '#85878c', { rough: 1, scale: .7 });
   for (const s of [1, -1]) { const z = s > 0 ? (EDGE + .9) / 2 : -13.65, w = 4.9; put(metric(new THREE.BoxGeometry(32, 1.2, w)), asphalt, 0, -.6, s > 0 ? EDGE + w / 2 : -9.2 - w / 2, g); const e = s > 0 ? EDGE : -9.2; put(metric(new THREE.BoxGeometry(32, .16, .34)), surface('stone', '#d5cfc2'), 0, -.076, e + s * .165, g); marking(32, .1, 'filet', (c, w, h) => c.fillRect(0, 0, w, h), 0, .008, e + s * .42, g); const dot = drawing('podotactile', 128, 128, (c) => { c.fillStyle = '#cfc9b8'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e9e4d4'; for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(16 + i * 32, 16 + k * 32, 9, 0, 7); c.fill(); } }); for (let x = -15.8; x < 15.9; x += .4) { const q = new THREE.PlaneGeometry(.4, .4); q.rotateX(-Math.PI / 2); put(q, plain('#ffffff', { map: dot, roughness: .8 }), x, .006, e + s * .72, g, false); } }
   put(metric(new THREE.BoxGeometry(120, .1, 5.4)), surface('stone', '#5a544c', { rough: 1 }), 0, -1.22, MID, g);
   { const r = rng(9), sl = surface('oak', '#4b3a2c'); for (let x = -30; x < 30; x += .62) for (const z of [NEAR, FAR]) box(.24, .06, 2.2, sl, x, -1.17, z, g).rotation.y = (r() - .5) * .02; for (const z of [NEAR, FAR]) { for (const k of [-.72, .72]) { box(120, .1, .06, steel, 0, -1.11, z + k, g); box(120, .02, .12, dark, 0, -1.11, z + k, g); } } box(120, .1, .09, dark, 0, -1.0, MID, g); }
@@ -117,7 +117,7 @@ export function build(game) {
   const agent = person(PEOPLE.agent, -11.5, 1.35, 0, { range: 5, scanAmp: .6, scanRate: .8, walk: 1.05, caughtLine: 'caughtA' });
   const commuter = person(PEOPLE.commuter, 5.7, -2.5, 180, { range: 4, scanAmp: .8, scanRate: .42 });
   const student = person(PEOPLE.student, 9.6, -.32, 180, { range: 4, seat: .44, crouch: .5, blind: true }); student.head.rotation.x = .5;
-  const owner = person({ ...PEOPLE.owner, phone: true }, 0, -5.9, 0, { blind: true }); owner.root.visible = false;
+  const owner = person(PEOPLE.owner, 0, -5.9, 0, { blind: true }); owner.root.visible = false;
   // the accordionist, on a stool, with his case open for coins and, now and then, cats
   const BX = -4.7, busker = person(PEOPLE.busker, BX, -.62, 180, { seat: .46, crouch: .5, scanAmp: .25, scanRate: .5 });
   cyl(.17, .17, .05, M.leather('#5a2f22'), BX, .42, -.6, g, 28); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .5, l = cyl(.012, .012, .44, steel, BX + Math.sin(a) * .11, 0, -.6 + Math.cos(a) * .11, g, 8); l.rotation.set(Math.cos(a) * -.22, 0, Math.sin(a) * .22); }
@@ -180,13 +180,13 @@ export function build(game) {
 
   // ---------- the ending: Théo is getting off ----------
   const board1 = (D) => {
-    const P = game.player; level.flags.ending = true; state.hold = true; game.input.enabled = false; for (const h of level.humans) h.blind = true;
-    const inside = new THREE.Vector3(D, 0, -5.05); P.locked = true;
+    const P = game.player, X = D + .33; level.flags.ending = true; state.hold = true; game.input.enabled = false; for (const h of level.humans) h.blind = true;
+    const inside = new THREE.Vector3(X, 0, -5.05); P.locked = true;
     const steps = [
-      { t: 0, fn: () => { game.camShot([D + .62, .5, -2.9], [D, .35, -5.3], { slide: [-.1, 0, -.25] }); P.jumpTo(inside, () => { P.place(D, 0, -5.05, 180); P.posed = true; game.cat.setPose('meerkat', 5); }); } },
-      { t: 1.1, fn: () => { P.place(D, 0, -5.05, 180); P.posed = true; game.say('metroIn'); } },
-      { t: 3.0, hush: true, fn: () => { owner.root.visible = true; owner.head.rotation.x = .5; owner.root.position.set(D, 0, -5.92); owner.yaw = owner.faceTo = 0; owner.first = true; game.cat.setPose('question', 4); game.camShot([D + .5, .16, -4.55], [D - .02, .17, -5.75], { slide: [0, .02, 0] }); game.sound('thump'); game.say('metroShoes'); } },
-      { t: 5.2, hush: true, fn: () => { owner.head.rotation.x = 0; owner.lookAt = P.pos.clone(); owner.crouch = .22; game.camShot([D + .55, .42, -3.5], [D - .04, 1.0, -5.8], { slide: [-.05, .1, 0] }); game.cat.setPose('disgust', 4); game.say('metroT1'); } },
+      { t: 0, fn: () => { game.camShot([D + .3, .5, -2.9], [X - .05, .35, -5.3], { slide: [-.1, 0, -.25] }); P.jumpTo(inside, () => { P.place(X, 0, -5.05, 180); P.posed = true; game.cat.setPose('meerkat', 5); }); } },
+      { t: 1.1, fn: () => { P.place(X, 0, -5.05, 180); P.posed = true; game.say('metroIn'); } },
+      { t: 3.0, hush: true, fn: () => { owner.root.visible = true; owner.head.rotation.x = .5; owner.root.position.set(X, 0, -5.92); owner.yaw = owner.faceTo = 0; owner.first = true; game.cat.setPose('question', 4); game.camShot([D - .2, .15, -6.12], [X - .03, .19, -5.15], { slide: [.03, .01, 0] }); game.sound('thump'); game.say('metroShoes'); } },
+      { t: 5.2, hush: true, fn: () => { owner.head.rotation.x = 0; owner.lookAt = P.pos.clone(); owner.crouch = .22; game.camShot([D + .62, .42, -3.6], [X - .02, .98, -5.8], { slide: [-.05, .1, 0] }); game.cat.setPose('disgust', 4); game.say('metroT1'); } },
       { t: 6.6, fn: () => { owner.reach = 1; } },
       { t: 8.0, hush: true, fn: () => { owner.crouch = 0; owner.reach = 0; owner.lookAt = null; owner.carry = true; game.carry(owner); owner.walk = .9; owner.setPath([{ x: D, z: -2.35, face: 20 }]); game.camShot([D + 1.0, 1.38, -.85], [D, 1.22, -3.2], { slide: [0, .02, .15] }); game.sound('purr'); } },
       { t: 9.6, fn: () => game.say('metroT2') },
