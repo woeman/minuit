@@ -215,8 +215,15 @@ export class Game {
     const cat = !l.fr, text = l.fr || l.en;
     this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat, id: l.who });
     speak(l.who, .4 + text.length * .055);
+    if (l.fr) this._whoSaidThat(l.who);
     this.lineT = Math.max(1.9, text.length * .05 + 1);
     if (l.who === 'pepin' && Math.random() < .5) this.sound('grumble');
+  }
+  // Somebody near him has started up in French: he looks round at them, and wishes he hadn't.
+  _whoSaidThat(who) {
+    const h = (this.level?.people || this.level?.humans || []).find(h => h.id === who && h.root.visible); if (!h || this.carrying) return;
+    const at = h.root.position.clone(); if (at.distanceTo(this.player.pos) > 6) return;
+    at.y += 1.5 - (h.crouch || 0); this.cat.notice(at, .9);
   }
   objective(o) { this.ui.objective(o); }
   sound(n) { this.audio?.play(n); }
