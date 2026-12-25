@@ -5,16 +5,19 @@
 // single hairs that break up his outline. All of them are lit as strands, not as a surface.
 import * as THREE from 'three';
 import DATA from './pepin-mesh.js';
+import LOD from './pepin-lod.js';
+import { speed } from './speed.js';
 import { BONES, HEAD_SCALE, MAX_FUR, placeBones } from './pepin-rig.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// Phones get fewer layers and hairs. (Tests without a browser get the small version too.)
+// The most he can have. How much of it is drawn changes with speed.now (see speed.js). Tests without a browser get a small version.
 const small = typeof window === 'undefined' || matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-const LAYERS = small ? 10 : 18;
-const HAIRS = small ? 7000 : 32000;
-const TUFTS = small ? 6500 : 23000;
+const none = typeof window === 'undefined';
+const LAYERS = none ? 10 : 18, HALF = LAYERS / 2 + 1 | 0, FEW = 6;
+const HAIRS = none ? 7000 : small ? 16000 : 32000;
+const TUFTS = none ? 6500 : small ? 15000 : 23000;
 
 function random(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
@@ -34,7 +37,9 @@ function loadShape() {
     fur: new THREE.BufferAttribute(bytes(DATA.fur), 4, true),      // length, open to the light, how dense, how wet
     tint: new THREE.BufferAttribute(bytes(DATA.tint), 4, true),    // skin colour, and where white markings go
   };
-  shape = { at, index: new THREE.BufferAttribute(new Uint16Array(bytes(DATA.index).buffer), 1) };
+  const index = new Uint16Array(bytes(DATA.index).buffer), rough = LOD.points === at.position.count ? new Uint16Array(bytes(LOD.index).buffer) : index;
+  const both = new Uint16Array(index.length + rough.length); both.set(index); both.set(rough, index.length);   // one after the other, so either can be drawn
+  shape = { at, index: new THREE.BufferAttribute(index, 1), both: new THREE.BufferAttribute(both, 1), fine: [0, index.length], rough: [index.length, rough.length] };
   return shape;
 }
 
@@ -343,7 +348,7 @@ function lidMaterial(U) {
 export class PepinModel {
   constructor(cat) {
     this.cat = cat;
-    const { at, index } = loadShape(), { strands, locks, tuft } = hairPatterns();
+    const { at, index, both, fine, rough } = loadShape(), { strands, locks, tuft } = hairPatterns();
     const c = (h) => new THREE.Color(h);
     const U = this.uniforms = {
       uStrands: { value: strands }, uLocks: { value: locks }, uTuft: { value: tuft }, uLength: { value: 1 }, uDown: { value: new THREE.Vector3(0, -1, 0) },
@@ -364,35 +369,39 @@ export class PepinModel {
     const skinned = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skeleton, still); s.frustumCulled = false; s.raycast = () => { }; cat.root.add(s); return s; };
 
     // the coat: every layer in one draw
-    const coat = new THREE.InstancedBufferGeometry(); coat.setIndex(index);
+    const coat = new THREE.InstancedBufferGeometry(); coat.setIndex(both); coat.setDrawRange(...fine);
     for (const k in at) coat.setAttribute(k, at[k]);
-    // Every second layer comes first, so the far view and the mirror can stop halfway and still see the whole coat.
-    const order = Array.from({ length: LAYERS }, (_, i) => i), half = order.filter(i => i % 2 === 0 || i === LAYERS - 1);
-    order.sort((a, b) => half.includes(b) - half.includes(a) || b - a);   // outside in, so hidden ones cost little
+    // A few layers spread through the coat come first, then as many again, then the rest, so drawing can stop early and still show the whole coat.
+    const order = Array.from({ length: LAYERS }, (_, i) => i), turn = i => i % 4 === 0 || i === LAYERS - 1 ? 0 : i % 2 === 0 ? 1 : 2;
+    order.sort((a, b) => turn(a) - turn(b) || b - a);   // outside in, so hidden ones cost little
     coat.setAttribute('layer', new THREE.InstancedBufferAttribute(Float32Array.from(order, i => (i / (LAYERS - 1)) ** .85 * .82), 1));
     coat.instanceCount = LAYERS;
     this.coat = skinned(coat, coatMaterial(U)); this.coat.receiveShadow = true; this.coat.renderOrder = 1;   // after the tufts, which hide most of it
     const here = new THREE.Vector3(), eye = new THREE.Vector3();
     this.coat.onBeforeRender = (r, scene, cam) => {
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
-      coat.instanceCount = far > 2.2 || (small && r.getRenderTarget()) ? half.length : LAYERS;
+      const glass = small && r.getRenderTarget();   // in the mirror
+      coat.instanceCount = Math.min(LAYERS, glass ? FEW : far > 2.2 ? HALF : LAYERS, speed.now.layers);
+      coat.setDrawRange(...(far > 2.2 || glass || speed.now.layers < LAYERS ? rough : fine));
     };
 
     // his shadow
-    const puff = new THREE.BufferGeometry(); puff.setIndex(index); for (const k in at) puff.setAttribute(k, at[k]);
+    const puff = new THREE.BufferGeometry(); puff.setIndex(both); puff.setDrawRange(...rough); for (const k in at) puff.setAttribute(k, at[k]);
     this.shade = skinned(puff, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    this.shade.onBeforeRender = () => puff.setDrawRange(0, 0); this.shade.onAfterRender = () => puff.setDrawRange(...rough);   // only his shadow is ever drawn from it
     this.shade.castShadow = true; this.shade.customDepthMaterial = shadowMaterial(U);
 
     const tufts = this._tufts(at, index), all = tufts.instanceCount;
     this.tufts = skinned(tufts, tuftMaterial(U)); this.tufts.receiveShadow = true;
     this.tufts.onBeforeRender = (r, scene, cam) => {
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
-      const k = clamp(2.4 / far, .3, 1); tufts.instanceCount = Math.round(all * k); U.uThick.value = k ** -.6;   // fewer, wider tufts far away
+      const n = Math.min(all, speed.now.tufts), k = clamp(2.4 / far, .3, 1); tufts.instanceCount = Math.round(n * k); U.uThick.value = k ** -.6 * (none ? 1 : (n / 23000) ** -.22);   // fewer, wider tufts far away
     };
 
     this.hairs = skinned(this._hairs(at, index), hairMaterial(U)); this.hairs.renderOrder = 2; this.hairs.receiveShadow = true;
     const size = new THREE.Vector2();
-    this.hairs.onBeforeRender = (r) => { const t = r.getRenderTarget(); U.uPixels.value = t ? t.height : r.getDrawingBufferSize(size).y; };
+    const every = this.hairs.geometry.instanceCount;
+    this.hairs.onBeforeRender = (r) => { this.hairs.geometry.instanceCount = Math.min(every, speed.now.hairs); const t = r.getRenderTarget(); U.uPixels.value = t ? t.height : r.getDrawingBufferSize(size).y; };
 
     this._face(U);
     this._collar();
@@ -482,6 +491,7 @@ export class PepinModel {
       const toe = [-.0088, 0, .0088][i % 3];
       place(paw, 1, V3(toe + (r() - .5) * .003, -DATA.rest[paw][1] + .004 + r() * .006, .019 + r() * .004), V3((r() - .5) * .5 + toe * 20, .15 + r() * .5, 1), V3(0, -.7, .1), .008 + r() * .008, .00022, 1, .6);
     }
+    rows.sort((a, b) => (b.bone >= 0) - (a.bone >= 0));   // whiskers and the like first: they are always drawn
     return this._ribbons(at, rows, small ? 4 : 6);
   }
 

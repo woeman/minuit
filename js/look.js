@@ -5,7 +5,9 @@
 //  - Contact shadows: Pépin and the people darken what they stand on or lean against.
 //  - The camera: soft bloom, film response, a little vignette and grain.
 import * as THREE from 'three';
-import { Bucket } from './shapes.js';
+import { Bucket, kin, tint } from './shapes.js';
+import { keepStillShadows, lightShadowLookups } from './shadows.js';
+import { trim } from './speed.js';
 
 const V3 = THREE.Vector3;
 export const beamView = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) }, nf: { value: new THREE.Vector2(.1, 100) } }; // for the sunbeams in levels/common.js
@@ -25,8 +27,9 @@ const PARS = /* glsl */`
     #ifndef MINUIT_MOVER
       float o = 1.;
       for ( int i = 0; i < 10; i ++ ) {
-        vec3 v = giOcc[ i ].xyz - p; float l = dot( v, v ), s = giOcc[ i ].w;
-        if ( s > 0. && l < 4. ) { l = max( l, s * s ); o *= 1. - .92 * max( 0., dot( gn, v ) / sqrt( l ) ) * s * s / l; }
+        float s = giOcc[ i ].w; if ( s <= 0. ) break; // the rest are empty
+        vec3 v = giOcc[ i ].xyz - p; float l = dot( v, v );
+        if ( l < 4. ) { l = max( l, s * s ); o *= 1. - .92 * max( 0., dot( gn, v ) / sqrt( l ) ) * s * s / l; }
       }
       E *= o;
     #endif
@@ -90,6 +93,7 @@ export class Look {
   constructor(renderer, low) {
     this.r = renderer; this.low = low; this.pmrem = new THREE.PMREMGenerator(renderer); this.gi = new Map(); this.made = [];
     this.post = low ? null : new Post(renderer);
+    if (low) lightShadowLookups(); keepStillShadows(renderer);
   }
 
   async light(id) { // the level's bounced light, from its file
@@ -144,9 +148,9 @@ export class Look {
       box.setFromObject(o).getCenter(c); const pi = probes.indexOf(nearest(c));
       const groups = Array.isArray(o.material) ? o.geometry.groups : [{ start: 0, count: Infinity, materialIndex: 0 }];
       for (const g of groups) {
-        const m = ms[g.materialIndex], key = [m.uuid, pi, o.castShadow, o.receiveShadow].join();
-        if (!buckets.has(key)) buckets.set(key, { b: new Bucket(), m, pi, o });
-        buckets.get(key).b.add(o.geometry, o.matrixWorld, g.start, g.count);
+        const m = ms[g.materialIndex], key = [kin(m) || m.uuid, pi, o.castShadow, o.receiveShadow].join();
+        if (!buckets.has(key)) buckets.set(key, { b: new Bucket(), m, pi, o, tints: [] });
+        const q = buckets.get(key), from = q.b.c; q.b.add(o.geometry, o.matrixWorld, g.start, g.count); q.tints.push([m, q.b.c - from]);
       }
       gone.push(o);
     });
@@ -155,10 +159,12 @@ export class Look {
     for (const o of level.blockers || []) if (o.userData.wasAt) { o.isMesh = true; o.matrixWorldAutoUpdate = false; o.matrixWorld.copy(o.userData.wasAt); }
     const variants = new Map();
     const forProbe = (m, pi) => { const k = m.uuid + pi; if (!variants.has(k)) { const first = ![...variants.keys()].some(q => q.startsWith(m.uuid)); const v = first && !m.userData.shared ? m : m.clone(); if (v !== m) { v.userData = { ...m.userData, look: undefined, joined: false }; v.defines = { ...m.defines }; delete v.defines.MINUIT; v.onBeforeCompile = m.userData.raw || m.onBeforeCompile; this.made.push(v); } variants.set(k, v); } return variants.get(k); };
-    const world = new THREE.Group(); world.name = 'joined'; scene.add(world);
+    const world = new THREE.Group(); world.name = 'joined'; scene.add(world); scene.userData.still = world;   // see shadows.js
     const users = [];  // [material, probe index]
-    for (const { b, m, pi, o } of buckets.values()) {
-      const g = b.geometry(), v = forProbe(m, pi), mesh = new THREE.Mesh(g, v);
+    for (const q of buckets.values()) {
+      const { b, pi, o } = q, g = b.geometry(); let m = q.m;
+      if (kin(m)) m = tint(g, m, q.tints);         // even when there is only one tint, so that they share shaders
+      const v = forProbe(m, pi), mesh = new THREE.Mesh(g, v);
       mesh.castShadow = o.castShadow; mesh.receiveShadow = o.receiveShadow; mesh.matrixAutoUpdate = false; world.add(mesh); users.push([v, pi]);
     }
     scene.traverse(o => {
@@ -198,6 +204,7 @@ export class Look {
     const near = (level.people || level.humans || []).filter(h => h.root.visible).map(h => [h.root.position.distanceToSquared(cam.position), h]).sort((a, b) => a[0] - b[0]).slice(0, 4);
     for (const [, h] of near) { const q = h.root.position; put(q.x, q.y + .14, q.z, .13); put(q.x, q.y + .95 - (h.crouch || 0) * .4, q.z, .24); }
     while (k < 10) o[k++].w = 0;
+    trim(this.people || [], cam.position);
     // people arrive a moment after their level; they join its light when they do
     for (const h of this.people || []) if (this.g && h.model && h.litBy !== level) { h.litBy = level; const p = this.nearest(h.root.position); h.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) join(m, p, true); }); }
     // Pépin's fur takes the same bounced light through the sky light

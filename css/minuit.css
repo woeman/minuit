@@ -163,6 +163,10 @@ body.mirroring #subs { bottom: calc(var(--sheet, 0px) + 16px); }
 /* pause */
 #pause { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(17, 19, 28, .7); }
 #pause .panel { flex-direction: column; width: 280px; }
+#pause h3 { margin: 12px 0 0; font: 500 14px var(--ui, inherit); display: flex; justify-content: space-between; opacity: .8; }
+#pause h3 span { opacity: .75; }
+#picks { display: flex; gap: 6px; } #picks button { flex: 1; padding: 8px 4px; font-size: 13px; opacity: .65; } #picks button.sel { opacity: 1; outline: 1.5px solid currentColor; }
+#speed { position: absolute; left: 10px; bottom: 8px; z-index: 9; font: 13px monospace; color: #fff; text-shadow: 0 0 3px #000; pointer-events: none; }
 #pause h2 { margin: 0 0 8px; font: 600 italic 40px var(--display); }
 
 #fade { position: absolute; inset: 0; z-index: 7; background: #0d0e12; opacity: 0; pointer-events: none; }

@@ -1,6 +1,7 @@
 // Level 1: the apartment. Théo leaves for work, calling Pépin a cabbage; Pépin works out how to open the front door,
 // and finds Théo on the other side of it. It is also where every escape ends (level.homecoming).
 import * as THREE from 'three';
+import { speed } from '../speed.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import L from '../../data/apartment.js';
 import { buildApartment } from '../apartment.js';
@@ -36,6 +37,8 @@ export function build(game) {
     reflector = new Reflector(new THREE.PlaneGeometry(mirror.w, mirror.h), { textureWidth: res, textureHeight: Math.round(res * mirror.h / mirror.w), color: 0xc7c4bc, clipBias: .003 });
     reflector.position.set(0, mirror.y, .03);
     mirror.group.add(reflector);
+    // passing by, slower devices refresh the reflection every second or third frame; standing in front of it, every frame
+    const look = reflector.onBeforeRender; let n = 0; reflector.onBeforeRender = function (...a) { if (game.mode === 'mirror' || a[2] !== game.camera || n++ % speed.now.mirror === 0) look.apply(this, a); };
   }
   const mirrorItem = tags.items.miroir;
   const mirrorSpot = mirrorItem ? new THREE.Vector3(mirrorItem.x, 0, mirrorItem.z + .55) : null;

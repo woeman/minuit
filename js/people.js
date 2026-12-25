@@ -1,6 +1,7 @@
 // The people's bodies: loads art/people/<id>.glb and gives skin, hair and cloth their look.
 // The files are built by tools/people/ from MakeHuman's free (CC0) characters.
 import * as THREE from 'three';
+import { speed, shrink } from './speed.js';
 
 const HAS_DOM = typeof document !== 'undefined';
 const files = new Map();
@@ -110,6 +111,7 @@ function dress(scene) {
     o.castShadow = !/eye|teeth|lash|beard|glasses/.test(n); o.receiveShadow = true;
     o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, .1), 1.5);
     if (m.map) m.map.anisotropy = 4;
+    if (speed.low) for (const k of ['normalMap', 'roughnessMap', 'metalnessMap']) if (m[k]?.image) m[k].image = shrink(m[k].image, 512);
     if (n === 'head' || n === 'skin') { m.defines = { ...m.defines, PORES: n === 'head' ? '420.' : '260.' }; patch(m, 'skin' + n, SKIN); }
     else if (/cloth|scarf|apron|cap|hat|bag/.test(n)) { m.defines = { ...m.defines, THREADS: n === 'cloth' ? '340.' : '90.' }; if (n !== 'bag') patch(m, 'cloth' + (n === 'cloth'), CLOTH); }
     else if (n === 'hair') {

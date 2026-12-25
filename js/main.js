@@ -4,6 +4,7 @@ import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
+import { Speed, PICKS, speed } from './speed.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -155,6 +156,7 @@ function buildMirror(game) {
   ui.mirrorPose(game.mirror.pose);
 }
 
+speed.low = low;   // before anyone loads their pictures
 const G = new Game({ renderer, ui, audio, input, low, aspect: innerWidth / innerHeight });
 window.minuit = G; // handy for testing in the console
 
@@ -210,6 +212,7 @@ let paused = false;
 function pause(on) {
   if (on && (G.mode === 'title' || G.mode === 'end')) return;
   paused = on; $('#pause').classList.toggle('hidden', !on);
+  if (on) $('#pace').textContent = quick.pace.fps ? `${Math.round(quick.pace.fps)} frames a second` : '';
 }
 
 // The title screen shows the flat in the morning, Pépin on the rug, dreaming of elsewhere.
@@ -257,18 +260,23 @@ resize();
 // ---------- loop ----------
 showAttempt();
 backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
-// If the picture cannot keep up, draw it with fewer pixels, a step at a time. It never drops below what still looks sharp enough.
-const full = renderer.getPixelRatio(), steps = [1, .84, .7, .58]; let step = 0, frames = 0, since = performance.now(), slow = 0;
-function pace(now) {
-  if (G.loading || paused || document.hidden || now - since > 4000) { frames = 0; since = now; slow = 0; return; }
-  frames++; if (now - since < 1500) return;
-  const fps = frames * 1000 / (now - since); frames = 0; since = now; slow = fps < (low ? 28 : 42) ? slow + 1 : 0;
-  if (slow >= 2 && step < steps.length - 1) { slow = 0; step++; renderer.setPixelRatio(full * steps[step]); G.look.resize(); }
-}
-let last = performance.now(), odd = false;
+// Draws at a steady pace, and lets speed.js trade detail for smoothness when the device can't keep up.
+const drawn = new URLSearchParams(location.search), full = Math.min(devicePixelRatio, 1.75);
+const quick = window.minuitSpeed = new Speed({ low, force: drawn.get('quality'), apply(rung) {
+  G.ease = rung.ease;                                       // levels thin out their extras by this
+  const px = full * rung.scale; if (Math.abs(renderer.getPixelRatio() - px) > .01) { renderer.setPixelRatio(px); G.look.resize(); }
+} });
+$('#picks').innerHTML = PICKS.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
+const showPick = () => document.querySelectorAll('#picks button').forEach(b => b.classList.toggle('sel', b.dataset.k === quick.pick));
+$('#picks').onclick = e => { const b = e.target.closest('button'); if (b) { quick.choose(b.dataset.k); showPick(); } };
+showPick();
+if (drawn.has('speed')) { const t = document.createElement('div'); t.id = 'speed'; app.append(t); setInterval(() => { t.textContent = `${Math.round(quick.pace.fps)} fps · step ${quick.step}`; }, 500); }
+let last = performance.now(), turn = 0;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = (now - last) / 1000; last = now; pace(now);
+  const now = performance.now(); if (!quick.due(now)) return;
+  const dt = (now - last) / 1000; last = now;
+  if (G.loading || paused || document.hidden) quick.rest(); else quick.drew(now);
   if (!paused) G.update(dt); else input.endFrame();
-  if (low) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every other frame on phones
+  const every = speed.now.shadow; renderer.shadowMap.autoUpdate = every === 1; if (every > 1 && turn++ % every === 0) renderer.shadowMap.needsUpdate = true;
   G.render();
 });
