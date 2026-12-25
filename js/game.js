@@ -18,6 +18,7 @@ import * as gare from './levels/gare.js';
 import * as quai from './levels/quai.js';
 import { ATTEMPTS, attempt } from './attempts.js';
 import { Look } from './look.js';
+import { STANCES, STANCE_ORDER, USUAL } from './stances.js';
 import { wardrobe } from './wardrobe.js';
 import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
@@ -129,6 +130,7 @@ export class Game {
 
   start(watch = false, plan = this.plan.id) {
     this.plan = attempt(plan);
+    if (watch) { this.player.stance = null; this.ui.stance?.('Stance'); }
     record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch;   // watching doesn't go in the record
     this.ui.watch(watch);
     this.input.enabled = !watch;
@@ -196,6 +198,19 @@ export class Game {
       if (this.lineT > 0 && l && !l.moan && this.time - l.from < 1.2) this.lineQ.splice(1, 0, l);
       this._nextLine();
     }
+  }
+  // F: the next way of carrying himself, or the one named.
+  setStance(key) {
+    const P = this.player, i = STANCE_ORDER.indexOf(P.stance); P.stance = key !== undefined ? key : STANCE_ORDER[(i + 1) % STANCE_ORDER.length];
+    if (P.idle > 0) P.idle = Math.min(P.idle, .01);   // up on his feet to show it
+    const S = STANCES[P.stance] || USUAL, n = this.turns.get(S) ?? 0; this.turns.set(S, (n + 1) % S.lines.length);
+    this.ui.stance?.(S.name || 'Stance'); this.remark(S.lines[n]);
+  }
+  // Creepy: he looks at whoever is nearest. If there is nobody, he looks at you.
+  _stare() {
+    const p = this.player.pos; let best = null, near = 4.5;
+    for (const h of this.level.people || this.level.humans || []) { const d = h.root.position.distanceTo(p); if (h.root.visible && d < near) { near = d; best = h; } }
+    this.cat.habits.stare = best ? best.eye : this.camera.position;
   }
   // The next moan from the shuffled pack; the ones about this place come up more often while he is here.
   deal() {
@@ -386,8 +401,16 @@ export class Game {
   // While anyone is speaking French his ears go back and his brow comes down. The pose he is in pulls them round again.
   wince(dt) {
     if (!this.line?.fr) return;
+    if (this.heard !== this.line) { this.heard = this.line; this._whoSaidThat(this.line.who); }
     const p = this.cat.pose, k = Math.min(1, dt * 22);
     p.ears += (.95 - p.ears) * k; p.grump += (1 - p.grump) * k;
+  }
+
+  // Somebody near him has started up in French: he looks round at them, and wishes he hadn't.
+  _whoSaidThat(who) {
+    const h = (this.level?.people || this.level?.humans || []).find(h => h.id === who && h.root.visible); if (!h || this.carrying) return;
+    const at = h.root.position.clone(); if (at.distanceTo(this.player.pos) > 6) return;
+    at.y += 1.5 - (h.crouch || 0); this.cat.notice(at, .9);
   }
 
   // ---------- the ending ----------
@@ -476,6 +499,8 @@ export class Game {
       }
     }
     if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.moan();
+    if (this.mode === 'play' && !this.player.locked && I.stance && !auto) this.setStance();
+    this._stare();
     this.wince(dt);
     // he gets up when he is asked to move
     if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.world)) { this.posing = false; this.player.posed = false; }

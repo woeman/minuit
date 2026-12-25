@@ -6,6 +6,7 @@
 // back:   what Pépin mutters about it afterwards. Each entry is one ad lib (a list is said line by line); they take turns,
 //         starting anywhere, or with the first one if the line is inOrder.
 // called: the pet name Théo has just used, in English. They are totted up on the last screen.
+import { STANCES } from './stances.js';
 import * as MORE from './lines-attempts.js';   // the words for the Métro, the bread van and the Gare du Nord
 import * as COACH from './lines-cilla.js';   // Cilla, and the coach to Liverpool
 import { MISCHIEF_LINES } from './mischief-lines.js';
@@ -338,6 +339,7 @@ export const DRESSING = {
 // The photos taken at the mirror end up on Théo's lost-cat posters. For each pose: what Théo writes under it,
 // what that means, and what Pépin thinks of it.
 export const SNAPS = {
+  ...Object.fromEntries(Object.entries(STANCES).map(([k, s]) => [k, s.snap])),
   scorn: { fr: 'Il est un peu timide.', en: 'He\u2019s a bit shy.', back: 'Shy. I\u2019m not shy, I\u2019m judging.' },
   sit: { fr: 'Sage comme une image\u00a0!', en: 'Good as gold!', back: 'I\u2019m sat down. That\u2019s all this is.' },
   sulk: { fr: 'Mon petit boudin boude.', en: 'My little sausage is sulking.', back: '\u2018Boudin.\u2019 That\u2019s black pudding. \u2026I\u2019ll allow that one.' },
