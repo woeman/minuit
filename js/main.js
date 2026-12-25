@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
+import { ATTEMPTS, attempt, after } from './attempts.js';
 import { MIRROR_POSES, LOOK_OPTIONS } from './cat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -106,6 +107,7 @@ const ui = {
   end(info) {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
     $('#end img').src = info.photo || '';
+    choosePlan(after(info.plan).id); $('#bNext').textContent = `Next: ${after(info.plan).name}`;
     const m = Math.floor(info.secs / 60), s = info.secs % 60;
     $('#end h2').textContent = `Attempt no. ${info.attempt}: carried home`;
     $('#stats').innerHTML = [
@@ -160,17 +162,26 @@ window.minuit = G; // handy for testing in the console
 
 // ---------- menus ----------
 function show(id) { for (const s of ['#title', '#end', '#pause']) $(s).classList.toggle('hidden', s !== id); }
-function startGame(watch) {
+// Which way out he tries next. It moves on by itself each time he is carried home.
+let plan = 'bus';
+try { plan = attempt(localStorage.getItem('minuit-plan')).id; } catch { }
+function choosePlan(id) {
+  plan = id; try { localStorage.setItem('minuit-plan', id); } catch { }
+  $('#plans').replaceChildren(...ATTEMPTS.map(a => { const b = document.createElement('button'); b.textContent = a.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', a.id === id); b.onclick = () => choosePlan(a.id); return b; }));
+}
+choosePlan(plan);
+function startGame(watch, id = plan) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
   $('#touch').classList.toggle('hidden', !touch || watch);
-  G.start(watch);
+  G.start(watch, id);
 }
 $('#bPlay').onclick = () => startGame(false);
 $('#bWatch').onclick = () => startGame(true);
 $('#bMirror').onclick = () => openMirror();
 $('#bEndMirror').onclick = () => openMirror();
-$('#bReplay').onclick = () => startGame(false);
+$('#bReplay').onclick = () => startGame(false, G.plan.id);
+$('#bNext').onclick = () => startGame(false);
 $('#bMenu').onclick = () => toTitle();
 $('#bQuit').onclick = () => toTitle();
 $('#bResume').onclick = () => pause(false);

@@ -1,6 +1,6 @@
 # The people of Minuit
 
-`build.py` makes the ten characters in `art/people/`. It takes MakeHuman's free base body, body shapes, clothes, hair and
+`build.py` makes the fifteen characters in `art/people/`. It takes MakeHuman's free base body, body shapes, clothes, hair and
 skins, shapes each person, tailors and dyes the clothes to fit, and adds what MakeHuman has no model for: scarves, bags,
 the apron, glasses, the postman's cap and beards (`extras.py`).
 

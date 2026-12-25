@@ -196,6 +196,7 @@ export function build(game) {
     ];
     game.cutscene(steps);
   };
+  level.finale = () => board1(DOORS[1]);
 
   let t = 0;
   const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } };

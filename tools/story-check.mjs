@@ -3,7 +3,8 @@
 // Run: node tools/story-check.mjs   (after tools/sync.sh, from /tmp/mt)
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
-import { LINES, JUDGE } from '../js/lines.js';
+import { LINES, JUDGE, JUDGE_AT } from '../js/lines.js';
+import { ATTEMPTS } from '../js/attempts.js';
 
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
@@ -18,7 +19,8 @@ const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { G.upda
 const free = (G) => G.mode === 'play' && !G.player.locked && !G.player.posed && !G.carrying && G.cat.root.parent === G.level.scene;
 
 // skipping the opening of each level, straight away and half way through
-for (const id of ['home', 'lobby', 'street', 'office']) for (const at of [0, 3, 9]) {
+const NEW = ['metro', 'boulangerie', 'gare'], PLACES = ['home', 'lobby', 'street', 'office', ...NEW];
+for (const id of PLACES) for (const at of [0, 3, 9]) {
   const G = make(); G.load(id); run(G, at); G.skipCut(); run(G, .5);
   check(free(G), `${id}: opening skipped after ${at} s, he can move`);
 }
@@ -31,7 +33,7 @@ for (const at of [null, 0, 6, 12]) {
   check(held && free(G) && G.level.flags.open && !G.level.owner.root.visible, `door: Théo comes back${at === null ? '' : `, skipped after ${at} s`}, and Pépin is let go`);
 }
 // caught by everyone who can catch him
-for (const id of ['lobby', 'street']) {
+for (const id of ['lobby', 'street', ...NEW]) {
   const names = (() => { const G = make(); G.load(id); return G.level.humans.map(h => h.id); })();
   for (const who of names) {
     const G = make(); G.load(id); G.skipCut(); const h = G.level.humans.find(x => x.id === who);
@@ -50,11 +52,19 @@ for (const id of ['lobby', 'street']) {
   for (let i = 0; i < 200; i++) { const n = said.length; G.moan(); if (said.length === n) missed++; const t = said.at(-1).text; if (t === last) twice++; last = t; seen.add(t); run(G, .1); }
   check(!missed && !twice && seen.size > 60, `200 meows: ${seen.size} different moans, ${missed} silent, ${twice} repeated`); }
 // something to judge in every place, and each only once
-for (const id of ['home', 'lobby', 'street', 'office']) {
+for (const id of PLACES) {
   const G = make(); G.load(id); G.skipCut(); const s = G.level.spots.filter(x => x.judge); s.forEach(x => x.fn());
-  check(s.length >= 3 && G.stats.judged.size === s.length, `${id}: ${s.length} things to judge`);
+  check(s.length >= 3 && s.length === JUDGE_AT[id] && G.stats.judged.size === s.length, `${id}: ${s.length} things to judge`);
 }
-{ const all = ['home', 'lobby', 'street', 'office'].flatMap(id => { const G = make(); G.load(id); return G.level.spots.filter(x => x.judge); }); check(all.length === Object.keys(JUDGE).length, `all ${Object.keys(JUDGE).length} judgements have a place`); }
+{ const all = PLACES.flatMap(id => { const G = make(); G.load(id); return G.level.spots.filter(x => x.judge); }); check(all.length === Object.keys(JUDGE).length, `all ${Object.keys(JUDGE).length} judgements have a place`); }
+// each new escape: the last act plays out, he is in Théo's arms before it is over, and it leads to the sofa with that escape's own words
+for (const a of ATTEMPTS.filter(a => NEW.includes(a.levels[0]))) for (const skip of [false, true]) {
+  const G = make(); let went = null, held = false; G.plan = a; G.next = (id, now, o) => { went ||= [id, o?.scene]; };
+  G.load(a.levels[0]); G.skipCut(); G.level.finale(); said = [];
+  if (skip) { run(G, 3); G.skipCut(); held = G.carrying; } else run(G, 90, () => { held ||= G.carrying; });
+  check(held && went?.[0] === 'home' && went[1] === 'homecoming', `${a.id}: ends in Théo's arms${skip ? ', skipped' : ''}`);
+  if (skip) { const H = make(); H.plan = a; ended = null; said = []; H.load('home', { scene: 'homecoming' }); run(H, 45); check(ended?.plan === a.id && said.some(l => l.text === LINES[a.home].fr), `${a.id}: its own last word on the sofa`); }
+}
 // the ending
-{ const G = make(); G.load('home', { scene: 'homecoming' }); run(G, 20); check(ended && ended.attempt === 47 && G.attempt === 48, 'he ends up on the sofa, and it counts as an attempt'); }
+{ const G = make(); G.load('home', { scene: 'homecoming' }); ended = null; run(G, 20); check(ended && ended.attempt === 47 && G.attempt === 48, 'he ends up on the sofa, and it counts as an attempt'); }
 process.exit(bad ? 1 : 0);

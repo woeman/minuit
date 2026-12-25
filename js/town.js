@@ -98,7 +98,7 @@ export function facade(w, o = {}) {
   }
   const wg = new THREE.ShapeGeometry(wall); put(metric(wg, { ox: (o.seed || 0) * .7 }), stone, 0, 0, 0, g);
   for (const s of [-1, 1]) { const p = panel(1.6, H, stone, s * w / 2, H / 2, -.8, g, null, true); p.rotation.y = s * Math.PI / 2; metric(p.geometry); }
-  const back = panel(w, H, stone, 0, H / 2, -.6, g, null, true); back.rotation.y = Math.PI; back.material = plain('#55504a');
+  const b0 = o.hollow ? shopH : 0, back = panel(w, H - b0, stone, 0, (H + b0) / 2, -.6, g, null, true); back.rotation.y = Math.PI; back.material = plain('#55504a');
   // cornice, gutter, mansard with standing seams, dormers, chimneys
   run(w, CORNICE, trim, 0, H - .02, 0, g); for (let x = -w / 2 + .15; x < w / 2; x += .42) box(.15, .12, .2, trim, x, H + .06, .14, g); box(w, .07, .12, zinc, 0, H + .36, .3, g);
   const mh = 2.5, lean = .85, y0 = H + .36, slope = [[-w / 2, y0, .12], [w / 2, y0, .12], [w / 2, y0 + mh, -lean], [-w / 2, y0 + mh, -lean]];

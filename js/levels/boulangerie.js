@@ -30,7 +30,7 @@ export function build(game) {
   flat(-30, 30, -3.2, -.02, paving); flat(-30, 30, -9.4, -3.2, tar, -.12); flat(-30, 30, -13, -9.4, paving);
   for (const z of [-3.25, -9.35]) for (let x = -24; x < 24; x += 1.5) rbox(1.492, .16, .2, .012, granite, x + .75, -.155, z, g);
   for (let x = -22; x < 24; x += 4) marking(2, .12, 'dash', (c, w, h) => c.fillRect(0, 0, w, h), x, -.118, -6.3, g);
-  const front = facade(9, { seed: 3, open: true, floors: 5 }); front.position.set(0, 0, 0); front.rotation.y = Math.PI; g.add(front);
+  const front = facade(9, { seed: 3, open: true, hollow: true, floors: 5 }); front.position.set(0, 0, 0); front.rotation.y = Math.PI; g.add(front);
   for (const [x, w, o] of [[-9.5, 10, { seed: 1, shop: { name: 'Fromagerie', color: '#28503c', awning: '#d8c9a3', lit: true } }], [9.5, 10, { seed: 6, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a', lit: true } }], [-19, 9, { seed: 2 }], [19, 9, { seed: 7 }]]) { const f = facade(w, o); f.position.set(x, 0, 0); f.rotation.y = Math.PI; g.add(f); }
   for (const [x, o] of [[-15, { seed: 8 }], [-5, { seed: 9, shop: { name: 'Café du Coin', color: '#7a2a2a', awning: '#b23a32', lit: true } }], [5, { seed: 11 }], [15, { seed: 10, shop: { name: 'Librairie', color: '#23345e', awning: '#d8c9a3', lit: true } }]]) { const f = facade(10, o); f.position.set(x, 0, -13); g.add(f); }
   for (const x of [-7.6, 6.4]) { const t = tree(x > 0 ? 33 : 34); t.position.set(x, 0, -2.5); g.add(t); world.add([x - .2, 0, -2.7], [x + .2, 3, -2.3], 'tree'); }
@@ -145,18 +145,18 @@ export function build(game) {
         baker.carry = null; scene.add(basket); over(1.2, 1.2, 2.72); basket.rotation.set(0, 0, 0); baker.setPath([]); baker.root.position.set(-2.35, 0, 6.2); baker.yaw = baker.faceTo = 0; baker.setPath([{ x: -1.5, z: 8.4 }]);
         first.root.visible = second.root.visible = false; first.setPath([]); second.setPath([]); seller.setPath([]); seller.root.position.set(1.25, 0, 3.5); seller.yaw = seller.faceTo = Math.PI; seller.first = true; seller.lookAt = new THREE.Vector3(1.2, 1.55, 1.8); owner.root.visible = true; owner.root.position.set(1.2, 0, 1.78); owner.yaw = owner.faceTo = 0; owner.first = true; game.sound('thump');
         game.camShot([-.75, 1.72, 1.15], [1.35, 1.36, 2.85], { slide: [.12, 0, .02] }); game.say('order'); } },
-      { t: 13.6, hush: true, fn: () => { owner.reach = 1; owner.lookAt = new THREE.Vector3(1.2, 1.5, 2.72); game.camShot([.42, 1.98, 3.5], [1.2, 1.55, 2.3], { slide: [.05, .02, 0] }); } },
+      { t: 13.6, hush: true, fn: () => { owner.reach = 1; owner.lookAt = new THREE.Vector3(1.2, 1.5, 2.72); game.camShot([-.35, 1.86, 2.5], [1.2, 1.5, 2.2], { slide: [.05, .02, 0] }); } },
       { t: 14.5, fn: () => { let k = 0; const c = basket.userData.cloth; game.anim(dt => { k += dt * 2.2; c.position.set(0, Math.sin(Math.min(1, k) * 1.6) * .3, -k * .4); c.rotation.x = -k * .9; if (k > 1) { c.visible = false; return false; } return true; });
         game.cat.root.visible = true; P.place(1.2, 1.5, 2.72, 180); P.posed = true; game.cat.setPose('loaf', 40); game.sound('soft'); } },
       { t: 15.0, fn: () => { game.cat.setPose('disgust', 3); game.say('breadT1'); } },
-      { t: 17.0, hush: true, fn: () => { owner.reach = .5; seller.lookAt = new THREE.Vector3(1.2, 1.5, 2.72); game.camShot([1.95, 1.72, 1.35], [1.1, 1.5, 3.1], { slide: [-.06, 0, 0] }); game.say('breadS'); } },
+      { t: 17.0, hush: true, fn: () => { owner.reach = .5; seller.lookAt = new THREE.Vector3(1.2, 1.5, 2.72); game.camShot([2.0, 2.12, 1.25], [1.1, 1.55, 2.8], { slide: [-.06, 0, 0] }); game.say('breadS'); } },
       { t: 19.0, hush: true, fn: () => { // over his shoulder, the van to Calais goes by
-        owner.reach = 0; owner.lookAt = null; owner.carry = true; game.carry(owner); owner.yaw = owner.faceTo = Math.PI - .5; owner.first = true; owner.root.position.set(1.0, 0, 1.55); seller.lookAt = null; game.camShot([-.35, 1.52, 2.05], [1.35, 1.3, .7], { slide: [0, .01, .04] }); game.say('breadT2');
+        owner.reach = 0; owner.lookAt = null; owner.carry = true; game.carry(owner); owner.yaw = owner.faceTo = Math.PI - .5; owner.first = true; owner.root.position.set(1.0, 0, 1.55); seller.lookAt = null; game.camShot([-.55, 1.5, 2.3], [1.3, 1.25, .2], { slide: [0, .01, .04] }); game.say('breadT2');
         truck.rotation.y = 0; truck.position.set(-15, -.12, -4.7); F.van = 0; } },
       { t: 24.5, hush: true, fn: () => game.next('home', false, { scene: 'homecoming' }) },
     ]);
   };
-  level.pack = pack;
+  level.finale = pack;
 
   let t = 0; const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } };
   level.update = (dt) => {

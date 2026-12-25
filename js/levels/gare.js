@@ -123,7 +123,7 @@ export function build(game) {
       { t: 25.6, hush: true, fn: () => { F.done = true; game.next('home', false, { scene: 'homecoming' }); } },
     ]);
   };
-  level.climb = climb;
+  level.finale = climb;
 
   let t = 0; const seen = {}, once = (k, when, fn) => { if (!seen[k] && when) { seen[k] = true; fn(); } }; let call = 0;
   level.update = (dt) => {
