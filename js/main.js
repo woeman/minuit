@@ -33,13 +33,15 @@ input.bindTouch(app);
 const audio = new Audio();
 
 // ---------- the page's interface, handed to the game ----------
-let prefs = { en: true, music: true };
+let prefs = { en: true, music: true, voices: true };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('minuit-prefs') || '{}') }; } catch { }
 const savePrefs = () => { try { localStorage.setItem('minuit-prefs', JSON.stringify(prefs)); } catch { } };
 document.body.classList.toggle('noen', !prefs.en);
 $('#bSubs').classList.toggle('off', !prefs.en);
 $('#bMusic').classList.toggle('off', !prefs.music);
 audio.musicOn = prefs.music;
+$('#bVoice').classList.toggle('off', !prefs.voices);
+audio.voicesOn = prefs.voices;
 
 let caughtDone = null, caughtTimer = null, caughtAt = 0;
 const ui = {
@@ -105,7 +107,7 @@ const ui = {
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     $('#touch').classList.add('hidden');
     caughtDone = () => { clearTimeout(caughtTimer); c.classList.add('hidden'); caughtDone = null; $('#touch').classList.toggle('hidden', !touch || G.watch); done(); };
-    caughtTimer = setTimeout(() => caughtDone?.(), G.watch ? 6500 : 12000);
+    caughtTimer = setTimeout(() => caughtDone?.(), Math.max(G.watch ? 6500 : 12000, (info.talk + .8) * 1000));
   },
   end(info) {
     $('#end').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
@@ -166,6 +168,7 @@ $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror
 $('#bTake').onclick = () => { G.watch = false; G.autopilot = null; input.enabled = G.mode === 'play'; ui.watch(false); $('#touch').classList.toggle('hidden', !touch); };
 $('#bSubs').onclick = () => { prefs.en = !prefs.en; savePrefs(); document.body.classList.toggle('noen', !prefs.en); $('#bSubs').classList.toggle('off', !prefs.en); };
 $('#bMusic').onclick = () => { audio.start(); prefs.music = audio.toggleMusic(); savePrefs(); $('#bMusic').classList.toggle('off', !prefs.music); };
+$('#bVoice').onclick = () => { prefs.voices = audio.toggleVoices(); savePrefs(); $('#bVoice').classList.toggle('off', !prefs.voices); };
 
 function openMirror(tab) {
   audio.start();
@@ -181,6 +184,7 @@ function atMirror(tab) {
   G.enterMirror();
   G.setMirrorPose(0); if (tab) M.setTab(tab);
 }
+let paused = false;
 const showAttempt = () => { record.note(G); $('#title .no').textContent = G.attempt; $('#bRecord small').innerHTML = R.tally(); choosePlan(plan); };
 function toTitle() {
   pause(false); G.cancelNext();
@@ -188,14 +192,13 @@ function toTitle() {
   G.fromTitle = false;
   if (G.mode === 'mirror') G.exitMirror();
   show('#title'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); $('#mirror').classList.add('hidden');
-  ui.say(null); G.lineQ = [];
+  ui.say(null); G.lineQ = []; audio.voice.hush();
   G.watch = false; ui.watch(false);
   backdrop();
 }
-let paused = false;
 function pause(on) {
   if (on && (G.mode === 'title' || G.mode === 'end')) return;
-  paused = on; $('#pause').classList.toggle('hidden', !on);
+  paused = on; audio.pause(on); $('#pause').classList.toggle('hidden', !on);
   if (on) $('#pace').textContent = quick.pace.fps ? `${Math.round(quick.pace.fps)} frames a second` : '';
 }
 

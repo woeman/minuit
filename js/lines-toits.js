@@ -17,7 +17,7 @@ export const LINES = {
   moonMan: { who: 'resident', fr: 'Ah… la mer de la Tranquillité. Quelle merveille\u00a0!', en: 'Ah… the Sea of Tranquillity. What a marvel!', back: [
     'It’s t’moon. We’ve got same one. Ours has clouds on, like it should.',
     'A sea wi’ no water in. That’s a French beach, is that.',
-    '‘Merveille.’ Four of them letters are asleep.',
+    '‘Merveille.’ Four of those letters are asleep.',
   ] },
   moonMan2: { who: 'resident', fr: 'Voyons voir… Saturne se lève derrière la cheminée.', en: 'Let’s see now… Saturn is rising behind the chimney.', back: [
     'So am I, pal. Keep your eye on Saturn.',
@@ -57,7 +57,7 @@ export const LINES = {
     ['It’s scaffolding. They forgot to take it down.', 'Emley Moor’s taller. And it’s never once asked to be looked at.'],
   ] },
   toitsT4: { who: 'tape', fr: '«\u00a0Tha’s a long way from home, lad.\u00a0»', en: '(end of lesson one)', back: [
-    ['…Aye.', 'Aye, I am.'], ['Rub it in.', '…Play it again, though.'],
+    ['…Aye.', 'Aye, I am.'], ['Rub it in.', '…Put it on again, though.'],
   ] },
   backToits: { who: 'owner', fr: 'Encore sur le toit, mon petit ramoneur\u00a0?', en: 'On the roof again, my little chimney sweep?', called: 'chimney sweep', back: [
     ['‘Ramoneur.’ I’m black ’cause I’m BLACK, you daft lad.', 'I were nearly at t’pylon.'],

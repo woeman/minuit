@@ -2,6 +2,7 @@
 // Run: node tools/life-check.mjs   (after tools/sync.sh, from /tmp/mt)
 import { Game } from '../js/game.js';
 import { Input } from '../js/input.js';
+import { broad } from '../js/dialect.js';
 import { STREET_LINES } from '../js/life/lines.js';
 
 let bad = 0; const check = (ok, what) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
@@ -9,7 +10,7 @@ let said = [], end = null, poster = null; const none = () => { };
 const ui = { say: l => l && said.push(l.text), objective: none, prompt: none, meter: none, door: none, cut: none, watch: none, level: none, mirror: none, mirrorPose: none, fade: (v, d, cb) => cb?.(), caught: (i, done) => { poster = done; }, end: i => { end = i; } };
 const make = (sky = 'fair') => { said = []; const G = new Game({ ui, input: new Input(), low: false }); G.watch = false; G.forceWeather = sky; G.load('street'); G.skipCut(); return G; };
 const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { G.update(1 / 30); each?.(t); } };
-const heard = (k) => said.includes(STREET_LINES[k].fr || STREET_LINES[k].en);
+const heard = (k) => said.includes(STREET_LINES[k].fr || broad(STREET_LINES[k].en));
 const finite = (G) => G.level.life.flock.birds.every(b => [b.p.x, b.p.y, b.p.z, b.yaw, b.peck].every(Number.isFinite));
 
 { // pigeons: left alone they stay; walked into, they go; later they come back

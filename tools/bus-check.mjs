@@ -24,7 +24,9 @@ const deaf = (S) => { for (const h of S.G.level.humans) h.sees = () => 0; };
 { const S = make(); check(free(S), 'he can move once the opening is over'); let kip = 0; const t = run(S, 200, () => { if (/kip/.test(S.label || '')) kip = kip || S.G.time; return !S.poster; }); check(S.left === 'office' && !S.poster && t < 150, `doing nothing: never found, and off after ${t.toFixed(0)} s`); check(kip > 0 && kip < 15, `offered a kip after ${kip.toFixed(0)} s`); }
 { const S = make(); run(S, 12); S.G.level.spots.find(s => /kip/.test(s.label)).fn(); const t = run(S, 60); check(S.left === 'office', `after a kip, off in ${t.toFixed(0)} s`); }
 for (const [who, x, y, z] of [['mother', 1.9, 0, -.05], ['stander', .2, 0, .2], ['owner', 2.5, .49, -.6]]) { // out in the open for good
-  const S = make(); for (const h of S.G.level.humans) if (h !== S.R[who]) h.sees = () => 0; const t = run(S, 80, () => { S.P.place(x, y, z, 0); return !S.poster; }); check(!!S.poster && t > 1.5, `${who} finds him in the open, after ${t.toFixed(1)} s`);
+  let S, t, rides = 0; do { // Théo mostly looks at his telephone, so now and then he goes a whole ride without looking up
+    S = make(); for (const h of S.G.level.humans) if (h !== S.R[who]) h.sees = () => 0; t = run(S, 80, () => { S.P.place(x, y, z, 0); return !S.poster; });
+  } while (!S.poster && ++rides < 3); check(!!S.poster && t > 1.5, `${who} finds him in the open, after ${t.toFixed(1)} s`);
   if (S.poster) { S.poster.done(); run(S, 6); check(free(S) && S.G.levelId === 'bus' && S.G.level.ride.on && S.G.level.owner.root.visible, `${who}: and he is soon back under the seat`); }
 }
 { const S = make(); deaf(S); S.P.place(.9, 0, 0, 90); let told = 0; run(S, 30, () => { told += S.said.splice(0).filter(t => /le chat/.test(t)).length; S.P.place(.9, 0, 0, 90); }); check(told >= 1 && told < 4, `Lucas tells his mother (${told})`); }

@@ -62,6 +62,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Watch me play": plays each level from a list of steps kept in the level file. |
+| `js/voice.js`, `js/voice-list.js`, `art/voices/` | Everyone's spoken lines. The list and the recordings are written by `tools/voices/`. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
@@ -129,3 +130,18 @@ Being noticed fills the eye at the top of the screen. When it's full you get the
 At the mirror, the shutter (or P) takes a photo of the pose he is in. The album has a frame for each pose and also keeps every lost-and-found photo from the game. What he wears stays on in the levels and is described, in French, on his posters.
 
 A scene is a list of steps in the level file. A step marked `hush` waits until everyone has finished talking, so ad libs can be any length.
+
+## Voices: adding or changing lines
+
+Write the line in `js/lines.js` as usual, then run:
+
+```sh
+sh tools/voices/build.sh
+```
+
+It records the French lines that are new or reworded and drops what nobody says any more. It is free and needs no account. Until it has been run, a new line shows its caption and is silent. Add `--check` to have a speech recogniser listen to everything and print what it misheard.
+
+- Lines are found by themselves in any file under `js/` with `lines` in its name.
+- Write Pépin's lines in lightly northern English. `js/dialect.js` makes them broad (`Ah'm off 'ooam`) for the captions and the voice. A new spelling there that only shows how a vowel sounds also goes in `PLAIN` in `tools/voices/pepin.py`.
+- Who sounds like what is at the top of `tools/voices/record.py`.
+- Pépin and Cilla have paid voices, through Creative Claw, at about 20 credits per 1,000 characters: he is "Jack", from the ElevenLabs library, and she is Google's "Leda" told to be from Bootle. `build.sh` lists their lines that have no recording; the top of `tools/voices/pepin.py` says how to record them. Their pitch and tone are set there too, in `TONE`, and changing them is free if you have the raw takes.

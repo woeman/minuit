@@ -50,7 +50,7 @@ export const LINES = {
   doorOpen: P('Open. Ta-ra, Paris. I\u2019ll not write.'),
   // the first of many
   forgot: { who: 'owner', fr: 'Oh\u00a0! Mon lapin\u00a0! J\u2019ai oublié mes clés\u00a0!', en: 'Oh! Sweetie! I forgot my keys!', called: 'rabbit', back: [
-    ['Oh, for\u2014 it\u2019s him.', 'Rabbit, now. That\u2019s two animals and a vegetable.'],
+    ['Oh, for heaven\u2019s\u2014 it\u2019s him.', 'Rabbit, now. That\u2019s two animals and a vegetable.'],
     ['You have got to be joking.', '\u2018Lapin.\u2019 Rabbit. Does he know what a cat is?'],
   ] },
   daddy: { who: 'owner', fr: 'Oh, il voulait venir avec papa\u00a0!', en: 'Aw, he wanted to come with Daddy!', back: [
