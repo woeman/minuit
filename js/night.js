@@ -31,7 +31,7 @@ export const HOURS = {
   },
   toits: {   // up and down: the light that comes back off the sky and off the lit streets (it works its own light out, see js/roofs.js)
     time: [23, 0], dir: [5, 2.75, -9], color: '#9db8ff', power: 3.4, warm: '#a9c0ff',
-    sky: { top: '#070d26', low: '#2f3d70', glow: '#e08046', gk: .30, k: 1.15, cloud: .5, stars: 1, disc: '#fff1d6', dk: 1.6, size: .105, moon: true },
+    sky: { top: '#070d26', low: '#2f3d70', glow: '#e08046', gk: .30, k: 1.15, cloud: .5, stars: 1, disc: '#fff1d6', dk: 1.3, size: .105, moon: true },
     hemi: '#6a80b8', ground: '#5a4234', up: ['#5f78bf', .62], down: ['#ff9448', .8], fog: ['#4a3f6e', .55, 40, 620], exposure: 1.15, adapt: .08, panes: [1, 2, 5, 7], win: 1.5, lamps: true, shop: 1.4,
     coat: [1.6, 1, 1.8], birds: 0,
   },
@@ -45,7 +45,7 @@ export const HOURS = {
     time: [0, 26], dir: [6, 6.5, 9], color: '#9ab6ff', power: 1.1, warm: '#a9c0ff',
     sky: { top: '#050a1e', low: '#26345e', glow: '#d08048', gk: .20, k: 1.1, cloud: .45, stars: 1, disc: '#fff1d6', dk: 7, size: .034, moon: true },
     hemi: '#7080a8', ground: '#3a342e', fog: ['#1c2947', .8, 30, 700], exposure: .82, adapt: .34, panes: [2, 5, 7], win: 1.5, lamps: true, shop: 1.5,
-    coat: [1.1, .9, 1.8], birds: 0,
+    coat: [1.4, 1.3, 2.2], birds: 0,
   },
   office: {
     time: [1, 38], dir: [-14, 13, -8], color: '#8aa8ff', power: .5, warm: '#ffc48a',
