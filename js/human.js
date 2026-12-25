@@ -100,7 +100,7 @@ export class Human {
     this.first = true; this._pose(0, false);
   }
 
-  get eye() { const s = this.look.height || 1; return this.root.position.clone().add(new THREE.Vector3(0, 1.62 * s - this.crouch * .5, 0)); }
+  get eye() { const s = this.look.height || 1; return this.root.position.clone().add(new THREE.Vector3(0, 1.62 * s - this.crouch * .5 + (this.eyeUp || 0), 0)); }
   get facing() { const a = this.yaw + this.headYaw; return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); }
 
   setPath(pts, loop = false) { this.path = pts; this.pi = 0; this.loop = loop; this.wait = 0; }

@@ -12,6 +12,7 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const k = e.key.toLowerCase();
+      if ((k === ' ' || k === 'enter') && e.target?.tagName === 'BUTTON') return;   // that is for the button
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
       if (!this.keys.has(k)) this.pressed.add(k);
       this.keys.add(k);
@@ -38,7 +39,7 @@ export class Input {
     };
     stick.addEventListener('pointermove', move);
     const end = e => { if (e.pointerId !== sid) return; sid = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; };
-    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); stick.addEventListener('lostpointercapture', end);
     // drag anywhere else on the game to turn the camera
     const view = root.querySelector('#look');
     let lid = null, lx = 0, ly = 0;

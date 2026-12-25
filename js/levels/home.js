@@ -78,8 +78,8 @@ export function build(game) {
     });
   }
   if (it.bowls) spot(it.bowls.x, 0, it.bowls.z, .5, 'Eat, under protest', () => { game.say('bowl'); game.posePlay('loaf', 2.5); game.sound('crunch'); });
-  spot(1.6, 0, .45, .7, 'Regarder dehors', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
-  spot(4.4, 0, .45, .7, 'Regarder dehors', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
+  spot(1.6, 0, .45, .7, 'Look out o\u2019 t\u2019window', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
+  spot(4.4, 0, .45, .7, 'Look out o\u2019 t\u2019window', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
   if (it.bed) spot(it.bed.x, .6, it.bed.z, 1.1, 'Have a kip', () => { game.say('bed'); game.posePlay('curl', 4); game.sound('purr'); });
   if (it.sofa) spot(it.sofa.x - .5, 0, it.sofa.z, .7, 'Scratch t\u2019settee', () => { game.say('scratch'); game.posePlay('stretch', 2); game.sound('scratch'); });
   if (it.recordCabinet) spot(it.recordCabinet.x, .7, it.recordCabinet.z, .6, 'Look at t\u2019picture', () => { game.say('record'); game.posePlay('tilt', 2.5); });
@@ -88,7 +88,7 @@ export function build(game) {
   if (mirrorSpot) spots.push({ pos: mirrorSpot.clone(), r: .45, label: 'Look in t\u2019mirror', fn: () => { game.say('mirror'); game.enterMirror(); }, once: false, used: false });
   // the front door: too high from the floor, reachable from the console
   const handleW = new THREE.Vector3(); front.handle.getWorldPosition(handleW);
-  spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Complain at t\u2019door', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true });
+  spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Complain at t\u2019door', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true, when: () => !level.flags.open });
   spots.push({ pos: new THREE.Vector3(Math.min(handleW.x - .15, 4.75), .84, handleW.z - .2), r: .35, label: 'Jump for t\u2019handle', fn: () => openDoor(), once: true, used: false, key: 'handle' });
   level.spots = spots;
 
@@ -129,7 +129,7 @@ export function build(game) {
     { t: 2.5, fn: () => game.say('forgot') },
     { t: 5.0, fn: () => { owner.reach = 1; owner.crouch = .25; } },
     { t: 5.6, hush: true, fn: () => {
-      owner.reach = 0; owner.crouch = 0; owner.carry = true; owner.lookAt = null; game.carry(owner); owner.walk = .8; owner.setPath([{ x: 5.38, z: 7.05 }]);
+      game.stats.caught++; owner.reach = 0; owner.crouch = 0; owner.carry = true; owner.lookAt = null; game.carry(owner); owner.walk = .8; owner.setPath([{ x: 5.38, z: 7.05 }]);
       game.camShot([5.75, 1.28, 5.7], [5.4, 1.24, 7.1], { slide: [0, 0, 0] }); game.say('daddy');
     } },
     { t: 8.4, hush: true, fn: () => { owner.carry = null; owner.reach = .8; game.putDown(5.1, 0, 6.35, 150); game.player.posed = game.player.locked = true; game.cat.setPose('scorn', 6); game.camShot([6.7, .85, 4.95], [5.15, .8, 7.1]); } },
@@ -168,7 +168,8 @@ export function build(game) {
       owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
     } },
     { t: 1.4, fn: () => { game.say('coda1'); owner.reach = .55; } },
-    { t: 3.4, hush: true, fn: () => game.finish() },
+    { t: 3.4, hush: true, fn: () => { owner.reach = .1; } },   // out of the way of the photo
+    { t: 4.3, fn: () => game.finish() },
   ];
 
   level.update = (dt) => {

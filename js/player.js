@@ -87,8 +87,8 @@ export class Player {
   // Move sideways, stopping at anything solid. vel, if given, loses its speed in a blocked direction.
   slide(dx, dz, world, vel) {
     const p = this.pos;
-    if (!world.blocked(p.x + dx, p.z, p.y)) p.x += dx; else if (vel) vel.x = 0;
-    if (!world.blocked(p.x, p.z + dz, p.y)) p.z += dz; else if (vel) vel.z = 0;
+    if (!world.blocked(p.x + dx, p.z, p.y, undefined, undefined, p.x, p.z)) p.x += dx; else if (vel) vel.x = 0;
+    if (!world.blocked(p.x, p.z + dz, p.y, undefined, undefined, p.x, p.z)) p.z += dz; else if (vel) vel.z = 0;
   }
 
   // Jump to an exact point. If nothing is there to stand on, he ends up hanging by his front paws.
@@ -127,7 +127,7 @@ export class CamRig {
     this.ray = new THREE.Raycaster();
     this.height = .22; this.airK = 0;
   }
-  snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, []); }
+  snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, [], {}, player.world); }
   update(dt, input, player, blockers, opts = {}) {
     if (this.fixed) { this.fixed(dt); return; }
     const c = input.camera();
@@ -149,9 +149,9 @@ export class CamRig {
     const k = clamp(dt * 9, 0, 1);
     this.target.x += (t.x - this.target.x) * k; this.target.z += (t.z - this.target.z) * k;
     this.target.y += (t.y - this.target.y) * clamp(dt * (9 - 3.5 * this.airK), 0, 1);
-    this.apply(dt, blockers, opts);
+    this.apply(dt, blockers, opts, player.world);
   }
-  apply(dt, blockers, opts = {}) {
+  apply(dt, blockers, opts = {}, world) {
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     let d = this.dist * (1 + .12 * this.airK);
     if (blockers && blockers.length) {
@@ -159,7 +159,14 @@ export class CamRig {
       const hit = this.ray.intersectObjects(blockers, false)[0];
       if (hit) d = Math.max(.12, hit.distance - .12);
     }
+    if (world) {
+      // stay this side of tall things (a fridge, a bookcase, the front of a building), and out of everything else
+      const at = k => new THREE.Vector3().copy(this.target).addScaledVector(dir, k), here = world.inside(this.target);
+      for (let k = .15; k < d; k += .06) { const b = world.inside(at(k), this.target.y + .5); if (b && b !== here) { d = Math.max(.12, k - .12); break; } }
+      for (let b; d > .15 && (b = world.inside(at(d))) && b !== here;) d = Math.max(.12, d - .06);
+    }
     const pos = this.target.clone().addScaledVector(dir, d);
+    if (d < .4) pos.y += (.4 - d) * 1.5;   // no room behind him: look down from above, not out of his fur
     if (opts.ceiling) pos.y = Math.min(pos.y, opts.ceiling - .15);
     pos.y = Math.max(pos.y, (opts.floor ?? 0) + .06);
     this.cam.position.copy(pos);

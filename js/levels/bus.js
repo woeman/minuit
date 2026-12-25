@@ -98,7 +98,8 @@ export function build(game) {
     // a little sway
     g.position.y = Math.sin(t * 7) * .004;
     for (const h of [mother, child, stander, driver, owner]) h.update(dt);
-    if (game.player && game.input.meow && !level.flags.kidMeow) { level.flags.kidMeow = true; game.meow(); }
+    // nothing to do on the bus but moan, so he can
+    if (!game.watch && game.mode === 'cut' && (game.input.hit?.('m') || game.input.tapped?.has('meow'))) game.moan();
   };
   const low = () => game.camShot([1.98, .25, -.34], [2.36, .16, .7]), river = new THREE.Vector3(10, 1, 20);
   const sitDown = () => { owner.root.visible = true; owner.seat = .49; owner.crouch = .5; owner.root.position.set(2.42, 0, .72); owner.yaw = owner.faceTo = Math.PI / 2; owner.first = true; };

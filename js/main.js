@@ -35,7 +35,7 @@ $('#bSubs').classList.toggle('off', !prefs.en);
 $('#bMusic').classList.toggle('off', !prefs.music);
 audio.musicOn = prefs.music;
 
-let caughtDone = null, caughtTimer = null;
+let caughtDone = null, caughtTimer = null, caughtAt = 0;
 const ui = {
   say(l) {
     const s = $('#subs');
@@ -69,7 +69,8 @@ const ui = {
   },
   cut(on) { document.body.classList.toggle('cut', on); },
   watch(on) { document.body.classList.toggle('watching', on); },
-  level() { },
+  level(id) { document.body.dataset.level = id; },
+  leaveMirror() { toTitle(); },
   mirror(on, game) {
     $('#mirror').classList.toggle('hidden', !on);
     document.body.classList.toggle('mirroring', on);
@@ -96,7 +97,7 @@ const ui = {
     c.querySelector('.said .en').textContent = info.line.en;
     const col = G.cat.look.collar;
     c.querySelector('.desc').innerHTML = `Noir, très bavard.${col ? ' Collier ' + (COLLAR_FR(col) || 'rouge') + '.' : ''} Répond au nom de <b>Pépin</b>.`;
-    c.classList.remove('hidden');
+    c.classList.remove('hidden'); caughtAt = performance.now();
     // restart the animations
     for (const el of c.querySelectorAll('.word,.board')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     $('#touch').classList.add('hidden');
@@ -119,12 +120,13 @@ const ui = {
 // Keep Pépin in the open part of the screen: shift the picture away from the mirror panel.
 function frame() {
   const m = $('#mirror'), cam = G.camera, W = innerWidth, H = innerHeight;
-  if (G.mode !== 'mirror' || m.classList.contains('hidden')) { cam.clearViewOffset(); document.body.style.setProperty('--sheet', '0px'); return; }
+  if (G.mode !== 'mirror' || m.classList.contains('hidden')) { cam.clearViewOffset(); for (const k of ['--sheet', '--side']) document.body.style.setProperty(k, '0px'); return; }
   const r = m.getBoundingClientRect();
   const side = r.top < H * .4 && r.width < W * .6;   // a side panel, not a bottom sheet
   if (side) cam.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
   else cam.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
   document.body.style.setProperty('--sheet', side ? '0px' : `${Math.round(H - r.top)}px`);
+  document.body.style.setProperty('--side', side ? `${Math.round(W - r.left)}px` : '0px');
 }
 function setTab(t) {
   document.querySelectorAll('#mirror .tabs button').forEach(b => b.classList.toggle('sel', b.dataset.tab === t));
@@ -175,6 +177,7 @@ $('#bMenu').onclick = () => toTitle();
 $('#bQuit').onclick = () => toTitle();
 $('#bResume').onclick = () => pause(false);
 $('#bRestart').onclick = () => { pause(false); G.next(G.levelId); };
+$('#hud').addEventListener('click', e => e.target.closest('button')?.blur());   // or Space and Enter would press it again
 $('#bPause').onclick = () => pause(true);
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
@@ -191,13 +194,14 @@ function openMirror() {
 }
 function atMirror() {
   G.level.owner.root.visible = false;
-  G.fromTitle = true;
+  G.fromTitle = true; input.enabled = true;
   G.player.place(G.level.mirrorSpot.x, 0, G.level.mirrorSpot.z, 180);
   G.enterMirror();
   G.setMirrorPose(0);
 }
 const showAttempt = () => { $('#title .no').textContent = G.attempt; };
 function toTitle() {
+  pause(false); G.cancelNext();
   showAttempt();
   G.fromTitle = false;
   if (G.mode === 'mirror') G.exitMirror();
@@ -231,13 +235,15 @@ function dozing() {
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
+    if (paused) return pause(false);
     if (!$('#caught').classList.contains('hidden')) return caughtDone?.();
     if (G.mode === 'mirror') { if (G.fromTitle) toTitle(); return; }
     if (G.mode === 'title' || G.mode === 'end') return;
     pause(!paused);
   }
+  if (paused || e.repeat || e.target?.tagName === 'BUTTON') return;
   if ((k === ' ' || k === 'enter') && G.mode === 'cut' && G.cut) { e.preventDefault(); G.skipCut(); }
-  if ((k === ' ' || k === 'enter') && !$('#caught').classList.contains('hidden')) caughtDone?.();
+  if ((k === ' ' || k === 'enter') && performance.now() - caughtAt > 1000) caughtDone?.();
 });
 $('#skip').onclick = () => G.skipCut();
 addEventListener('pointerdown', () => audio.start(), { once: true });

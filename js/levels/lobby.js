@@ -175,7 +175,7 @@ export function build(game) {
   // People.
   const concierge = new Human(PEOPLE.concierge);
   concierge.root.position.set(2.75, 0, 4.35); concierge.yaw = -Math.PI / 2; concierge.faceTo = -Math.PI / 2;
-  concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55;
+  concierge.crouch = .42; concierge.range = 7.5; concierge.fov = 95 * Math.PI / 180; concierge.scanRate = .55; concierge.eyeUp = .12;   // she cranes over the sill
   const resident = new Human(PEOPLE.resident); resident.root.visible = false; resident.range = 5.5;
   const postman = new Human(PEOPLE.postman); postman.root.visible = false; postman.range = 5.5;
   const owner = new Human(PEOPLE.owner); owner.root.visible = false; owner.range = 6;   // of all the halls in Paris
@@ -190,11 +190,11 @@ export function build(game) {
 
   // Door: 0 shut, 1 open.
   const door = { v: 0, target: 0, holdUntil: 0 };
-  const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; game.sound('bigdoor'); };
+  const openDoor = (hold) => { door.target = 1; door.holdUntil = level.t + hold; door.warned = false; game.sound('bigdoor'); };
   level.door = door;
 
   // The concierge reads her post, then looks up and watches the hall.
-  let cyc = 0;
+  let cyc = 0, letters = 0;
   const conciergeTick = (dt) => {
     cyc += dt;
     const period = 13, reading = cyc % period < 5.5;
@@ -202,13 +202,13 @@ export function build(game) {
     level.readingLeft = reading ? 5.5 - cyc % period : 0; level.watchingLeft = reading ? 0 : period - cyc % period;
     concierge.scanAmp = reading ? 0 : .75;
     concierge.head.rotation.x = reading ? .55 : 0;
-    if (Math.abs(cyc % period - .1) < dt && Math.random() < .5) game.say('read', { quiet: true });
+    if (Math.abs(cyc % period - .1) < dt && Math.random() < .5) game.say(letters++ % 2 ? 'read2' : 'read', { quiet: true });
   };
 
   // Comings and goings, on a loop.
   const S = [
     { t: 10, fn: () => { resident.root.visible = true; resident.active = true; resident.root.position.set(1.4, 0, 9.6); resident.yaw = Math.PI;
-      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye'); game.say('byeBack'); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
+      resident.setPath([{ x: 1.0, z: 8.6 }, { x: .4, z: 5.0 }, { x: .2, z: 2.6, wait: 1.6, fn: () => { game.say('bye', { plain: true }); game.say('byeBack'); } }, { x: -.55, z: .9, fn: () => openDoor(6.5) }, { x: -.55, z: -1.2 }, { x: -.8, z: -5, fn: () => { resident.root.visible = false; resident.active = false; } }]); } },
     { t: 31, fn: () => { postman.root.visible = true; postman.active = true; postman.root.position.set(-.55, 0, -3.2); postman.yaw = 0; openDoor(4.2);
       postman.setPath([{ x: -.55, z: -.9, wait: .8, fn: () => game.say('post') }, { x: -.6, z: 1.5 }, { x: -2.2, z: 4.3, face: -90, wait: 6 }, { x: -.55, z: 1.2, fn: () => { openDoor(4.5); game.say('postBye'); } }, { x: -.55, z: -1.2 }, { x: -.5, z: -5, fn: () => { postman.root.visible = false; postman.active = false; } }]); } },
     { t: 58, fn: () => { owner.root.visible = true; owner.active = true; owner.carry = null; owner.reach = 0; owner.walk = 1.25; owner.root.position.set(-.55, 0, -3.2); owner.yaw = 0; openDoor(4.2);
@@ -231,7 +231,8 @@ export function build(game) {
     conciergeTick(live);
     for (const h of level.humans) h.update(dt);
     // the door swings open, waits, then closes on its spring
-    if (door.target === 1 && level.t > door.holdUntil) { door.target = 0; game.say('closing', { only: () => game.player.pos.z < 4 }); }
+    if (door.target === 1 && !door.warned && level.t > door.holdUntil - 1.3) { door.warned = true; game.say('closing', { now: true, only: () => game.player.pos.z < 4 }); }
+    if (door.target === 1 && level.t > door.holdUntil) door.target = 0;
     const speed = door.target ? 1.6 : .55;
     door.v += Math.sign(door.target - door.v) * Math.min(Math.abs(door.target - door.v), dt * speed);
     leftPivot.rotation.y = -door.v * 1.45;
