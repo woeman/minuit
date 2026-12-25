@@ -1,0 +1,12 @@
+const v=Date.now(), E = await import('/prototypes/epic-art/epic.js'), K = await import('/prototypes/epic-art/looks.js?'+v); const G = window.minuit; const W=1920,H=1080;
+const L=G.level, S=await import('/js/levels/street-ends.js');
+const B=L.people.find(h=>h.id==='driver').root.parent; K.fixBus(G,B,-15.5,S);
+for (const h of L.people) if (h.id!=='driver') h.root.visible=false;
+E.pose(G,'stand',1.3,-.12,-6.85,98);
+const P = window.P || (window.P = new E.Epic(G.renderer));
+K.midnight(G,P,{bus:-15.5, beam:.22, halo:.4, moonI:.35, moon:[-.8,.47,.07], sky:{cloud:.4,size:.04}, rim:[7,1.4,1.4,14], post:{focus:1.35,blur:.0028,maxB:.006,dens:.02,start:1.6,wetK:1.25,pool:.86,exposure:2.0,bloom:.07}});
+E.spot(L.scene,[3.6,1.0,-8.4],[1.3,.1,-6.85],'#8fb4ff',11,.3,.8,0); L.scene.userData.epic.push(...L.scene.children.slice(-2));
+L.scene.traverse(o=>{if(o.isSpotLight&&o.intensity===420)o.intensity=130;});
+const c=E.camera([2.72,.0,-7.2],[-4,1.45,-6.2],46,W,H);
+G.look.frame(L,G.player,c); 
+return E.shoot(G,P,c,W,H,'s1-full.jpg');
