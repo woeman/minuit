@@ -1,4 +1,4 @@
-"""How Pépin says things: English text in, Yorkshire phonemes out (the alphabet the Kokoro voice reads).
+"""How Pépin says things: his lines as js/dialect.js spells them in, broad Yorkshire phonemes out.
 
 A quoted word in lines.js, such as ‘Pamplemousse’, is taken to be French and comes out as a Yorkshireman's
 French: right enough to recognise, with none of the sounds he refuses to make. Quoted English goes in ENGLISH.
@@ -30,8 +30,18 @@ SAY = {
     'me': '/mɪ/', 'my': '/mɪ/', 'myself': '/mɪsˈɛn/', 'our': '/ˈaʊə/', 'were': '/wə/', 'weren’t': '/wˈɜːnt/', 'wi’': '/wɪ/', 'an’': '/ən/', 'o’': '/ə/', '’em': '/əm/', '’appen': '/ˈapən/', 'he’s': '/iːz/', 'his': '/ɪz/', 'him': '/ɪm/', 'he': '/iː/',
     'aren’t': '/ˈɑːnt/', 'give over': '/ɡɪ ˈɔːvə/', 'half': '/ˈɑːf/', 'got': '/ɡˈɒt/',
 }
-# Said with a full h or a full vowel, at the start of a sentence or on their own
-STRONG = {'he’s': '/hˈiːz/', 'his': '/hˈɪz/', 'him': '/hˈɪm/', 'he': '/hˈiː/', 'me': '/mˈiː/', 'were': '/wˈɜː/'}
+# The spellings js/dialect.js uses, and other words that are nothing like the south's
+SAY.update({k: f'/{v}/' for k, v in (w.split('=') for w in """ah=a ah’m=am ah’ve=av ah’ll=al ah’d=ad tha=ðə tha’s=ðaz thee=ðiː missen=mɪsˈɛn thissen=ðɪsˈɛn issen=ɪsˈɛn arahnd=əɹˈaːnd eeh=ˈiː ey=ˈɛɪ
+nob’dy=nˈɒbdɪ nob’dy’s=nˈɒbdɪz nobody’ll=nˈɒbdɪl onny=ˈɒnɪ onnybody=ˈɒnɪbdɪ monny=mˈɒnɪ ivvery=ˈɪvɹɪ ivverything=ˈɪvɹɪθɪŋk ivver=ˈɪvə nivver=nˈɪvə allus=ˈɔːləs nobbut=nˈɒbət nowt=nˈɔʊt owt=ˈɔʊt nowt’s=nˈɔʊts
+reyt=ɹˈɛɪt reyt’s=ɹˈɛɪts neet=nˈiːt leet=lˈiːt breet=bɹˈiːt feyt=fˈɛɪt mek=mˈɛk meks=mˈɛks mekkin’=mˈɛkɪn tek=tˈɛk teks=tˈɛks tekkin’=tˈɛkɪn ower=ˈaʊə owd=ˈaʊd cowd=kˈaʊd towd=tˈaʊd howd=ˈaʊd sowd=sˈaʊd
+in’t=ˈɪnt worn’t=wˈɔːnt dun’t=dˈʊnt dooan’t=dˈʊənt wooan’t=wˈʊənt wun’t=wˈʊnt shun’t=ʃˈʊnt ain’t=ˈeːnt ooam=ˈʊəm rooad=ɹˈʊəd cooat=kˈʊət booath=bˈʊəθ nooas=nˈʊəz ooal=ˈʊəl alooan=əlˈʊən stooan=stˈʊən dooer=dˈʊə flooer=flˈʊə
+theer=ðˈɪə wheer=wˈɪə theer’s=ðˈɪəz wheer’s=wˈɪəz knaw=nˈɔː tomorra=təmˈɒɹə watter=wˈatə fatther=fˈaðə speyk=spˈɛɪk eyt=ˈɛɪt eead=ˈɪəd deead=dˈɪəd breead=bɹˈɪəd schooil=skˈʊɪl fooil=fˈʊɪl wrang=ɹˈaŋ lang=lˈaŋ fust=fˈʊst wust=wˈʊst
+auf=ˈɔːf auf’s=ˈɔːfs tawk=tˈɔːk tawkin’=tˈɔːkɪn wawk=wˈɔːk bahn=bˈaːn gi’=ɡˈɪ gi=ɡˈɪ er=ə ere=ˈɪə ear=ˈɪə im=ɪm is=ɪz e=ɪ e’s=ɪz e’d=ɪd e’ll=ɪl ave=av ad=ad as=az ope=ˈɔːp ello=əlˈɔː
+one=wˈɒn once=wˈɒns none=nˈɒn one’s=wˈɒnz tongue=tˈɒŋ who=wˈɔː before=bɪfˈʊə door=dˈʊə four=fˈʊə more=mˈʊə stood=stˈʊd tea=tˈiː own=ˈɔːn so=sɔː go=ɡˈuː goes=ɡˈuːz no=nˈɔː said=sˈɛd says=sˈɛz bother=bˈɒðə bothered=bˈɒðəd nothing=nˈʊθɪŋk
+daft=dˈaft lad=lˈad folk=fˈɔːk boil=bˈɔɪl noise=nˈɔɪz eight=ˈɛɪt cup=kˈʊp sofa=sˈɔːfə yes=jˈaː by=bɪ after=ˈaftə tomatoes=təmˈaːtəz""".split())})
+SAY['reyt'] = '/ɹˈɛɪt/'
+# Said with more weight at the start of a sentence or on their own
+STRONG = {'e’s': '/ˈiːz/', 'is': '/ˈɪz/', 'im': '/ˈɪm/', 'e': '/ˈiː/', 'ah': '/ˈaː/', 'ah’m': '/ˈam/', 'ah’ve': '/ˈav/', 'me': '/mˈiː/', 'were': '/wˈɜː/'}
 
 # The words where the south says "ah" and Yorkshire does not
 BATH = set("""last past fast vast cast mast master plaster nasty castle grass glass class pass brass path bath laugh laughed after afternoon craft draft
@@ -65,34 +75,47 @@ def french(text):
     return re.sub(r'ˈ([^aeiouɒɛɜəɔ]*)([iu])(?!ː)', r'ˈ\1\2ː', p)
 
 def broaden(word, p):
-    """Received Pronunciation to Yorkshire, one word at a time."""
-    p = p.replace('əʊ', 'oː').replace('eɪ', 'eː').replace('æ', 'a').replace('ʌ', 'ʊ')
+    """Received Pronunciation to broad Yorkshire, one word at a time."""
+    p = p.replace('h', '') if word[0] == 'h' or word.startswith('’') else re.sub(r'(?<=[^ ])h', '', p)
+    p = re.sub(r'aɪ(?=[bdɡvðzʒʤmnlŋə]|$)', 'aː', p)       # time, tie, side; but like and life keep theirs
+    p = p.replace('aʊə', 'aː').replace('aʊ', 'aː')          # sound, down
+    p = p.replace('əʊ', 'ɔː').replace('eɪ', 'eː').replace('æ', 'a').replace('ʌ', 'ʊ').replace('eə', 'ɛː')
     if word in BATH: p = p.replace('ɑː', 'a').replace('aː', 'a')
-    if word.endswith('ing') and len(word) > 4: p = re.sub(r'ɪŋ$', 'ɪn', p)
-    if re.search(r'(y|ey|ie|ies|ied)$', word): p = re.sub(r'(?<=[^ˈˌaeɔ])iː?(z|d)?$', r'ɪ\1', p)
-    return p.replace('uːl', 'uːəl') if word.endswith('ool') else p
+    p = p.replace('ɑː', 'aː')                                # car, scarf: said at the front of the mouth
+    if re.search(r'oo[lnmt]s?$|^school', word): p = p.replace('uː', 'ʊɪ')
+    p = re.sub(r'ɪŋ$', 'ɪn', p) if word.endswith('ing') and len(word) > 5 else p
+    if re.search(r'(y|ey|ie|ies|ied)$', word): p = re.sub(r'(?<=[^ˈˌaɛeɔ])iː?(z|d)?$', r'ɪ\1', p)
+    return re.sub(r'(?<=[aɛɪɒʊəː])ɹ(?=[aɛɪɒʊəi])', 'ɾ', p)  # a tapped r between vowels
 
 def word(w, strong=False, last=False):
     k = w.lower()
-    if strong and k in STRONG: return STRONG[k][1:-1]
-    if k in SAY: return SAY[k][1:-1]
-    if k in WEAK and not (strong or last): return WEAK[k]
-    # the famous vanishing "the": a catch in the throat on the front of the next word
+    # the vanishing "the": a catch in the throat on the front of the next word
     m = re.match(r"t’(.+)$", k)
-    if m: return 'tʔ' + word(m[1]) if m[1][0] in 'aeiouh' else 'ʔt ' + word(m[1])
-    return broaden(k, tidy(espeak(w.replace('’', "'"), 'en-gb')))
+    if m: return ('tʔ' if m[1][0] in 'aeiou' and not m[1].startswith('eu') else 'ʔt ') + word(m[1])
+    bare = k.lstrip('’')
+    if (strong or last) and bare in STRONG: return STRONG[bare][1:-1]
+    for key in (k, bare):
+        if key in SAY: return SAY[key][1:-1]
+        if key in WEAK and not (strong or last): return WEAK[key]
+    # put back the h he drops, so the word is looked up as the right one, then drop it again
+    full = 'h' + bare if k.startswith('’') and k not in SAY else k
+    if full.endswith('in’'): full = full[:-1] + 'g'
+    return broaden(full, tidy(espeak(full.replace('’', "'"), 'en-gb')))
 
 def english(text):
     out, strong = [], True
     toks = re.findall(r"[’]?[^\W_]+(?:[’\-][^\W_]+)*’?|[.,!?…;:—]", text)
     for n, tok in enumerate(toks):
-        last = toks[n + 1:n + 2] and toks[n + 1] in '.!?…,'
         if re.match(r"[.,!?…;:—]", tok): out.append(tok); strong = tok in '.!?…'; continue
-        if tok.endswith('’') and tok.lower() not in SAY: tok = tok[:-1]
-        if '-' in tok and tok.lower() not in SAY:
-            out += [' ' + word(t, strong and i == 0) for i, t in enumerate(tok.split('-'))]
-        else: out.append(' ' + ('wɪð' if tok.lower() == 'wi’' and toks[n + 1:] and toks[n + 1][0].lower() in 'aeiou' else word(tok, strong, last)))
-        strong = False
+        after = toks[n + 1] if n + 1 < len(toks) else '.'; last = after in '.!?…,'
+        if '-' in tok and tok.lower() not in SAY: p = ' '.join(word(t, strong and i == 0) for i, t in enumerate(tok.split('-')))
+        elif tok.lower() == 'wi’' and after[0].lower() in 'aeiou': p = 'wɪð'
+        else: p = word(tok, strong, last)
+        # t on the end of a little word: a catch before a consonant, an r before a vowel (get it: gerrit)
+        if re.search(r'^(it|that|what|but|not|get|got|let|put|at|shut|sat)$', tok.lower()) and not last:
+            vowel = after.lstrip('’')[0].lower() in 'aeiou' or (after[0] == '’' and after.lower() != '’em')
+            p = p[:-1] + ('ɹ' if vowel and tok.lower() in ('get', 'got', 'let', 'put', 'shut', 'but') else 't' if vowel else 'ʔ')
+        out.append(' ' + p); strong = False
     return ''.join(out)
 
 def phonemes(text):

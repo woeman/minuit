@@ -84,6 +84,7 @@ sh tools/voices/build.sh
 
 It records only what is new or reworded and drops what nobody says any more. It is free and needs no account. Until it has been run, a new line shows its caption and is silent. Add `--check` to have a speech recogniser listen to everything and print what it misheard.
 
-- Any `{ who, fr or en, back }` and any other list of strings exported from `lines.js` is found by itself.
+- Lines are found by themselves in any file under `js/` with `lines` in its name.
+- Write Pépin's lines in lightly northern English. `js/dialect.js` makes them broad (`Ah'm off 'ooam`) for the captions and the voice. A new spelling there needs its sound in `tools/voices/yorkshire.py`.
 - Who sounds like what is at the top of `tools/voices/record.py`.
 - Pépin's accent is in `tools/voices/yorkshire.py`. Words in ‘curly quotes’ are read as French, so quoted English goes in its `ENGLISH` list. A word that comes out wrong goes in `SAY` or `FRENCH`.

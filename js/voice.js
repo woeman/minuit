@@ -2,8 +2,9 @@
 // A recording is found by who says it and the exact words, so a line that is new or reworded is simply
 // silent (its caption still shows) until tools/voices/build.sh is run again.
 import { VOICES } from './voice-list.js';
+import { broad } from './dialect.js';
 
-export const words = (l) => (l.who === 'pepin' ? l.en : l.fr) || '';
+export const words = (l) => (l.who === 'pepin' ? broad(l.en) : l.fr) || '';
 export function voiceKey(who, text) {
   let a = 0x811c9dc5, b = 0x1000193;
   for (const c of `${who}|${text}`) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 0x01000193); b = Math.imul(b ^ n, 0x5bd1e995) ^ (b >>> 15); }

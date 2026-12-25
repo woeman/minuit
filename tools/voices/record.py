@@ -17,7 +17,16 @@ CAST = {
     'driver': dict(voice=9, speed=1.05, semi=0),
     'colleague': dict(voice=3, speed=1.06, semi=0),
     'voice': dict(voice=3, speed=.94, semi=0, tannoy=True),
+    # speakers from the street life and the newer escape attempts
+    'marcel': dict(voice=7, speed=.88, semi=-2.5),        # the café's cat, unimpressed by everything
+    'student': dict(voice=0, speed=1.1, semi=1.5),
+    'baker': dict(voice=4, speed=1.1, semi=1),
+    'porter': dict(voice=9, speed=1.0, semi=-1),
+    'agent': dict(voice=6, speed=1.06, semi=1),
+    'seller': dict(voice=2, speed=1.1, semi=-1),
+    'busker': dict(voice=8, speed=1.0, semi=1.5),
 }
+STRANGER = dict(voice=7, speed=1.0, semi=0)               # anyone not listed yet
 # Pépin: two British voices blended, slowed and lowered. Nobody in particular.
 PEPIN = dict(blend={'bm_george': .55, 'bm_lewis': .45}, speed=.93, semi=-1.6)
 
@@ -29,7 +38,7 @@ class People:
             duration_predictor=f('duration_predictor.onnx'), text_encoder=f('text_encoder.onnx'), vector_estimator=f('vector_estimator.onnx'), vocoder=f('vocoder.onnx'),
             tts_json=f('tts.json'), unicode_indexer=f('unicode_indexer.bin'), voice_style=f('voice.bin')))))
     def say(self, who, text):
-        c = CAST[who]; g = self.s.GenerationConfig(); g.sid = c['voice']; g.speed = c['speed']; g.num_steps = 24; g.extra = {'lang': 'fr'}
+        c = CAST.get(who, STRANGER); g = self.s.GenerationConfig(); g.sid = c['voice']; g.speed = c['speed']; g.num_steps = 24; g.extra = {'lang': 'fr'}
         r = self.tts.generate(text.replace('\u00a0', ' ').replace(' !', '!').replace(' ?', '?').replace(' :', ':'), g)
         return np.array(r.samples, np.float32), r.sample_rate
 
@@ -55,7 +64,7 @@ def level(x, r):
     return np.tanh(x * .115 / loud / .9) * .9       # the same loudness for everyone, with the peaks rounded off
 
 def save(x, r, who, path):
-    c = PEPIN if who == 'pepin' else CAST[who]; k = 2 ** (c['semi'] / 12); f = []
+    c = PEPIN if who == 'pepin' else CAST.get(who, STRANGER); k = 2 ** (c['semi'] / 12); f = []
     if c['semi']: f += [f'asetrate={int(r * k)}', f'aresample={r}', f'atempo={1 / k:.5f}']
     if c.get('tannoy'): f += ['highpass=f=420', 'lowpass=f=3400', 'aecho=.8:.5:28:.22']
     if who == 'pepin': f += ['highpass=f=60', 'equalizer=f=170:t=q:w=1:g=3', 'equalizer=f=3200:t=q:w=1.2:g=-1.5']

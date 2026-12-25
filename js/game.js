@@ -6,7 +6,7 @@ import { Player, CamRig } from './player.js';
 import { Autopilot } from './autopilot.js';
 import { LINES, WHO, JUDGE, MOANS } from './lines.js';
 import { speak } from './human.js';
-import { spoken } from './voice.js';
+import { spoken, words } from './voice.js';
 import * as home from './levels/home.js';
 import * as lobby from './levels/lobby.js';
 import * as street from './levels/street.js';
@@ -171,7 +171,7 @@ export class Game {
     this.speaker = l ? l.who : null;
     if (!l) { this.ui.say(null); this.audio?.voice.hush(); return; }
     // people: French, with an English subtitle. Pépin: his own words, as they come.
-    const cat = l.who === 'pepin', text = cat ? l.en : l.fr;
+    const cat = l.who === 'pepin', text = words(l);
     this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat });
     // The recording sets the pace; without one, the time it takes to read. A moan starts with the meow itself.
     const secs = this.audio?.voicesOn === false ? 0 : spoken(l), delay = l.moan ? .45 : 0;
@@ -317,7 +317,7 @@ export class Game {
     const mutter = this.retort(line.back)[0], lines = [line, { who: 'pepin', en: mutter }];
     this.audio?.voice.run(lines, 1.1);
     const talk = this.audio?.voicesOn ? 1.1 + lines.reduce((t, l) => t + spoken(l) + .35, 0) : 0;
-    this.ui.caught({ photo, who: h.look.name, own, line, mutter, talk, count: this.stats.caught }, () => {
+    this.ui.caught({ photo, who: h.look.name, own, line, mutter: words(lines[1]), talk, count: this.stats.caught }, () => {
       this.audio?.voice.hush();
       // returned: back to the start of this part
       this.input.enabled = !this.watch;
