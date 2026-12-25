@@ -69,7 +69,7 @@ export function busLive(game, level, { posts, fronts }) {
 
 // ---------- the Métro: a train's lamps come up the tunnel before it does ----------
 export function metroLive(game, level, { near, far, state, other }) {
-  let t = 0, dip = 0, spark = 0, flash = 0, was = [0, 0]; const runs = [[near, state], [far, other]], heads = runs.map(([m]) => headlamps(level, m.g, 10.1, .72, { x: true, y: .35, power: 420, range: 46, angle: 30, color: [1, .9, .7], beam: 5 }));
+  let t = 0, dip = 0, spark = 0, flash = 0, was = [0, 0]; const runs = [[near, state], [far, other]], heads = runs.map(([m]) => headlamps(level, m.g, 10.1, .72, { x: true, y: .35, power: 260, range: 46, angle: 30, color: [1, .9, .7], beam: 5 }));
   const panes = add(level, { on: near.g, pos: [0, 1.7, 1.3], dir: [0, -.75, 1], color: [1, .88, .66], power: 0, range: 8, angle: 64, soft: .8, first: 2 });
   const arc = add(level, { color: [.5, .72, 1], power: 0, range: 16, first: 30 });
   return (dt) => {
