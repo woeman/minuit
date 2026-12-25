@@ -39,12 +39,12 @@ export function build(game) {
   slab(-7, 7, -1.35, -1.3, END, TRACK, surface('stone', '#6a635a', { rough: 1 })); { const sl = surface('oak', '#5a4838'); for (const X of [LON, OTHER]) { for (let z = TRACK - .4; z > END; z -= .65) box(2.3, .07, .24, sl, X, -1.3, z, g); for (const s of [-.72, .72]) box(.06, .11, TRACK - END, steel, X + s, -1.24, (END + TRACK) / 2, g); const b = buffers(); b.position.set(X, 0, TRACK - .35); g.add(b); } }
 
   // ---------- iron and glass ----------
-  g.add(roof(END + 2, HALL, 8)); const col = ironColumn(); for (const x of [-9, 9]) for (let z = HALL - 8 - .01; z > END; z -= 8) { const c = col.clone(); c.position.set(x, 0, z); g.add(c); if (z > TRACK) solid([x - .31, 0, z - .31], [x + .31, 3, z + .31], 'column'); }
+  g.add(roof(END + 2, HALL, 8)); const col = ironColumn(); for (const x of [-9, 9]) for (let z = HALL - 8 - .01; z > END; z -= 8) { const c = col.clone(); c.position.set(x, 0, z); g.add(c); if (z > TRACK - 1) solid([x - .31, 0, z - .31], [x + .31, 3, z + .31], 'column'); }
   // the walls: stone, with arches; behind him the great windows to the street
   for (const s of [-1, 1]) { const x = s * 18; slab(Math.min(x, x + s * .8), Math.max(x, x + s * .8), 0, 8.8, END, HALL + .8, ash); for (let z = HALL - 4; z > END; z -= 8) { const S = new THREE.Shape(); S.moveTo(-2.4, 0); S.lineTo(-2.4, 3.6); S.absarc(0, 3.6, 2.4, Math.PI, 0, true); S.lineTo(2.4, 0); const q = put(new THREE.ShapeGeometry(S, 24), plain('#2b3436', { roughness: .4, envMapIntensity: .8, emissive: s < 0 ? '#ffbf96' : '#9fb0cc', emissiveIntensity: s < 0 ? .75 : .5 }), x - s * .012, 0, z, g, false); q.rotation.y = -s * Math.PI / 2; for (const k of [-1.2, 0, 1.2]) slab(x - s * .05 - .03, x - s * .05 + .03, 0, 5.9 - Math.abs(k) * .35, z + k - .04, z + k + .04, M.paint('#2c4a40')); slab(x - .06, x + .06, 3.5, 3.62, z - 2.4, z + 2.4, M.paint('#2c4a40')); slab(Math.min(x, x - s * .25), Math.max(x, x - s * .25), 0, 7.4, z - 4.35, z - 3.65, trim); } const c = run(HALL - END, [[0, 0], [.05, .03], [.12, .1], [.14, .18], [.26, .22], [.28, .32]], trim, x, 7.4, (HALL + END) / 2, g); if (c) c.rotation.y = -s * Math.PI / 2; }
   { const S = new THREE.Shape(); S.moveTo(-18.8, 0); S.lineTo(-18.8, 8.6); S.lineTo(0, 15.2); S.lineTo(18.8, 8.6); S.lineTo(18.8, 0); S.closePath(); const wins = [[-11, 2.6, 5.2], [0, 4, 6.4], [11, 2.6, 5.2]]; for (const [x, r, y] of wins) { const p = new THREE.Path(); p.moveTo(x - r, 0); p.lineTo(x - r, y); p.absarc(x, y, r, Math.PI, 0, true); p.lineTo(x + r, 0); p.closePath(); S.holes.push(p); } const w = put(metric(new THREE.ExtrudeGeometry(S, { depth: .8, bevelEnabled: false, curveSegments: 28 })), ash, 0, 0, HALL, g);
     const fr = M.paint('#2c4a40'); for (const [x, r, y] of wins) { put(new THREE.PlaneGeometry(r * 2, y + r), M.glass(.2), x, (y + r) / 2, HALL + .4, g, false); for (let k = 1; k < 5; k++) { const X = x - r + k * r * 2 / 5, h = y + Math.sqrt(Math.max(0, r * r - (X - x) ** 2)); slab(X - .04, X + .04, 0, h, HALL + .35, HALL + .47, fr); } for (let Y = 2.6; Y < y + r * .8; Y += 1.5) { const hw = Y < y ? r : Math.sqrt(r * r - (Y - y) ** 2); slab(x - hw, x + hw, Y - .035, Y + .035, HALL + .36, HALL + .46, fr); } } board(3.6, .5, lettering('SORTIE  ·  Rue de Dunkerque', 3.6, .5, { bg: '#1c3f7c' }), 0, 2.95, HALL + .33, g, { ry: Math.PI, glow: .6 }); }
-  solid([-18.4, 0, HALL - .02], [18.4, 3, HALL + .5]); solid([-18.5, 0, TRACK - 1], [-17.98, 3, HALL]); solid([17.98, 0, TRACK - 1], [18.5, 3, HALL]);
+  solid([-18.4, 0, HALL - .02], [18.4, 3, HALL + .5]); solid([-18.5, 0, TRACK - 1], [-17.98, 3, HALL]); for (const s of [-1, 1]) world.add([s > 0 ? 17.74 : -18, 0, TRACK - .36], [s > 0 ? 18 : -17.74, 3, TRACK + .36], 'wall'); solid([17.98, 0, TRACK - 1], [18.5, 3, HALL]);
 
   // ---------- the gate to platform 3 ----------
   const glass = M.glass(.2), dark = plain('#22262b', { roughness: .5, metalness: .4 }), blue = plain('#1c3f7c', { roughness: .4 });
@@ -154,11 +154,10 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('meerkat', 5); game.camShot([-6.8, 1.0, 9.1], [2, 6.4, -14], { slide: [.4, .1, -.3] }); } },
-    { t: .8, fn: () => game.say('gare1') },
-    { t: 3.6, hush: true, fn: () => { game.camShot([.9, 3.0, 3.9], [.3, 5.1, GATE + 1], { slide: [0, .03, -.25] }); game.say('gare2'); } },
-    { t: 6.4, hush: true, fn: () => { agent.first = true; game.camShot([-1.2, .7, .4], [.75, 1.1, GATE - .7], { slide: [.05, 0, -.1] }); game.say('gare3'); } },
-    { t: 8.0, hush: true, fn: () => { game.camShot([-4.2, .75, 5.6], [-6.7, .5, 3.6], { slide: [-.1, 0, -.05] }); } },
-    { t: 10.0, hush: true, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
+    { t: .4, fn: () => game.say('gare1') },
+    { t: 3.2, fn: () => { game.camShot([.9, 3.0, 3.9], [.3, 5.1, GATE + 1], { slide: [0, .03, -.25] }); game.say('gare2'); } },
+    { t: 5.8, fn: () => { agent.first = true; game.say('gare3'); game.camShot([-4.2, .75, 5.6], [-6.7, .5, 3.6], { slide: [-.1, 0, -.05] }); } },
+    { t: 8.2, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [3.6, 6.4], line: 'backGare', cam: [-2.9, 1.2, 7.1] };
   level.afterReturn = () => { reset(); marcel.reset(); };

@@ -59,8 +59,8 @@ export class Cilla {
       const beside = low && d < 1.7 && this.beside(), off = beside ? Math.hypot(beside[0] - p.x, beside[1] - p.z) : 0;
       this.moving = beside && off > (this.moving ? .07 : .3); const come = d > (this.speed > .05 ? HEEL : HEEL + .22); sneak = P.sneaking && d < 1.6;
       if (beside && T.length > 3) T.splice(0, T.length - 2);
-      if (this.moving) { want = Math.atan2(beside[0] - p.x, beside[1] - p.z); if (off < .16 && P.speed > .2) want = P.yaw; speed = Math.min(sneak ? .9 : 2.6, P.speed * .95 + off * 1.8); this.still = 0; }
-      else if (!beside && come && T.length) { const q = T[0]; want = Math.atan2(q[0] - p.x, q[1] - p.z); speed = Math.min(sneak ? .75 : 2.3, Math.max(.35, P.speed + (d - HEEL) * 1.5)); this.still = 0; }
+      if (this.moving) { want = Math.atan2(beside[0] - p.x, beside[1] - p.z); if (off < .16 && P.speed > .2) want = P.yaw; speed = Math.min(sneak ? .9 : 3.4, P.speed * .95 + off * 1.8); this.still = 0; }
+      else if (!beside && come && T.length) { const q = T[0]; want = Math.atan2(q[0] - p.x, q[1] - p.z); speed = Math.min(sneak ? .75 : 3.2, Math.max(.35, P.speed + (d - HEEL) * 1.5)); this.still = 0; }
       else {
         this.still += dt; if (T.length > 6) T.splice(0, T.length - 1);
         if (d < .3 && P.speed > .15) { // he has turned round: out of his way

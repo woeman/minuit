@@ -15,13 +15,14 @@ const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 // Stride rate and footfall order are from measurements of walking cats (Gálvez-López and others, 2011): each back paw
 // is followed by the front paw on the same side about a fifth of a stride later. The rate is a quarter quicker than
 // theirs, because his legs are short under all that fur. Faster, the diagonal pairs close up into a trot.
+// Faster still he gallops: both back paws, then both front ones, with his back bending and stretching in between.
 // style: a stance's way of walking, from stances.js.
 export function gaitAt(speed, style) {
-  const trot = Math.max(smooth((speed - .8) / .5) * (style?.trot === 0 ? .5 : 1), (style?.trot || 0) * smooth((speed - .3) / .4)), lag = lerp(.2, .5, trot);
+  const trot = Math.max(smooth((speed - .8) / .5) * (style?.trot === 0 ? .5 : 1), (style?.trot || 0) * smooth((speed - .3) / .4)), lag = lerp(.2, .5, trot), run = style ? 0 : smooth((speed - 1.7) / .6);
   return {
-    trot, lag, freq: clamp(2.37 * speed ** .628 * (style?.freq ?? 1), .5, 4.6),
-    duty: (lerp(.62, .45, trot) - .1 * smooth((speed - 1.4) / 1.2)) * (style?.duty ?? 1),      // the share of a stride each paw is down for
-    off: { bl: 0, fl: 1 - lag, br: .5, fr: 1.5 - lag },
+    trot, lag, run, freq: lerp(clamp(2.37 * speed ** .628 * (style?.freq ?? 1), .5, 4.6), 3.7, run),
+    duty: lerp(1, .8, run) * (lerp(.62, .45, trot) - .1 * smooth((speed - 1.4) / 1.2)) * (style?.duty ?? 1),      // the share of a stride each paw is down for
+    off: { bl: 0, fl: lerp(1 - lag, .55, run), br: lerp(.5, .9, run), fr: lerp(1.5 - lag, 1.43, run) },
   };
 }
 

@@ -223,10 +223,9 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('scorn', 5); game.camShot([CX - .75, .42, 3.55], [CX + .05, .26, 5.1], { slide: [.1, .02, 0] }); } },
-    { t: .6, fn: () => game.say('metro1') },
-    { t: 3.0, hush: true, fn: () => { game.camShot([-14.6, 2.0, -2.9], [-3, 1.5, -4.2], { slide: [.5, 0, 0] }); game.say('metro2'); } },
-    { t: 5.6, hush: true, fn: () => { game.camShot([CX - .5, .62, 6.0], [CX + .1, .35, 2], { slide: [0, 0, -.1] }); game.say('metro3'); game.cat.setPose('meerkat', 5); } },
-    { t: 7.4, hush: true, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
+    { t: .4, fn: () => game.say('metro1') },
+    { t: 2.8, fn: () => { game.camShot([-14.6, 2.0, -2.9], [-3, 1.5, -4.2], { slide: [.5, 0, 0] }); game.say('metro2'); game.say('metro3'); } },
+    { t: 6.2, fn: () => { game.player.posed = false; reset(); game.endIntro(); } },
   ];
   level.returned = { from: [CX, 1.2], line: 'backMetro', cam: [CX - .85, 1.35, 6.55] };
   level.afterReturn = () => { reset(); Object.assign(state, { phase: 'wait', t: 12, x: -90, doors: 0 }); };

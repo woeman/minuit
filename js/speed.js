@@ -94,6 +94,7 @@ export async function everyoneHere(level) {
 }
 // Builds every shader and hands over every picture while the screen is still dark, so nothing stutters into view later.
 // targets: everything the level is drawn into, null for the screen itself. draw() makes one whole picture.
+const kept = new WeakSet();
 export async function getReady(renderer, scene, camera, targets, low, draw) {
   const now = picturesOf(scene);
   if (low) for (const t of inScene) if (!now.has(t)) t.dispose();              // only the graphics card's copy; it is sent again if needed
@@ -104,6 +105,7 @@ export async function getReady(renderer, scene, camera, targets, low, draw) {
   renderer.setRenderTarget(was);
   await Promise.race([Promise.all(built), pause(15000)]);
   renderer.shadowMap.needsUpdate = true; draw();
+  for (const p of renderer.info.programs || []) if (!kept.has(p)) { kept.add(p); p.usedTimes++; }   // never thrown away, so the next place (or this one again) has less to work out
 }
 
 // Once a level's shapes are joined, thousands of empty holders are left behind. Nothing in them can move, so stop working out where they are.

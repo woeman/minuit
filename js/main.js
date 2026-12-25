@@ -66,6 +66,7 @@ const ui = {
   // plain: advice, with no key to press
   prompt(t, plain) { const p = $('#prompt'); if (t) { p.classList.toggle('plain', !!plain); p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
   duel: showDuel,
+  sneak(on) { $('[data-btn="sneak"]').setAttribute('aria-pressed', on); },
   stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden, info) {
     gauge.set(v, hidden, info);

@@ -284,10 +284,9 @@ export function build(game) {
   if (first) new Lesson(game, level, { hides: [[-2.45, 7.8], [-2.6, 6.2]], mime });
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
-    { t: .6, fn: () => game.say('hall1') },
-    { t: 3.6, hush: true, fn: () => { game.say('hall2'); } },
-    ...(first ? firstSight(game, mime, 5.8) : []),
-    { t: first ? 8.4 : 5.8, hush: true, fn: () => game.endIntro() },
+    { t: .4, fn: () => { game.say('hall1'); game.say('hall2'); } },
+    ...(first ? firstSight(game, mime, 5.4) : []),
+    { t: first ? 8 : 3.4, fn: () => game.endIntro() },   // he says the rest of it with the player in charge
   ];
 
   // Watch-me-play: first a careless walk down the middle (and a mime, and a lost-and-found photo), then the patient way,

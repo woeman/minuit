@@ -1,9 +1,13 @@
 // Keyboard and touch. Camera is on I J K L (and U / O to zoom) so nothing needs the mouse.
+// The walking keys and Q go by where they are on the keyboard, so a French one works the same (its Z Q S D are W A S D).
+const PLACES = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyQ: 'q' };
+const named = e => PLACES[e.code] || e.key.toLowerCase();
+const REACH = 46, RUN = 74;      // how far the touch stick goes, and how far past it a thumb has to be to run, in pixels
 export class Input {
   constructor() {
     this.keys = new Set();
     this.pressed = new Set();   // keys pressed this frame
-    this.stick = { x: 0, y: 0 }; // touch stick
+    this.stick = { x: 0, y: 0, run: false }; // touch stick
     this.look = { x: 0, y: 0 };  // touch camera drag
     this.pinch = 1;              // two fingers: how much further apart they got this frame
     this.btn = new Set();        // touch buttons held
@@ -12,20 +16,20 @@ export class Input {
     if (typeof window === 'undefined') return;
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      const k = e.key.toLowerCase();
+      const k = named(e);
       if ((k === ' ' || k === 'enter') && e.target?.tagName === 'BUTTON') return;   // that is for the button
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
       if (!this.keys.has(k)) this.pressed.add(k);
       this.keys.add(k);
     });
-    addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
+    addEventListener('keyup', e => this.keys.delete(named(e)));
     addEventListener('blur', () => this.keys.clear());
   }
 
   bindTouch(root) {
     const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
     let sid = null, cx = 0, cy = 0;
-    const R = 46;
+    const R = REACH, running = on => { this.stick.run = on; stick.classList.toggle('run', on); };
     stick.addEventListener('pointerdown', e => {
       sid = e.pointerId; stick.setPointerCapture(sid);
       const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
@@ -34,12 +38,13 @@ export class Input {
     const move = e => {
       if (e.pointerId !== sid) return;
       let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy);
+      running(d > (this.stick.run ? RUN - 14 : RUN));   // a thumb that wobbles doesn't stop him
       if (d > R) { dx *= R / d; dy *= R / d; }
       this.stick.x = dx / R; this.stick.y = -dy / R;
       knob.style.transform = `translate(${dx}px,${dy}px)`;
     };
     stick.addEventListener('pointermove', move);
-    const end = e => { if (e.pointerId !== sid) return; sid = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; };
+    const end = e => { if (e.pointerId !== sid) return; sid = null; this.stick.x = this.stick.y = 0; running(false); knob.style.transform = ''; };
     stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); stick.addEventListener('lostpointercapture', end);
     // drag anywhere else on the game to turn the camera
     const view = root.querySelector('#look');
@@ -74,9 +79,9 @@ export class Input {
   move() {
     if (!this.enabled) return { x: 0, y: 0 };
     let x = 0, y = 0;
-    if (this.down('w', 'arrowup', 'z')) y += 1;
+    if (this.down('w', 'arrowup')) y += 1;
     if (this.down('s', 'arrowdown')) y -= 1;
-    if (this.down('a', 'arrowleft', 'q')) x -= 1;
+    if (this.down('a', 'arrowleft')) x -= 1;
     if (this.down('d', 'arrowright')) x += 1;
     x += this.stick.x; y += this.stick.y;
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
@@ -94,7 +99,9 @@ export class Input {
   }
   get jump() { return this.enabled && (this.hit(' ') || this.tapped.has('jump')); }
   get act() { return this.enabled && (this.hit('e', 'enter') || this.tapped.has('act')); }
-  get sneak() { return this.enabled && (this.down('c', 'shift', 'control') || this.btn.has('sneak')); }
+  get sneak() { return this.enabled && (this.hit('c') || this.tapped.has('sneak')); }        // a tap: the game keeps it on or off
+  get sprint() { return this.enabled && (this.down('shift') || this.stick.run); }
+  get dash() { return this.enabled && (this.hit('q') || this.tapped.has('dash')); }
   get stance() { return this.enabled && (this.hit('f') || this.tapped.has('stance')); }
   get meow() { return this.enabled && (this.hit('m') || this.tapped.has('meow')); }
 
