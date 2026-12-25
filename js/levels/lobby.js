@@ -284,9 +284,9 @@ export function build(game) {
   if (first) new Lesson(game, level, { hides: [[-2.45, 7.8], [-2.6, 6.2]], mime });
   level.intro = [
     { t: 0, fn: () => { game.camShot([-1.6, 1.6, 10.6], [.5, .6, 4.5]); } },
-    { t: .4, fn: () => { game.say('hall1'); game.say('hall2'); } },
-    ...(first ? firstSight(game, mime, 5.4) : []),
-    { t: first ? 8 : 3.4, fn: () => game.endIntro() },   // he says the rest of it with the player in charge
+    { t: .4, fn: () => { game.say('hall1'); if (!first) game.say('hall2'); } },
+    // the first time, the mime is pointed out before anybody has to dodge him; after that he says the rest with the player in charge
+    ...(first ? [...firstSight(game, mime, 3.4), { t: 5.8, hush: true, fn: () => { game.endIntro(); game.say('hall2'); } }] : [{ t: 3.4, fn: () => game.endIntro() }]),
   ];
 
   // Watch-me-play: first a careless walk down the middle (and a mime, and a lost-and-found photo), then the patient way,
