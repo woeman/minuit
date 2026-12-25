@@ -6,6 +6,7 @@ import { Audio } from './audio.js';
 import { ATTEMPTS, attempt, after } from './attempts.js';
 import { Speed, PICKS, speed } from './speed.js';
 import { nerve } from './nerve.js';
+import { showDuel } from './duel-ui.js';
 import { setupMirror } from './mirror.js';
 import { describe } from './album.js';
 import { setupRecord, clock, paws } from './record-ui.js';
@@ -62,7 +63,10 @@ const ui = {
     const el = $('#objective'); el.style.opacity = 0;
     setTimeout(() => { el.querySelector('b').textContent = `Escape attempt no. ${G.attempt}`; el.querySelector('span').textContent = o; el.style.opacity = 1; }, 300);
   },
-  prompt(t) { const p = $('#prompt'); if (t) { p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  // plain: advice, with no key to press
+  prompt(t, plain) { const p = $('#prompt'); if (t) { p.classList.toggle('plain', !!plain); p.querySelector('span').textContent = t; p.classList.add('on'); } else p.classList.remove('on'); },
+  duel: showDuel,
+  sneak(on) { $('[data-btn="sneak"]').setAttribute('aria-pressed', on); },
   stance(name) { $('[data-btn="stance"]').textContent = name; },
   meter(v, hidden, info) {
     gauge.set(v, hidden, info);
@@ -102,7 +106,7 @@ const ui = {
     c.querySelector('.word').textContent = info.own ? 'Encore lui' : 'Trouvé';
     c.querySelector('h2').textContent = info.own ? 'Chat retrouvé\u00a0!' : 'Chat trouvé';
     c.querySelector('.stamp').textContent = info.own ? 'Mon petit chou' : 'Rendu à son propriétaire';
-    c.querySelector('.by').textContent = info.own ? 'Avec son papa.' : 'Trouvé par ' + info.who + '.';
+    c.querySelector('.by').textContent = info.own ? 'Avec son papa. © Théo Laurent.' : 'Trouvé par ' + info.who + '.';
     c.querySelector('.mutter').textContent = info.mutter;
     c.querySelector('.said .fr').textContent = info.line.silent ? info.line.fr : '« ' + info.line.fr + ' »';
     c.querySelector('.said .en').textContent = info.line.en;
@@ -127,6 +131,7 @@ const ui = {
       info.mischief && [`${info.mischief}/${info.crimes}`, `bits of mischief, at a cost of ${info.damage.toLocaleString('en-GB')} \u20ac`],
       info.pigeons && [info.pigeons, info.pigeons === 1 ? 'pigeon put to flight' : 'pigeons put to flight'],
       info.stared && [info.stared, info.stared === 1 ? 'French cat stared out' : 'French cats stared out'],
+      info.duels && ['Won', 'a duel with a French cat, over nothing'],
       info.called.length && [info.called.length, (info.called.length === 1 ? 'name' : 'names') + ' he\u2019s been called: ' + info.called.join(', ')],
     ].filter(Boolean).map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
     $('#gains').innerHTML = R.gains(info.gained || []);

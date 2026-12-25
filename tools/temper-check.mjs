@@ -36,7 +36,7 @@ for (const name in TANTRUMS) {
   check(!P.posed && P.pos.distanceTo(at) > .15, `${name}: he moves off when asked`);
   const H = make('home'); settle(H); H.temper.lose(name, null); run(H, .5); H.cutscene([{ t: 0, fn: none }], true); run(H, .2); H.endIntro(); check(!H.player.posed && !H.temper.act, `${name}: a cutscene ends it`);
 }
-{ const G = make('street'); settle(G); G.input.stick = { x: 0, y: 0 }; Object.defineProperty(G.input, 'sneak', { get: () => true }); run(G, .1); G.player.place(6.2, 0, -2.2, 0); noises = []; run(G, 40); check(!noises.length && !G.temper.act, 'sneaking: not a sound out of him, and no scenes'); }
+{ const G = make('street'); settle(G); G.input.stick = { x: 0, y: 0 }; G.creeping = true; run(G, .1); G.player.place(6.2, 0, -2.2, 0); noises = []; run(G, 40); check(!noises.length && !G.temper.act, 'sneaking: not a sound out of him, and no scenes'); }
 { const G = make('home'); settle(G); G.temper.heat = 1; run(G, 1.5); const hot = G.cat.anger; G.temper.act = null; run(G, 60); check(hot > .8 && G.temper.heat < .5, `he cools down: ${hot.toFixed(2)}, then ${G.cat.anger.toFixed(2)} a minute later`);
   G.temper.heat = 1; G.stats.mischief.add('glass'); run(G, .1); check(G.temper.heat < .5, 'breaking something makes him feel better'); }
 { const G = make('toits'); settle(G); G.temper.next = 1e9; G.player.idle = 58; let on = 0, off = false; said = []; run(G, 40, () => { if (G.temper.purring) on++; else if (on) off = true; }); check(on * STEP > 2 && on * STEP < 5 && off && said.includes(broad(LINES.purrOops.en)), `a purr gets out for ${(on * STEP).toFixed(1)} s, and he denies it`); }

@@ -12,7 +12,7 @@ It's a plain web page: HTML, CSS and JavaScript modules, with three.js loaded fr
 1. Serve the folder with any static server, for example `npx http-server .` or `python3 -m http.server 8000`.
 2. Open `http://localhost:8000` (opening `index.html` straight from the disk won't load the modules).
 
-Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **U / O**, jump with Space, sneak with C or Shift, interact with E, meow (have a moan) with M, pause with Esc. Phones get an on-screen stick and buttons.
+Controls: move with W A S D or the arrows, camera with **I J K L**, zoom with **U / O**, run by holding Shift, dash with Q, jump with Space, switch sneaking on or off with C (running also stops it), interact with E, meow (have a moan) with M, pause with Esc. Phones get an on-screen stick, which runs when you push past its ring, and a button for everything else.
 
 To install it on a phone, open the published page in Chrome and choose **Install app** (or **Add to Home screen**) in the menu. It opens full screen, works offline after the first visit, and picks up new versions by itself.
 
@@ -29,7 +29,8 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `data/apartment.js` | **The apartment's layout**: rooms, walls, doors, windows and furniture, in metres. Change this file to match a real flat. |
 | `js/main.js` | Start-up, the game loop, modes and level switching. |
 | `js/cat.js` | Pépin: his animation, poses and look. |
-| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. |
+| `js/jump.js` | His jump: the crouch, the push, the flight under real gravity, the landing, and the dust. The dash is a low, flat jump from the same code. |
+| `js/body.js` | Keeps his head, paws and rump out of solid things: he is pushed off, turned or stopped before anything goes through. |
 | `js/pepin-model.js`, `js/pepin-rig.js` | His skeleton, fur, eyes and whiskers. |
 | `js/outfits.js` | His wardrobe: hats, scarves and their cloth. New colours go in the list at the top. |
 | `js/record.js`, `js/record-ui.js`, `css/record.css` | The record of his escapes, kept on the player's device: what goes in it, and how it is shown. Nothing goes in while the game plays itself. |
@@ -42,7 +43,9 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/mime.js`, `js/lines-mimes.js` | The mimes: their acts, how they look about, come to a noise, chase and give up; and the stage directions they have instead of lines. To put one in a level, `addMime(...)`. |
 | `js/nerve.js` | How hard the sneaking is: relaxed, normal or proper Yorkshire, as one row of numbers each. |
 | `js/lesson.js` | The run-through at the start, the first time he is down in the hall. |
-| `js/wardrobe.js` | What Théo wears: ten looks, a new one in every scene, always with a beret, a thin moustache and a baguette. |
+| `js/wardrobe.js` | What Théo wears: ten looks, a new one for every escape and the same one all the way through it, always with a beret, a thin moustache and a baguette. |
+| `js/steps.js` | How people get about: the body has weight, and a foot on the floor stays put until it is lifted. Checked by `tools/people-check.mjs`. |
+| `js/theo.js`, `js/lines-theo.js` | Théo holding forth: what he comes out with when he has an audience, who answers back, and when. |
 | `js/people.js`, `art/people/` | The people's bodies, and how skin, hair and cloth catch the light. Built by `tools/people/` from free (CC0) MakeHuman characters. |
 | `js/world.js` | Movement and collision: floors, things to jump on, walls. |
 | `js/apartment.js` | Builds the apartment from the layout data. |
@@ -73,7 +76,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie`, `gare` or `toits` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `sneak-check.mjs` checks who catches him, how, and that a mime can be shaken off, `lure-check.mjs` meows at everybody and gets into every hiding place, `watch-level.mjs` plays one level several times over and says where he was caught, `jump-check.mjs` tests his jumps, `roofs-check.mjs` makes sure he can't fall off the rooftops or get stuck on them, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `record-check.mjs` finds every lost thing and checks the record and all its medals, `bus-check.mjs` rides the 38 (properly, doing nothing, and with random thumbs), `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `quai`, `metro`, `boulangerie`, `gare` or `toits` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `sneak-check.mjs` checks who catches him, how, and that a mime can be shaken off, `lure-check.mjs` meows at everybody and gets into every hiding place, `watch-level.mjs` plays one level several times over and says where he was caught, `jump-check.mjs` tests his jumps, `move-check.mjs` tests running, sneaking and dashing and wanders every level looking for places where he goes into something or gets stuck, `roofs-check.mjs` makes sure he can't fall off the rooftops or get stuck on them, `outfit-check.mjs` tries every hat and scarf in every pose, `life-check.mjs` tests the pigeons, Marcel, the shower and the passers-by, `mischief-check.mjs` tries every bit of mischief, `record-check.mjs` finds every lost thing and checks the record and all its medals, `tricks-check.mjs` gets out of every invisible box and rope, and caught in some, `duel-check.mjs` fights Marcel everywhere he turns up, `bus-check.mjs` rides the 38 (properly, doing nothing, and with random thumbs), `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 

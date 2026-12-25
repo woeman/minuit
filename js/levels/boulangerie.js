@@ -38,7 +38,8 @@ export function build(game) {
   for (const x of [-7.6, 6.4]) { const t = tree(x > 0 ? 33 : 34); t.position.set(x, 0, -2.5); g.add(t); world.add([x - .2, 0, -2.7], [x + .2, 3, -2.3], 'tree'); }
   { const l = streetLamp(); l.position.set(3.6, 0, -2.85); g.add(l); } for (let x = -5.4; x < 3; x += 1.4) bollard(x, 0, -2.95, g);
   world.add([-30, -1, -3.4], [30, 3, -3.05], 'glass'); world.add([-9.6, 0, -4], [-9.2, 3, 1], 'glass'); world.add([7.2, 0, -4], [7.6, 3, 1], 'glass');
-  solid([-9.6, 0, -.06], [X0 - .1, 3, .4]); solid([X1 + .1, 0, -.06], [9, 3, .4]);
+  solid([-9.6, 0, -.28], [X0 - .1, 3, .4]); solid([X1 + .1, 0, -.28], [9, 3, .4]);
+  world.add([3.42, 0, -3.05], [3.78, 3, -2.67], 'lamp'); for (let x = -5.4; x < 3; x += 1.4) world.add([x - .05, 0, -3.05], [x + .05, .98, -2.9], 'bollard');
 
   // ---------- the shop front ----------
   const teal = M.paint('#23404a'), brass = M.brass(), glass = M.glass(.12), trim = surface('stone', '#ece2cf', { scale: .7 });
@@ -179,9 +180,8 @@ export function build(game) {
 
   level.intro = [
     { t: 0, fn: () => { game.player.posed = true; game.cat.setPose('sit', 5); game.camShot([-2.2, 1.0, -3.9], [-1.5, 1.35, 0], { slide: [.3, .05, 0] }); game.say('bread1'); } },
-    { t: 3.0, hush: true, fn: () => { game.camShot([-.4, 1.1, 14.9], [2.6, 1.1, 12.9], { slide: [.2, 0, 0] }); game.say('bread2'); } },
-    { t: 5.6, hush: true, fn: () => { game.camShot([-3.65, .36, -1.75], [-4.65, .24, -1.15]); game.cat.setPose('scorn', 5); game.say('bread3'); } },
-    { t: 7.6, hush: true, fn: () => { game.player.posed = false; open(1.5); game.endIntro(); } },
+    { t: 3.0, fn: () => { game.camShot([-.4, 1.1, 14.9], [2.6, 1.1, 12.9], { slide: [.2, 0, 0] }); game.say('bread2'); game.say('bread3'); } },
+    { t: 6.4, fn: () => { game.player.posed = false; open(1.5); game.endIntro(); } },
   ];
   level.returned = { from: [-7.4, -1.7], line: 'backBread', cam: [-2.9, 1.15, -2.55] };
   level.afterReturn = () => open(1.5);

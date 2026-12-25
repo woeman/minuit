@@ -15,6 +15,7 @@ import { BUS_LINES } from './lines-bus.js';
 import { STREET_LINES, STREET_WHO } from './life/lines.js';
 import * as MIMES from './lines-mimes.js';
 import { LINES as LURES } from './lines-lure.js';
+import { THEO_LINES } from './lines-theo.js';   // Théo's hot air
 import { FIND_LINES } from './lines-keepsakes.js';
 import { TEMPER_LINES } from './lines-temper.js';
 
@@ -36,9 +37,10 @@ export const LINES = {
     ['What did he just call me?', '\u2018Shoo.\u2019 In English that means clear off. If only.'],
     ['What did he just call me?', 'A vegetable. At bedtime. In me own hallway.'],
   ] },
-  leave2: { who: 'owner', fr: 'Tu gardes l\u2019appart, hein, mon gros\u00a0?', en: 'You look after the flat, eh, big fella?', called: 'fatty', back: [
+  leave2: { who: 'owner', fr: 'Si je te manque, écoute mon podcast, hein, mon gros\u00a0?', en: 'If you miss me, listen to my podcast, eh, big fella?', called: 'fatty', back: [
     '\u2018Gros.\u2019 That\u2019s \u2018fat\u2019, is that. It\u2019s fur, you cheeky beggar.',
     'Two insults, and he\u2019s not even got his coat on.',
+    'His podcast. It\u2019s about me. I\u2019ve asked for it to stop.',
     '\u2018Hein.\u2019 That\u2019s not a word. That\u2019s a door wants oiling.',
   ] },
   leave3: { who: 'owner', fr: 'On est charrette\u00a0! À demain matin, ma puce\u00a0!', en: 'Up against a deadline! See you in the morning, sweetheart!', called: 'flea', back: [
@@ -109,11 +111,11 @@ export const LINES = {
     'You\u2019ll not see me tomorrow. I\u2019ll be in Skipton.',
     '\u2018Allez.\u2019 It means \u2018go\u2019. So go.',
   ] },
-  hallT1: { who: 'owner', fr: 'Coucou, madame Lefèvre\u00a0! J\u2019ai du courrier\u00a0?', en: 'Hello, Madame Lefèvre! Any post for me?', back: [
+  hallT1: { who: 'owner', fr: 'Coucou, madame Lefèvre\u00a0! Vous avez écouté mon podcast\u00a0?', en: 'Hello, Madame Lefèvre! Have you listened to my podcast?', back: [
     ['Him. Again. He\u2019s supposed to be at work.', 'And he said \u2018coucou\u2019. He\u2019s thirty-four.'],
     ['Oh, not you.', '\u2018Coucou.\u2019 That\u2019s a clock.'],
   ] },
-  hallT2: { who: 'concierge', fr: 'Rien du tout, monsieur Laurent. Et le petit Pépin\u00a0?', en: 'Nothing at all, Monsieur Laurent. And how\u2019s little Pépin?', back: [
+  hallT2: { who: 'concierge', fr: 'Pas du tout, monsieur Laurent. Et le petit Pépin\u00a0?', en: 'Not at all, Monsieur Laurent. And how\u2019s little Pépin?', back: [
     '\u2018Petit.\u2019 I\u2019ll give her petit.',
     '\u2018Pépin.\u2019 Said through t\u2019nose, like it\u2019s stuck up there.',
   ] },
@@ -141,7 +143,7 @@ export const LINES = {
   // ---------- the street ----------
   street1: P('There\u2019s a bus stop. Bus to t\u2019station, train under t\u2019sea, home for tea.'),
   street2: P('Oh, give over. He\u2019s there. He\u2019s stood right there.'),
-  call: { who: 'owner', fr: 'Allô, Inès\u00a0? J\u2019arrive, j\u2019arrive\u00a0! Je prends le 38\u00a0!', en: 'Hello, Inès? I\u2019m coming, I\u2019m coming! I\u2019m getting the 38!', back: [
+  call: { who: 'owner', fr: 'Allô, Inès\u00a0? J\u2019arrive\u00a0! Ce café n\u2019avait pas d\u2019âme. Je prends le 38\u00a0!', en: 'Hello, Inès? I\u2019m coming! That coffee had no soul. I\u2019m getting the 38!', back: [
     ['\u2018J\u2019arrive.\u2019 I\u2019m arriving. He\u2019s stood outside a caff.', 'And he\u2019s getting my bus.'],
     ['\u2018Trente-huit.\u2019 Sounds like he\u2019s trying to shift a fishbone.', 'That\u2019s my bus, is that.'],
   ] },
@@ -169,9 +171,10 @@ export const LINES = {
     ['\u2018Quai.\u2019 Four letters, and they say \u2018kay\u2019.', '\u2026I\u2019m on t\u2019wrong bus.'],
     ['\u2018Prochain arrêt.\u2019 Sounds like a threat.', '\u2026I\u2019m on t\u2019wrong bus.'],
   ] },
-  myStop: { who: 'owner', fr: 'Ah, c\u2019est mon arrêt\u00a0! Pardon, pardon\u2026', en: 'Ah, that\u2019s my stop! Excuse me, excuse me\u2026', back: [
+  myStop: { who: 'owner', fr: 'Pardon, pardon\u2026 Ne soyez pas tristes, c\u2019est mon arrêt\u00a0!', en: 'Excuse me, excuse me\u2026 Don\u2019t be sad, this is my stop!', back: [
     'He\u2019s off. Good. I\u2019ll give him a minute, then I\u2019ll never see him again.',
     '\u2018Pardon.\u2019 We got that off them. Should\u2019ve kept t\u2019receipt.',
+    'Sad? There\u2019s folk back there trying not to clap.',
   ] },
   // ---------- outside the office ----------
   office1: P('Lost. In France. On foot. And there\u2019s nowt here but French.'),
@@ -232,6 +235,7 @@ export const JUDGE_AT = { home: 9, lobby: 4, street: 4, office: 3, ...MORE.JUDGE
 
 Object.assign(LINES, MISCHIEF_LINES);
 Object.assign(LINES, BUS_LINES);
+Object.assign(LINES, THEO_LINES);
 Object.assign(LINES, STREET_LINES);   // Marcel, passers-by, pigeons and the weather
 Object.assign(LINES, FIND_LINES);     // lost bits of Yorkshire
 Object.assign(LINES, TEMPER_LINES);   // losing his temper

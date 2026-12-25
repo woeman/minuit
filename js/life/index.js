@@ -16,7 +16,7 @@ export class Life {
       const f = this.flock = new Flock(game, level, o.flock);
       f.onUp = (n, at) => { if (this.t - (this.clapped ?? -9) > .12) { this.clapped = this.t; game.sound(n > 3 ? 'flutters' : 'flutter'); } this.crowd?.turnHeads(at.clone().add(new THREE.Vector3(0, 2.2, 0)), 10, 2.6); };
       // a whole flock going up is worth a word, but not every time
-      f.onScatter = (n) => { game.stats.pigeons = (game.stats.pigeons || 0) + n; if (n < 3 && game.player.stalking) this.once('pigeonNear'); if (n >= 3 && game.mode === 'play' && !(this.t - (this.lastUp ?? -99) < 14)) { this.lastUp = this.t; game.say(['pigeonsUp', 'pigeonsUp2', 'pigeonsUp3', 'pigeonsUp4'][this.ups++ % 4], { quiet: true }); } };
+      f.onScatter = (n) => { game.stats.pigeons = (game.stats.pigeons || 0) + n; if (n < 3 && game.player.stalking) this.once('pigeonNear'); if (n >= 3 && game.mode === 'play' && !this.marcel?.busy && !(this.t - (this.lastUp ?? -99) < 14)) { this.lastUp = this.t; game.say(['pigeonsUp', 'pigeonsUp2', 'pigeonsUp3', 'pigeonsUp4'][this.ups++ % 4], { quiet: true }); } };
     }
     if (o.crowd) { this.crowd = new Crowd(game, level, this.weather); o.crowd(this.crowd); level.people.push(...this.crowd.people); }
     if (o.marcel) {

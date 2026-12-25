@@ -25,19 +25,19 @@ const finite = (G) => G.level.life.flock.birds.every(b => [b.p.x, b.p.y, b.p.z, 
   const a = near(true), b = near(false); check(a < b - .3, `sneaking gets him to ${a.toFixed(2)} m, walking to ${b.toFixed(2)} m`);
 }
 { // Marcel: stared out
-  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.95, 0, -1.3, 60); run(G, 1.5); check(M.state === 'face' && heard('marcel1') && !M.spot.used, 'Marcel has something to say, and can be stared at');
-  M.spot.fn(); check(G.player.locked, 'they stare'); run(G, 6); check(!G.player.locked && !G.player.posed && heard('marcelLost') && G.stats.stared === 1, 'Marcel gives in, and Pépin is let go'); run(G, 25); check(M.state === 'back', 'and he goes off');
+  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.2, 0, -1.5, 60); run(G, 7); check(M.state === 'face' && heard('marcel1') && !M.spot.used, 'Marcel has something to say, and can be stared at');
+  M.spot.fn(); check(G.player.locked, 'they stare'); let on = false; run(G, 30, () => { if (M.duel.on && !on) { on = true; check(heard('marcelLost') && heard('duelAsk') && G.stats.stared === 1, 'Marcel looks away first, and wants a duel over it'); M.duel.stop(true); } }); check(on && !G.player.locked && !G.player.posed, 'and Pépin is let go'); run(G, 25); check(M.state === 'sit' && M.done && M.p.x < -5, 'and he goes off');
 }
 { // walkers wait for the staring to be over
   const G = make(), M = G.level.life.marcel, C = G.level.life.crowd, m = C.list.find(x => x.who === 'mother'); G.level.humans.forEach(h => { h.blind = true; }); C.list = [m]; m.from = 0; m.friend = null; const r = m.h.root.position; G.player.place(-24, 0, -.8, 90);
-  run(G, 75, () => { if (r.x > -1.2 && !M.busy && !M.done) { if (M.state !== 'face') G.player.place(1.95, 0, -1.3, 60); else if (!M.spot.used) M.spot.fn(); } if (M.busy) m.near = Math.min(m.near ?? 9, Math.hypot(r.x - (M.p.x + 1.95) / 2, r.z - (M.p.z - 1.3) / 2)); });
+  run(G, 75, () => { if (r.x > -1.2 && !M.busy && !M.done) { if (M.state !== 'face') G.player.place(1.95, 0, -1.3, 60); else if (!M.spot.used) M.spot.fn(); } if (M.duel.on) M.duel.stop(true); if (M.busy) m.near = Math.min(m.near ?? 9, Math.hypot(r.x - (M.p.x + G.player.pos.x) / 2, r.z - (M.p.z + G.player.pos.z) / 2)); });
   check(m.near > .8 && !m.h.root.visible, `nobody walks between them (closest ${m.near?.toFixed(2)} m), and she catches her bus after`);
 }
 { // Marcel: ignored
-  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.95, 0, -1.3, 60); run(G, 3); G.player.place(-3, 0, -.5, 60); run(G, 1); check(heard('marcelTell') || G.lineQ.some(l => l.fr === STREET_LINES.marcelTell.fr), 'ignored, he tells everybody');
+  const G = make(), M = G.level.life.marcel; G.level.humans.forEach(h => { h.blind = true; }); G.player.place(1.2, 0, -1.5, 60); run(G, 8); G.player.place(-3, 0, -.5, 60); run(G, 1); check(heard('marcelTell') || G.lineQ.some(l => l.fr === STREET_LINES.marcelTell.fr), 'ignored, he tells everybody');
 }
 { // caught in the middle of a stare
-  const G = make(), M = G.level.life.marcel; G.player.place(1.95, 0, -1.3, 60); run(G, 1.5); M.spot.fn(); run(G, .5); G.caught(G.level.humans[0]); poster(); run(G, 30); check(G.mode === 'play' && !G.player.locked && !G.player.posed && G.level.life.marcel !== M, 'caught in the middle of it: he is let go as usual');
+  const G = make(), M = G.level.life.marcel; G.player.place(1.2, 0, -1.5, 60); run(G, 7); M.spot.fn(); run(G, .5); G.caught(G.level.humans[0]); poster(); run(G, 30); check(G.mode === 'play' && !G.player.locked && !G.player.posed && G.level.life.marcel !== M, 'caught in the middle of it: he is let go as usual');
 }
 for (const [who, line] of [['child', 'kidCat'], ['resident', 'blackCat'], ['postman', 'postCat']]) { // each reacts, then goes on their way
   const G = make(), C = G.level.life.crowd, m = C.list.find(x => x.who === who); G.level.humans.forEach(h => { h.blind = true; }); C.list = C.list.filter(x => x === m || x === m.friend); C.cool = 0; m.from = 0; if (m.friend) m.friend.from = 0; run(G, 4); let stuck = 0, gone = false, close = 9;

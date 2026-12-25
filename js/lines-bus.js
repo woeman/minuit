@@ -31,11 +31,11 @@ export const BUS_LINES = {
   caughtE: { who: 'student', fr: 'Euh\u2026 il y a un chat dans le bus, là.', en: 'Uh\u2026 there\u2019s a cat on the bus.', back: ['\u2018Euh.\u2019 Hours o\u2019 study, and that\u2019s what he opens with.', 'There\u2019s a cat on t\u2019bus. There\u2019s a genius on it and all.'] },
   // ---------- crimes, and who gets the blame ----------
   tickle: { who: 'owner', fr: 'Hm\u00a0? Ça chatouille\u2026', en: 'Hm? That tickles\u2026', back: ['\u2018Chatouille.\u2019 There\u2019s a cat in that word. There\u2019s a cat in your shoes and all.', 'Don\u2019t look down. Don\u2019t look down. Don\u2019t look down.'] },
-  coffee: { who: 'owner', fr: 'Mon café\u00a0! Oh non, non, non\u2026', en: 'My coffee! Oh no, no, no\u2026', back: ['Four euros, that. For a thimbleful.', 'Three \u2018no\u2019s. Same word as ours. They only borrow t\u2019good ones.'] },
+  coffee: { who: 'owner', fr: 'Mon café\u00a0! Un éthiopien de petit producteur\u00a0!', en: 'My coffee! A small-batch Ethiopian!', back: ['Four euros, that. For a thimbleful.', 'Small batch. Small cup. Big fuss.'] },
   smell1: { who: 'student', fr: 'Ça sent le fromage, non\u00a0?', en: 'Does it smell of cheese in here?', back: ['It does now.', '\u2018Fromage.\u2019 Keep going, lad. Follow it to t\u2019wrong fella.'] },
   smell2: { who: 'mother', fr: 'C\u2019est vous, monsieur\u00a0?', en: 'Is that you, sir?', back: ['Ask him again, love. Louder.', 'She\u2019s got him bang to rights.'] },
   smell3: { who: 'owner', fr: 'Moi\u00a0?\u00a0! Mais\u2026 mais non\u00a0!', en: 'Me?! But\u2026 of course not!', back: ['Best day o\u2019 me life.', 'Aye. It\u2019s him. He\u2019s known for it.'] },
-  back: { who: 'owner', fr: 'Aïe\u00a0! C\u2019est quoi, ce siège\u00a0?', en: 'Ow! What\u2019s wrong with this seat?', back: ['It\u2019s got a cat in it, pal.', '\u2018Siège.\u2019 Aye, it is a siege. And I\u2019m winning.'] },
+  back: { who: 'owner', fr: 'Aïe\u00a0! Qui a dessiné ce siège\u00a0? Un barbare\u00a0!', en: 'Ow! Who designed this seat? A barbarian!', back: ['It\u2019s got a cat in it, pal.', '\u2018Siège.\u2019 Aye, it is a siege. And I\u2019m winning.'] },
   bell1: { who: 'voice', fr: 'Arrêt demandé.', en: 'Stop requested.', back: ['One little button, and a grown woman talks. I\u2019m having another go.'] },
   bell2: { who: 'driver', fr: 'Oui, oui, j\u2019ai compris\u00a0!', en: 'Yes, yes, I heard you!', back: ['\u2018Compris.\u2019 He hasn\u2019t. Again.'] },
   bell3: { who: 'driver', fr: 'Monsieur au béret\u00a0! On ne joue pas avec le bouton\u00a0!', en: 'You in the beret! Stop playing with the button!', back: ['Monsieur au béret. That\u2019s him told.', 'On a bus. In front o\u2019 folk. Oh, that\u2019s lovely.'] },

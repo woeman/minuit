@@ -40,6 +40,10 @@ const COIL_DOWN = pose({ hipY: .168, hipZ: -.085, shY: .122, shZ: .135, arch: .0
 const STRETCH = pose({ hipY: .195, hipZ: -.135, shY: .213, shZ: .147, arch: -.012, headY: .292, headZ: .238, headP: .1,
   fl: [.028, .16, .278], fr: [-.028, .135, .262], bl: [.034, .03, -.292], br: [-.034, .04, -.28], hock: [.05, .049],
   tailUp: -.3, tailCurl: .16, ears: .25 });
+// A dash: the same line, but flat to the floor, ears back.
+const DART = pose({ hipY: .168, hipZ: -.14, shY: .172, shZ: .15, arch: -.014, headY: .222, headZ: .252, headP: .04,
+  fl: [.028, .1, .29], fr: [-.028, .08, .275], bl: [.034, .03, -.3], br: [-.034, .045, -.285], hock: [.05, .049],
+  tailUp: .05, tailCurl: .04, ears: .7, grump: .9 });
 // Top of the flight: feet gathered under a rounded back.
 const TUCK = pose({ hipY: .197, hipZ: -.1, shY: .208, shZ: .112, arch: .03, headY: .285, headZ: .195, headP: .1,
   fl: [.026, .108, .15], fr: [-.026, .098, .165], bl: [.038, .098, -.075], br: [-.038, .088, -.09], hock: [.045, -.054],
@@ -74,9 +78,10 @@ function solve(rise, end, dist, push) {
 
 export class Jump {
   // spec: { to } a surface to land on, or { hop: true }, or { fall: true } for walking off an edge.
+  //   dash: a hop that is all forwards, low and quick, towards dir (or straight ahead).
   //   hang: he ends hanging by his front paws. drop: he starts from hanging, and keeps facing the same way.
   constructor(player, spec) {
-    Object.assign(this, { to: null, hop: false, fall: false, hang: false, drop: false, done: null }, spec);
+    Object.assign(this, { to: null, hop: false, fall: false, dash: false, dir: null, hang: false, drop: false, done: null }, spec);
     const P = player, cat = P.cat;
     this.from = P.pos.clone();
     this.start = copy(cat.pose);
@@ -85,7 +90,7 @@ export class Jump {
     this.t = 0; this.phase = 'coil';
     this.v0 = P.speed;                        // speed he carries in from a run
     this.vel = new THREE.Vector3();
-    this.airT = 0; this.wantYaw = P.yaw;
+    this.airT = 0; this.wantYaw = P.yaw; this.spin = this.dash ? 24 : 10;
     const running = clamp(P.speed / P.walkSpeed, 0, 1);
     if (this.to) {
       const dy = this.to.y - this.from.y, d = Math.hypot(this.to.x - this.from.x, this.to.z - this.from.z);
@@ -101,6 +106,7 @@ export class Jump {
     } else {
       this.down = false; this.effort = .35;
       this.coil = lerp(.13, .07, running);
+      if (this.dash) { if (this.dir) this.wantYaw = Math.atan2(this.dir.x, this.dir.z); this.effort = .5; this.push = .055; this.coil = Math.max(.04, Math.abs(angDiff(P.yaw, this.wantYaw)) / 24); }
     }
     if (this.fall) { this.phase = 'air'; this.pitch0 = 0; this.push = 0; this.vel.copy(P.forward).multiplyScalar(P.speed); this.takeoffPose = this.start; }
     if (this.drop) { this.coil = 0; this.effort = .2; }
@@ -137,7 +143,7 @@ export class Jump {
         const dx = this.to.x - P.pos.x, dz = this.to.z - P.pos.z, l = Math.hypot(dx, dz) || 1, b = this.back * use / this.coil;
         P.slide(-dx / l * b, -dz / l * b, world);
       }
-      const d = angDiff(P.yaw, this.wantYaw); P.yaw += clamp(d, -use * 10, use * 10);
+      const d = angDiff(P.yaw, this.wantYaw); P.yaw += clamp(d, -use * this.spin, use * this.spin);
     }
     const k = this.coil ? smooth(this.t / this.coil) : 1;
     this.pose = mix(this.start, this.down ? COIL_DOWN : this.coilPose(), k);
@@ -170,6 +176,8 @@ export class Jump {
       }
       this.edge = this.down || this.drop || this.hang ? 9 : this.edgeAhead(this.from, world);
       this.vel.copy(this.dir).multiplyScalar(best.vh); this.vel.y = best.vy; this.airTotal = best.air;
+    } else if (this.dash) {
+      this.dir = P.forward; this.vel.copy(this.dir).multiplyScalar(4.7); this.vel.y = Math.min(.92, Math.sqrt(2 * GRAVITY * headroom(P.pos, world)));
     } else {
       // no target: straight up from standing, or a proper leap forward with a direction held
       const go = ctrlDir ? Math.max(1.5, P.speed * 1.2) : P.speed;
@@ -217,7 +225,7 @@ export class Jump {
     this.phase = 'air'; this.airT = 0; this.release = P.pos.clone(); this.leftAt = copy(this.pose);
     return dt - use;
   }
-  stretchPose() { return this.drop ? POSES.hang : mix(TUCK, STRETCH, clamp(this.vel.y / 3.2, .45, 1)); }
+  stretchPose() { return this.dash ? DART : this.drop ? POSES.hang : mix(TUCK, STRETCH, clamp(this.vel.y / 3.2, .45, 1)); }
 
   // Hold the back paws where they were on the ground, heels rising as the legs straighten.
   plantHind(P, a, w, k) {
@@ -275,7 +283,8 @@ export class Jump {
     const falling = -vLand;
     const up = this.to && !this.down && this.to.y > this.from.y + .1;
     let p, pitch1;
-    if (this.drop) {
+    if (this.dash) { p = mix(DART, REACH_DOWN, smooth((u - .45) / .5)); pitch1 = -.05 - clamp((falling - 1.6) * .2, 0, .5); }
+    else if (this.drop) {
       p = mix(POSES.hang, pose({}), smooth(u / .8)); pitch1 = 0;
     } else {
       const a = this.fall ? this.takeoffPose : this.stretchPose();
@@ -304,7 +313,7 @@ export class Jump {
 
   landStep(dt, P, ctrlDir) {
     this.t += dt;
-    const k = clamp(this.t / LAND, 0, 1), rest = P.sneaking ? POSES.sneak : S;
+    const k = clamp(this.t / (this.dash ? .1 : LAND), 0, 1), rest = P.sneaking ? POSES.sneak : S;
     this.pitch = this.touchPitch * (1 - smooth(k / .85));
     this.pose = mix(this.touch, { ...rest, wiggle: 0 }, smooth(k));
     this.pose.tailUp += Math.sin(k * Math.PI) * .25;
@@ -318,14 +327,14 @@ export class Jump {
     }
     this.fitLegs();
     // straight on into a run if he is asked to, after a beat that grows with the drop
-    const beat = LAND * clamp(.55 + this.impact * .12, .6, 1);
+    const beat = (this.dash ? .1 : LAND) * clamp(.55 + this.impact * .12, .6, 1);
     if (k >= 1 || (ctrlDir && this.t >= beat)) this.finish(P, ctrlDir);
     return 0;
   }
 
   finish(P, ctrlDir) {
     this.phase = 'over';
-    P.speed = ctrlDir ? Math.min(P.walkSpeed, this.endSpeed * .6) : 0;
+    P.speed = ctrlDir ? Math.min(P.sprinting || this.dash ? P.runSpeed : P.walkSpeed, this.endSpeed * (this.dash ? .8 : .6)) : 0;
     P.vy = 0;
   }
 
@@ -334,7 +343,7 @@ export class Jump {
     if (!(this.edge < 9)) return;
     const along = (P.pos.x - this.from.x) * this.dir.x + (P.pos.z - this.from.z) * this.dir.z, c = Math.cos(this.pitch), s = Math.sin(this.pitch);
     for (const f of ['fl', 'fr', 'bl', 'br']) {
-      const p = this.pose[f], v = p[1] - MID, y = MID + v * c + p[2] * s, z = p[2] * c - v * s, most = this.edge - .02 - along;
+      const p = this.pose[f], v = p[1] - MID, y = MID + v * c + p[2] * s, z = p[2] * c - v * s, most = this.edge - .03 - along;
       if (y + P.pos.y > this.to.y + .008 || z <= most) continue;
       // near the top he lifts over the edge; lower down he keeps the paw back
       const lift = this.to.y + .012 - P.pos.y;

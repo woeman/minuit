@@ -33,6 +33,7 @@ export const MOODS = {
   bored: { blink: .36, browUpL: .25, browUpR: .25, frown: .4, press: .15 },
   sad: { browIn: 1, frown: .5, tilt: .09, nod: .06 },
   stern: { browDown: .35, press: .35, frown: .2 },
+  smug: { smile: .55, blink: .30, browUpL: .75, browUpR: .55, nod: -.11, press: .15, tilt: .05 },          // chin up, eyes half shut: Théo, being himself
   dreamy: { smile: .45, blink: .38, browIn: .3, tilt: .10, nod: -.05 },
   mime: { browUpL: .55, browUpR: .55, wide: .25, pout: .25 },
   gleeful: { smile: 1.5, wide: 1, browUpL: .9, browUpR: .9, open: .12, nod: .10, lean: .10 },          // you would run too
@@ -59,6 +60,8 @@ export const HANDS = {
   toss: { p: [.27, .06, .28], elbow: [.6, -1, -.2], turn: -.6, curl: .2 },                         // away with it
   hip: { p: [.055, -.43, .055], elbow: [1, -.1, -.75], turn: -.9, curl: .9 },
   wrist: { p: [-.12, -.15, .26], elbow: [1, -.35, .1], turn: -.7, curl: .7 },
+  tash: { face: 1, p: [.055, -.150, .085], elbow: [.75, -1, .2], turn: .3, curl: 1.0, index: .5 },   // finger and thumb on the end of a moustache
+  beret: { face: 1, p: [.115, .055, .035], elbow: [1, -.35, .15], turn: .15, curl: .5 },
   high: { p: [.20, .33, .12], elbow: [1, -.5, .1], turn: .1, curl: .1 },
   // the mimes: a wall that isn't there, a rope that isn't there
   palm: { p: [.02, .02, .41], elbow: [1, -.9, -.3], turn: -1.35, curl: .03, bend: 1.25 },
@@ -118,16 +121,24 @@ export const MOVES = {
   glassBox: { secs: 6.0, hands: 'both', from: 'palm', to: 'side', h: [.5, 1, 5.3, 1, 6, 0], mix: [1.3, 0, 1.9, 1, 2.7, 1, 3.3, 0, 4.0, 0, 4.6, 1], shake: [[.5, 0, .7, .02, 1.2, 0, 2.0, 0, 2.2, .02, 2.6, 0, 3.4, .0, 3.6, .02, 4.0, 0], 3, 'z'], turn: [1.3, 0, 2.0, .3, 2.6, -.3, 3.3, 0, 4.7, .3, 5.3, 0], wide: [.5, .8, 5.5, 0], browIn: [.5, 1, 5.5, 0], open: [.5, .15, 5.4, 0] },
   brolly: { secs: 6.2, hands: 'both', from: 'brolly', h: [.5, 1, 5.4, 1, 6.2, 0], shake: [[.5, 0, .8, .05, 5.2, .05, 5.6, 0], .8, 'x'], lean: [.8, .22, 1.8, .12, 2.6, .26, 3.7, .12, 4.6, .24, 6, 0], squint: [.6, .8, 5.6, 0], tilt: [.8, .12, 2.2, -.1, 3.8, .12, 5.8, 0], pout: [.6, .8, 5.6, 0] },
   pull: { secs: 6.4, hands: 'one', from: 'strap', h: [.4, 1, 5.8, 1, 6.4, 0], shake: [[.4, 0, .8, .02, 5.4, .02, 5.8, 0], .7, 'x'], tilt: [.8, .1, 2.4, -.08, 4.0, .1, 6, 0], lean: [.8, .06, 2.4, -.05, 4.0, .07, 6, 0], pout: [.6, .4, 5.8, 0] },   // a strap to hang on to
+  boxUp: { secs: 1.5, hands: 'both', from: 'palm', to: 'side', h: [.15, 1, 1.2, 1, 1.5, 0], mix: [.3, 0, .5, 1, .7, 1, .9, 0], shake: [[.2, 0, .3, .03, .55, .03, 1.1, .03, 1.2, 0], 4, 'z'], lean: [.2, .08, 1.2, .08, 1.5, 0], turn: [.3, 0, .5, .25, .7, -.25, .9, 0] },   // four walls, quickly
+  lasso: { secs: 1.9, hands: 'one', from: 'high', to: 'aim', h: [.2, 1, 1.6, 1, 1.9, 0], mix: [.92, 0, 1.1, 1], shake: [[.2, 0, .3, .07, .9, .07, 1.0, 0], 2.1, 'x'], lean: [.3, -.10, .9, -.12, 1.1, .16, 1.9, 0], twist: [.3, -.12, .9, -.15, 1.1, .2, 1.9, 0], pout: [.2, .5, .9, .5, 1.1, 0] },
+  topple: { secs: 2.4, hands: 'both', from: 'high', h: [.12, 1, .9, 1, 1.6, 0], shake: [[.1, 0, .2, .07, .9, .07, 1.2, 0], 2.4, 'y'], lean: [.15, -.38, .5, -.30, .9, .22, 1.3, -.06, 2.4, 0], wide: [.1, 1, 1.6, 0], open: [.1, .4, 1.2, 0], browUpL: [.1, 1, 1.8, 0], browUpR: [.1, 1, 1.8, 0] },
   shade: { secs: 3.4, hands: 'one', from: 'shade', h: [.3, 1, 2.9, 1, 3.4, 0], lean: [.4, .10, 2.9, .10, 3.4, 0], squint: [.3, .5, 3.0, 0] },
   listen: { secs: 1.8, hands: 'one', from: 'ear', h: [.2, 1, 1.4, 1, 1.8, 0], tilt: [.25, -.16, 1.4, -.16, 1.8, 0], lean: [.25, .08, 1.8, 0], wide: [.2, 1, 1.5, 0], browUpL: [.2, 1, 1.6, 0], browUpR: [.2, 1, 1.6, 0] },
   weep: { secs: 2.6, hands: 'both', from: 'brow', h: [.4, 1, 2.0, 1, 2.6, 0], shake: [[.4, 0, .6, .012, 1.9, .012, 2.1, 0], 3, 'x'], nod: [.4, .25, 2.0, .25, 2.6, 0], browIn: [.3, 1, 2.4, 0], frown: [.3, 1, 2.4, 0], clav: [.5, .4, .8, 0, 1.1, .4, 1.4, 0, 1.7, .4, 2.4, 0] },
+  // Théo's own: twirling his moustache, seeing to his beret, admiring his bread, and waiting to be admired himself
+  twirl: { secs: 2.4, hands: 'one', from: 'tash', h: [.45, 1, 1.9, 1, 2.4, 0], shake: [[.45, 0, .6, .009, 1.7, .009, 1.9, 0], 2.2, 'y'], nod: [.5, -.07, 1.9, -.07, 2.4, 0], browUpR: [.5, .9, 1.8, .9, 2.3, 0], gx: [.6, .25, 1.7, .25, 2.1, 0], smile: [.5, .4, 2, .4, 2.4, 0] },
+  beret: { secs: 2.0, hands: 'one', from: 'beret', h: [.45, 1, 1.45, 1, 2, 0], shake: [[.45, 0, .6, .012, 1.3, .012, 1.45, 0], 1.8, 'x'], tilt: [.5, -.10, 1.4, .06, 2, 0], nod: [.5, -.05, 1.6, -.05, 2, 0], browUpL: [.5, .8, 1.6, 0], browUpR: [.5, .8, 1.6, 0], blink: [.6, .5, 1.3, .5, 1.7, 0] },
+  bread: { secs: 2.8, turn: [.6, .42, 2.0, .42, 2.8, 0], nod: [.6, .20, 1.1, .14, 1.9, -.04, 2.8, 0], swell: [.7, 0, 1.5, 1, 1.9, 1, 2.6, 0], blink: [.8, 0, 1.1, 1, 2.0, 1, 2.3, 0], smile: [1.2, 0, 1.6, .7, 2.3, .7, 2.8, 0], browIn: [1.1, 0, 1.4, .8, 2.2, 0] },
+  preen: { secs: 2.4, swell: [.6, 1, 1.7, 1, 2.4, 0], nod: [.6, -.12, 1.8, -.12, 2.4, 0], blink: [.6, .8, 1.5, .8, 1.9, 0], turn: [.7, -.16, 1.3, .16, 2.0, 0], browUpL: [.5, .7, 1.8, 0], browUpR: [.5, .7, 1.8, 0] },
   smack: { secs: 1.4, pout: [.3, 1, .7, 1, .85, 0], nod: [.35, .22, .7, .22, 1.2, 0], blink: [.3, 1, .75, 1, 1.0, 0], tilt: [.35, .06, 1.2, 0] },   // a kiss on the head of whoever he is holding
 };
 
 // ---------- who does what ----------
 // What people do when nobody is looking, every so often. face: what their own face settles into.
 export const MANNERS = {
-  owner: { face: 'warm', habits: ['brow', 'sigh', 'scratch'] },
+  owner: { face: 'smug', habits: ['twirl', 'beret', 'bread', 'preen', 'sigh'] },
   concierge: { face: 'stern', habits: ['eyeroll', 'huff', 'shake', 'crane', 'brow'] },
   resident: { face: 'stern', habits: ['sniff', 'huff', 'brow'] },
   mother: { face: 'warm', habits: ['sigh', 'nod', 'brow'] },
@@ -152,25 +163,25 @@ export const MANNERS = {
 // A line that isn't here gets something from its punctuation (see guess).
 const SAID = {
   // the flat
-  leave1: 'fond wave@.05 kiss@.62', leave2: 'proud point@.02 nod@.7', leave3: 'delighted kiss@.12',
+  leave1: 'fond wave@.05 kiss@.62', leave2: 'smug beret@.02 wag@.62', leave3: 'delighted kiss@.12',
   forgot: 'delighted start@0 facepalm@.42', daddy: 'tender smack@.75', leave4: 'fond finger@.02 kiss@.55',
   coda1: 'tender sigh@.15 heart@.45', damage: 'shocked start@0 shake@.4',
   // the hall
   lureC: 'wary crane@0 ask@.35', lureC2: 'weary shake@.1 huff@.5', lureA: 'puzzled ask@.1', lureV: 'shocked start@0 shake@.4', lureB: 'cross crane@0 finger@.4', lureW: 'fond coucou@.05', lureD: 'puzzled brow@.05 crane@.3',
   read: 'cross shake@.2 huff@.6', read2: 'weary eyeroll@.15 shrug@.5', huh: 'wary crane@0 brow@.6',
   bye: 'polite bow@0 wave@.5', byeBack: 'polite nod@0 coucou@.4', post: 'jolly wave@0 lively@.45', postBye: 'jolly wave@.1',
-  hallT1: 'delighted coucou@0 ask@.55', hallT2: 'polite shrug@0 ask@.55', hallT3: 'fond heart@.05 kiss@.6',
+  hallT1: 'smug coucou@0 twirl@.5', hallT2: 'weary eyeroll@0 ask@.55', hallT3: 'fond heart@.05 kiss@.6',
   whiff: 'scornful sniff@0 toss@.6', carton: 'puzzled crane@0 scratch@.35', bruit: 'wary start@0 crane@.3',
   backHome: 'delighted smack@.55', backStreet: 'tender smack@.6', backMetro: 'fond shake@.3', backBread: 'polite smack@.5', backGare: 'tender smack@.6',
   // the street
-  call: 'polite lively@.15 shrug@.6', late: 'cross watch@0 huff@.55', doors: 'bored huff@.2',
+  call: 'smug sigh@.3 toss@.5', late: 'cross watch@0 huff@.55', doors: 'bored huff@.2',
   kidCat: 'delighted point@.1 cheer@.5', mumCat: 'stern wag@0 offer@.55', blackCat: 'shocked start@0 toss@.5', postCat: 'jolly coucou@0 ask@.5',
   maybeS: 'puzzled crane@0', maybeE: 'puzzled scratch@.1', maybeO: 'fond crane@0 shake@.35 heart@.55', maybeR: 'cross sniff@.1 bof@.5', maybeP: 'puzzled brow@0', rainThem: 'shocked huff@.3',
   // the bus
-  myCat: 'proud offer@.02 heart@.55', aww: 'tender heart@.05', myStop: 'polite start@0 bow@.45',
+  myCat: 'proud offer@.02 heart@.55', aww: 'tender heart@.05', myStop: 'smug bow@.1 kiss@.5',
   spot1: 'delighted start@0 point@.3', spot2: 'delighted start@0 point@.35', spot3: 'jolly point@.1',
   mum1: 'tender shake@.05', mum2: 'weary eyeroll@.1 brow@.6', mum3: 'stern wag@.15', seine: 'fond point@.05',
-  tickle: 'puzzled crane@0 brow@.5', coffee: 'shocked start@0 shake@.4', back: 'cross start@0 crane@.4', oups: 'shocked start@0',
+  tickle: 'puzzled crane@0 brow@.5', coffee: 'shocked start@0 heart@.4', back: 'cross start@0 toss@.6', oups: 'shocked start@0',
   smell1: 'puzzled sniff@0 brow@.6', smell2: 'scornful crane@0 brow@.55', smell3: 'shocked start@0 shake@.4',
   bell2: 'cross nod@0 huff@.5', bell3: 'cross wag@.3', bell4: 'shocked start@0 shrug@.4', trip1: 'shocked start@.4', trip2: 'puzzled brow@.1 shake@.5',
   // the office
@@ -181,7 +192,7 @@ const SAID = {
   // the bakery
   shopHi: 'polite coucou@0 ask@.45', shopA: 'polite finger@.1 nod@.7', shopB: 'polite finger@0 sigh@.6', shopBye: 'polite nod@0 wave@.35 nod@.8',
   bakerSing: 'tender lively@.2', bakerHuh: 'cross start@0 toss@.35', bakerWhere: 'puzzled scratch@.02 shrug@.55', order: 'proud voila@0 nod@.7',
-  breadT1: 'delighted start@.38', breadS: 'cross wag@0 shake@.5', breadT2: 'proud smack@.6', codaBread: 'dreamy sniff@0 smack@.6',
+  breadT1: 'dreamy sniff@0 start@.52', breadS: 'cross wag@0 shake@.5', breadT2: 'proud smack@.6', codaBread: 'dreamy sniff@0 smack@.6',
   // the Gare du Nord
   garePorter: 'cross toss@.05 toss@.5', garePass: 'stern offer@0 nod@.5 wave@.68', gareKid1: 'delighted point@0', gareKid2: 'fond nod@0 ask@.5',
   gareT1: 'puzzled scratch@0 ask@.5', gareT2: 'shocked gasp@0 shrug@.42', gareT3: 'tender shake@.2 toss@.5', codaGare: 'dreamy heart@.1 finger@.55',
@@ -191,9 +202,13 @@ const SAID = {
   // the coach to Liverpool
   waitGo: 'fond finger@.02 coucou@.6', waitCoffee: 'polite offer@.05 nod@.7', waitGone: 'shocked gasp@0 shrug@.5',
   fuss: 'delighted start@0', fuss2: 'tender nod@.2', fussEnd: 'polite nod@.1', finT1: 'delighted gasp@0 heart@.5', finT2: 'jolly wave@0 lively@.45', finT3: 'tender smack@.5',
+  // Théo's hot air, and the people who have to stand in it
+  airTV: 'smug wag@.05 twirl@.55', airTV2: 'bored nod@0 eyeroll@.3', airBread: 'dreamy bread@0 heart@.6', airBread2: 'polite start@0 bof@.4', airRain: 'smug toss@.05 preen@.45', airRain2: 'scornful brow@0 eyeroll@.4', airBus: 'smug wag@.1 heart@.55',
+  airPhone: 'smug wag@.05 preen@.5', airBridge: 'scornful sigh@0 toss@.6', airBridge2: 'stern brow@.05 shake@.5', airSelfie: 'smug', airCat: 'tender heart@.1 nod@.6', airCat2: 'puzzled brow@.1', airHello: 'dreamy sigh@.05 preen@.5', airHello2: 'weary shake@.1', airMemo: 'dreamy sigh@.35 heart@.6',
+  sofa1: 'delighted', sofa2: 'smug brow@.4', sofa3: 'dreamy preen@.45',
   backQuai: 'tender smack@.6', codaQuai: 'puzzled brow@.2',
   // the mimes, who never say a word
-  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
+  mimeBox: 'gleeful glassBox@0', mimeRope: 'gleeful rope@0', mimetteBox: 'gleeful glassBox@0', mimetteRope: 'gleeful rope@0', mimeWall: 'gleeful wall@0', mimeWeep: 'sad weep@0', mimeBus: 'mime glassBox@0',
 };
 const names = new Map(Object.entries(LINES).map(([k, l]) => [l, k]));
 const read = (s) => { const [face, ...m] = s.split(' '); return { face, moves: m.map(x => { const [n, t] = x.split('@'); return [n, +t]; }) }; };

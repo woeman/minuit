@@ -61,8 +61,9 @@ export class Mime {
     if (live && this.idle) { this.idle = 0; this.acted = this.h.moves.length ? 1 : 0; }   // the scene is over: his turn starts here
     const { h, game } = this, P = game.player.pos, W = this.level.world;
     if (!h.root.visible) return;
+    if (this._ringside(dt)) return;
     if (!live) { if (this.state === 'perform' && !h.path.length) { this.idle = (this.idle || 0) + dt; this._act(this.idle, 1e9); } else if (h.path.length && this.state === 'hunt') h.setPath([]); return; }
-    if (this.held) { h.setPath([]); return; }   // busy with a trick: whoever set it moves him, and clears it
+    if (this.held) { if (this.held !== 'walk') h.setPath([]); return; }   // busy with a trick (mime-tricks.js), which moves him and clears it
     this.t += dt; if (this.tired > 0) this.tired -= dt;
     this._makeRoom(dt);
     const beat = this.beat;
@@ -113,6 +114,27 @@ export class Mime {
         break;
       case 'sulk': this.away = true; if (this.t > 2.6) { this._walkTo(beat); this.go('walk'); } break;
     }
+  }
+  // Two cats are having it out. Even a mime knows not to walk through that: he drops whatever he was doing, gets off
+  // their pavement and watches, and when it is over he applauds, which gives Pépin time to be somewhere else.
+  _ringside(dt) {
+    const M = this.level.life?.marcel, h = this.h, p = h.root.position;
+    if (!M?.busy) {
+      if (this.seat) { this.seat = null; h.setPath([]); h.meter = 0; h.lookAt = null; if (this.game.mode === 'play') { this.extra = { x: p.x, z: p.z, face: h.yaw / RAD, act: 'cheer', secs: 6 }; this.idle = 0; this.go('perform'); } }
+      return false;
+    }
+    if (this.held) return false;   // his trick is put away first
+    const [x0, z0, x1, z1] = M.duel.ring, mid = { x: (x0 + x1) / 2, y: M.duel.y + .3, z: (z0 + z1) / 2 };
+    if (!this.seat) {
+      const near = p.x > x0 - 1 && p.x < x1 + 1 && p.z > z0 - 1.6 && p.z < z1 + 1.6;
+      if (!near && !this.hunting && this.state !== 'curious') return false;   // too far off to notice
+      const [a, b, c, d] = this.roam; let best = p, least = near ? 1e9 : 0;
+      // off to one side: neither in the ring nor in front of whoever is watching it
+      for (let z = b; near && z <= d; z += .4) for (let x = a; x <= c; x += .4) { const off = Math.max(x0 - x, x - x1); if (off < 1 || !this.free(x, z)) continue; const far = Math.hypot(x - p.x, z - p.z) + Math.abs(z - mid.z) * .5 + off * .3; if (far < least) { least = far; best = { x, z }; } }
+      this.seat = best; h.moves.length = 0; h.reach = 0; h.scanAmp = 0; h.mood = 'delighted'; h.walk = 1.7; h.meter = 0; this.sees = false; this.away = true; this.extra = null; this.go('perform'); if (near) this._walkTo(best); else h.setPath([]);
+    }
+    h.meter = 0; if (!h.path.length) this._face(mid);
+    return true;
   }
   _act(t, secs = this.beat.secs) { const M = 6.6, n = Math.floor(t / M); if (n + 1 !== this.acted && t < secs - 1.5) { this.acted = n + 1; this.h.play(this.beat.act); } }
   _face(p) { const h = this.h; h.lookAt = new THREE.Vector3(p.x, p.y || .1, p.z); h.faceTo = Math.atan2(p.x - h.root.position.x, p.z - h.root.position.z); }

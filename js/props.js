@@ -93,13 +93,13 @@ export function sofa(o = {}) {
   // a wool blanket over one arm
   const n = noise2(8), wool = M.wool(o.throw || '#b9a27c', { side: THREE.DoubleSide });
   sheet(26, 40, (u, v) => { const t = v - .5, a = Math.min(1, Math.abs(t) * 3.2), side = Math.sign(t) || 1, drop = Math.max(0, Math.abs(t) - .16) * 1.0; return [w / 2 - .11 + side * (.135 * Math.sin(a * Math.PI / 2) + drop * .05) + n(u * 5, v * 6) * .008, .635 - .06 * (1 - Math.cos(a * Math.PI / 2)) - drop + n(u * 7, v * 4) * .006, .12 + (u - .5) * .42 + n(v * 4, u * 3) * .02]; }, wool, g, .42, 1);
-  return out(g, [B(-w / 2, 0, -d / 2, w / 2, .47, d / 2), B(-w / 2, 0, -d / 2, w / 2, .82, -d / 2 + .25)], { hide: [B(-w / 2 + .1, 0, -d / 2 + .1, w / 2 - .1, .12, d / 2 - .05)] });
+  return out(g, [B(-w / 2, 0, -d / 2, w / 2, .47, d / 2), B(-w / 2, 0, -d / 2, w / 2, .82, -d / 2 + .32)], { hide: [B(-w / 2 + .1, 0, -d / 2 + .1, w / 2 - .1, .12, d / 2 - .05)] });
 }
 
 export function armchair(o = {}) {
   const g = new THREE.Group(), m = model('chair.arm-classic', { fit: [.82, .98, .8], turn: 180 });
   if (m) g.add(m); else rbox(.76, .5, .8, .05, M.fabric('#cfc6b4'), 0, 0, 0, g);
-  return out(g, [B(-.38, 0, -.4, .38, .5, .4), B(-.38, 0, -.42, .38, .9, -.22)]);
+  return out(g, [B(-.41, 0, -.4, .41, .5, .4), B(-.41, 0, -.42, .41, .9, -.22)]);
 }
 
 export function coffeeTable(o = {}) {
@@ -226,7 +226,7 @@ export function catTree(o = {}) {
   turned([[0, 0], [.2, 0], [.235, .015], [.245, .06], [.235, .1], [.2, .105], [.175, .08], [.165, .05], [.1, .045], [0, .045]], plush, -.18, 1.3, -.18, g, 40);
   tube([[.32, .87, .05], [.322, .8, .052], [.318, .71, .05]], .0016, plain('#8a7a63'), g, 8, 5);
   const ball = put(new THREE.IcosahedronGeometry(.028, 3), M.wool('#b23b2c'), .32, .69, .05, g); ball.receiveShadow = true;
-  return out(g, [B(-.3, 0, -.3, .3, .06, .3), B(-.2, .4, -.17, .3, .47, .27), B(-.09, .84, -.07, .33, .91, .35), B(-.4, 1.3, -.4, .04, 1.35, .04)]);
+  return out(g, [B(-.3, 0, -.3, .3, .06, .3), B(-.2, .4, -.17, .3, .47, .27), B(-.09, .84, -.07, .33, .91, .35), B(-.4, 1.3, -.4, .04, 1.35, .04), B(-.235, .06, -.235, -.125, 1.3, -.125)]);
 }
 
 // A kentia palm: arching fronds, each with rows of narrow leaflets.
@@ -255,6 +255,7 @@ export function palm(H, parent, seed = 1, n = 11) {
 export function plant(o = {}) {
   const g = new THREE.Group(), ph = o.potH || .35, pr = o.potR || .2, H = o.h || 1.1, col = [B(-pr, 0, -pr, pr, ph, pr)], ex = { hide: [B(-pr - .25, 0, -pr - .25, pr + .25, .5, pr + .25)] };
   const name = H < .45 ? 'plant.table' : H < 1 ? 'plant.floor-02' : H < 1.4 ? 'plant.floor-tall' : null;
+  if (name === 'plant.floor-02') col[0] = B(-.21, 0, -.21, .21, ph, .21); // its pot is wider than the one asked for
   if (name) { const m = model(name, { fit: [null, H + ph * .4, null], turn: (o.seed || 0) * 77 }); if (m) { g.add(m); return out(g, col, ex); } }
   const pot = o.pot ? M.ceramic(o.pot) : surface('stone', '#b5653f', { rough: 1 });
   turned([[0, 0], [pr * .74, 0], [pr * .78, .012], [pr * .86, ph * .4], [pr, ph * .86], [pr * 1.05, ph * .9], [pr * 1.07, ph], [pr * .98, ph + .004], [pr * .93, ph - .03]], pot, 0, 0, 0, g, 40);

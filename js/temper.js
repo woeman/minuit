@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TANTRUMS } from './tantrums.js';
 import { NOISES, alone, complaint } from './cat-noises.js';
 import { LINES } from './lines.js';
+import { unseen } from './mime.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const between = (a, b) => a + Math.random() * (b - a);
@@ -65,7 +66,9 @@ export class Temper {
   _calm() { const G = this.game, mine = G.cat.poseName === this.act.name; this.act = null; if (mine && G.posing) { G.player.posed = G.posing = false; } }
   _look(look) { return look === 'owner' ? this.game.level.owner.eye : look ? new THREE.Vector3(...look) : null; }
   // He can only have a proper go if he has stopped, he is on the floor, and nobody has hold of him.
-  get able() { const G = this.game, P = G.player; return G.mode === 'play' && !P.locked && !P.posed && !P.arc && !P.cover && !P.stance && P.grounded && !G.carrying && !G.switching; }
+  get able() { const G = this.game, P = G.player; return G.mode === 'play' && !P.locked && !P.posed && !P.arc && !P.cover && !P.stance && P.grounded && !G.carrying && !G.switching && (!G.watch || unseen(G, 4)); }
+  // A fight, a trick or a mime at his heels: he has better things to do.
+  get busy() { const G = this.game; return !!G.duel || !!G.tricks?.holding || (G.level.mimes || []).some(m => m.hunting); }
   // In watch mode the route waits for him to finish.
   get holding() { return !!this.act && this.game.watch; }
 
@@ -76,7 +79,7 @@ export class Temper {
     G.cat.fury = this.shown;
     if (this.act) this._act(dt);
     if (this.purring) this._purr(dt);
-    if (G.mode !== 'play' || P.locked || G.duel || G.tricks?.holding) return;   // a fight, or a mime's trick, has all his attention
+    if (G.mode !== 'play' || P.locked || this.busy) return;
     this._rages(dt);
     if (this.act || G.talking || !this.free) return;
     const seen = (L.humans || []).some(h => h.catcher && h.meter > .1), still = P.speed < .05 && !P.arc; if (seen) return;
@@ -90,7 +93,7 @@ export class Temper {
 
   _act(dt) {
     const G = this.game, P = G.player, A = this.act, T = TANTRUMS[A.name], was = A.t; A.t += dt;
-    if (!G.posing || G.cat.poseName !== A.name || G.mode !== 'play' || P.arc || P.locked || A.t > T.secs) { this._calm(); return; }
+    if (!G.posing || G.cat.poseName !== A.name || G.mode !== 'play' || P.arc || P.locked || this.busy || A.t > T.secs) { this._calm(); return; }
     for (const [t, sound] of T.beats) if (t > was && t <= A.t) G.sound(sound);
     const at = this._look(A.look); if (!at) return;
     let d = (Math.atan2(at.x - P.pos.x, at.z - P.pos.z) - P.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;

@@ -1,0 +1,37 @@
+/* the duel with Marcel (js/duel-ui.js) */
+#duel { position: absolute; left: 50%; top: max(68px, calc(env(safe-area-inset-top) + 62px)); transform: translateX(-50%); width: min(560px, 92vw); display: none; grid-template-columns: 1fr 1fr; gap: 6px 28px; text-shadow: 0 1px 8px rgba(0, 0, 0, .75); }
+body.duelling #duel { display: grid; }
+body.duelling #objective, body.duelling #eye, body.duelling #prompt { opacity: 0 !important; }
+@media (min-width: 1000px) { #duel { top: max(18px, env(safe-area-inset-top)); } }
+#duel p { margin: 0; }
+#duel .side { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 8px; }
+#duel .side b { font: 600 22px/1.1 var(--display); }
+#duel .side i { font: 500 13px var(--ui); color: var(--cream); }
+#duel .his { direction: rtl; }
+#duel .his > * { direction: ltr; }
+#duel .his i { text-align: right; }
+#duel .paws, #duel .bars { grid-column: 1 / -1; height: 22px; display: flex; gap: 4px; }
+#duel .paws svg { width: 22px; height: 22px; fill: #c7b8ff; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); transition: fill .3s, opacity .3s, transform .3s; }
+#duel .paws .gone { fill: #15161c; opacity: .45; transform: scale(.8); }
+#duel .bars span { flex: 1; height: 12px; margin-top: 5px; border-radius: 6px; border: 1px solid rgba(242, 233, 216, .5); background: rgba(20, 22, 28, .55); overflow: hidden; }
+#duel .bars span::before { content: ''; display: block; height: 100%; background: linear-gradient(#f0cd7a, var(--brass)); transform-origin: right; transform: scaleX(var(--left, 1)); transition: transform .25s; }
+#duel .tip { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 7px 16px; border-radius: 999px; background: rgba(20, 22, 28, .7); font: 500 17px/1.25 var(--ui); text-shadow: none; opacity: 0; transition: opacity .15s; }
+#duel .tip.on { opacity: 1; }
+#duel .tip kbd { background: var(--cream); color: var(--ink); border: 0; font-size: 14px; padding: 2px 9px; white-space: nowrap; }
+#duel .tip kbd[hidden] { display: none; }
+#duel .card { position: absolute; left: 50%; top: 14vh; transform: translateX(-50%) scale(.94); width: max-content; max-width: 92vw; text-align: center; opacity: 0; transition: opacity .3s, transform .5s; }
+#duel .card.on { opacity: 1; transform: translateX(-50%); }
+#duel .card b { display: block; font: 600 clamp(44px, 9vw, 92px)/1 var(--display); }
+#duel .card span { font: 500 20px var(--ui); color: var(--brass); }
+#btns button.now { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+#duel .card.on ~ .tip { opacity: 0; }
+/* nothing here to sneak past, and the room is better used */
+body.duelling #btns [data-btn="sneak"], body.duelling #btns [data-btn="stance"] { display: none; }
+/* a phone on its side: the bars go beside the tools, and the words between the thumbs */
+@media (max-height: 480px) {
+  #duel { left: max(16px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); transform: none; width: calc(100vw - 260px); }
+  #duel .tip { margin-top: 0; padding: 4px 14px; font-size: 15px; }
+  #duel .card { top: 12vh; left: calc(50vw - 16px); } #duel .card b { font-size: 52px; }
+  body.duelling.touch #subs { bottom: 10px; width: calc(100vw - 390px); left: calc(50% - 25px); }
+  body.duelling.touch #subs .fr { font-size: 18px; } body.duelling.touch #subs .en { font-size: 13px; line-height: 1.2; }
+}

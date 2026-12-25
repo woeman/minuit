@@ -12,6 +12,7 @@ import { M } from '../materials.js';
 import { UI } from '../lines.js';
 import { Life } from '../life/index.js';
 import { streetLive } from '../live-levels.js';
+import { Airs, AIRS } from '../theo.js';
 import { streetEnds, placeBus, topSpeed, START, END } from './street-ends.js';
 
 export const MODELS = ['planter.box-long'];
@@ -53,7 +54,7 @@ export function build(game) {
   for (const [x, w, o] of fronts) { const f = facade(w, o); f.position.set(x, 0, .6); f.rotation.y = Math.PI; g.add(f); }
   world.add([-26, 0, .3], [34, 6, .9], 'facade');
   // the ends of the street, and the far side
-  world.add([-26.5, -.12, -18], [-25.9, 6, .9], 'facade'); world.add([33.9, -.12, -18], [34.5, 6, .9], 'facade'); world.add([-26, -.12, -18], [34, 6, -17.1], 'facade');
+  world.add([-26.5, -.12, -18], [-25.9, 6, .9], 'facade'); world.add([33.9, -.12, -18], [34.5, 6, .9], 'facade'); world.add([-26, -.12, -18], [34, 6, -17.02], 'facade');
   world.add([-26, -.12, -17.2], [34, 0, -13.2], 'pavement');
   for (const [x, w, o] of [[-10, 10, { seed: 8 }], [0, 10, { seed: 9, shop: { name: 'Fleuriste', color: '#3f5f3f', awning: '#d48a9a' } }], [10, 10, { seed: 10 }], [20, 10, { seed: 11 }]]) {
     const f = facade(w, o); f.position.set(x, 0, -17.2); g.add(f);
@@ -64,7 +65,7 @@ export function build(game) {
   // Street furniture: a café terrace, a kiosk, an advertising column, trees, lamps, a scooter.
   const terr = [];
   for (const [x, z] of [[-1.6, -1.2], [.4, -1.2]]) {
-    const t = bistroTable(); t.g.position.set(x, 0, z); g.add(t.g);
+    const his = x > 0, t = bistroTable({ bare: his }); t.g.position.set(x, 0, z); g.add(t.g); t.g.userData.dynamic = his;   // Marcel's own table, which gets knocked about (life/duel.js)
     world.add([x - .32, .7, z - .32], [x + .32, .76, z + .32], 'table'); world.add([x - .08, 0, z - .08], [x + .08, .7, z + .08], 'table');
     world.addHide([x - .45, 0, z - .45], [x + .45, .6, z + .45], 'terrace');
     for (const s of [-1, 1]) { const c = bistroChair(); c.g.position.set(x + s * .55, 0, z); c.g.rotation.y = -s * Math.PI / 2; g.add(c.g); world.add([x + s * .55 - .21, .45, z - .21], [x + s * .55 + .21, .49, z + .21], 'chair'); }
@@ -73,7 +74,7 @@ export function build(game) {
   const k = kiosk(); k.position.set(3.4, 0, -2.4); g.add(k);
   world.add([2.5, 0, -3.3], [4.3, 3.2, -1.5], 'kiosk');
   const col = column(); col.position.set(6.3, 0, -2.6); g.add(col);
-  world.add([5.68, 0, -3.22], [6.92, 3.6, -1.98], 'column');
+  world.add([5.56, 0, -3.34], [7.04, 3.6, -1.86], 'column');
   for (const x of [-8, 14, 22]) { const t = tree(x + 30); t.position.set(x, 0, -3.3); g.add(t); world.add([x - .2, 0, -3.5], [x + .2, 3, -3.1], 'tree'); }
   for (const x of [-11, 1, 17]) { const l = streetLamp(); l.position.set(x, 0, -3.7); g.add(l); world.add([x - .15, 0, -3.85], [x + .15, 3, -3.55], 'lamp'); }
   const sc = scooter(); sc.position.set(-6.5, 0, -3.3); sc.rotation.y = 1.3; g.add(sc);
@@ -148,10 +149,12 @@ export function build(game) {
     owner.root.position.set(25, 0, -1.7); owner.setPath([{ x: 12.8, z: -1.9 }, { ...STAND, face: 180 }]);
   };
   const atTheStop = () => { owner.root.visible = owner.active = true; owner.blind = false; owner.carry = null; owner.reach = 0; owner.head.rotation.x = 0; owner.walk = 1.3; owner.setPath([]); owner.root.position.set(STAND.x, 0, STAND.z); owner.yaw = owner.faceTo = Math.PI; };
+  // he has a captive audience until the bus comes
+  const airs = level.airs = new Airs(game, owner, { talks: AIRS.street, crowd: () => [commuter, student], first: 3, every: 9, when: () => (state.phase === 'wait' || state.phase === 'arrive') && !owner.path.length });
   let studentT = 0;
   level.update = (dt) => {
     const P = game.player; sunlight.follow(P.pos.x + 2, -4);
-    state.t += dt;
+    if (!(life.marcel.duel.on && (state.phase === 'wait' || state.phase === 'open'))) state.t += dt;   // the 38 can wait
     // student mostly looks at the phone, glancing up now and then
     studentT += dt;
     const up = studentT % 9 > 6.8;
@@ -194,22 +197,21 @@ export function build(game) {
       P.jumpTo(P.pos.z > -5.55 ? new THREE.Vector3(P.pos.x, 0, -3.8) : new THREE.Vector3(P.pos.x, -.12, -7.5));
     for (const h of level.humans) h.update(dt);
     driver.update(dt);
-    life.update(dt); live(dt);
+    life.update(dt); airs.update(dt); live(dt);
     // up the step at the front door
     for (const h of level.people) if (h !== driver && Math.abs(h.root.position.x - 13.1) < 1) { const z = h.root.position.z; h.root.position.y = h.root.visible && z < -4 ? Math.min(.23, (-4 - z) * .5) : 0; }
   };
 
   level.intro = [
     { t: 0, fn: () => game.camShot([-2.4, 1.3, -3.2], [-4.5, .4, -.4]) },
-    { t: .8, fn: () => game.say('street1') },
-    { t: 3.2, hush: true, fn: () => { // out of the café, on the phone, and going nowhere
+    { t: .4, fn: () => game.say('street1') },
+    { t: 3.0, fn: () => { // out of the café, on the phone, and going nowhere
       owner.root.visible = owner.active = true; owner.blind = true; owner.root.position.set(5.6, 0, -.2); owner.yaw = Math.PI; owner.walk = 1.2; owner.head.rotation.x = .4;
       owner.setPath([{ x: 5.6, z: -.95, face: 195, wait: 12 }, { x: 5.6, z: -1.35 }, { x: 11.4, z: -1.75 }, { ...STAND, face: 180 }]);
       game.camShot([4.9, .75, -3.7], [5.8, 1.15, -.6], { slide: [.12, 0, 0] });
     } },
-    { t: 4.2, fn: () => game.say('call') },
-    { t: 5.6, hush: true, fn: () => { game.camShot([-3.7, .42, -1.9], [-4.5, .28, -.5]); game.player.posed = true; game.cat.setPose('scorn', 5); game.say('street2'); } },
-    { t: 7.6, hush: true, fn: () => { atTheStop(); game.player.posed = false; state.t = 9; game.endIntro(); } },
+    { t: 3.4, fn: () => { game.say('call'); game.say('street2'); } },
+    { t: 6.6, fn: () => { atTheStop(); state.t = 9; game.endIntro(); } },   // Théo is still talking, and Pépin has yet to answer
   ];
   // carried back up the street to his own front door
   level.returned = { from: [-1.6, -2.6], line: 'backStreet', cam: [-6.6, 1.0, .02] };
@@ -222,7 +224,7 @@ export function build(game) {
     weather: { light: sunlight, area: [-26, -17.6, 34, .7], drips: [...awn, [7.68, 2.5, -4.02, 11.12], [7.68, 2.5, -2.48, 11.12]], roofs: [...awn.map(([a, , , b]) => [a, -1.0, b, .4]), [7.7, -4.0, 11.1, -2.5]] },
     flock: { n: 16, homes: [[-3.2, -2.9, .9], [-.6, -2.7, 1.1], [4.9, -.9, .7], [15.2, -2.3, 1.2], [-9.6, -1.8, 1.1]],
       perches: [...[-7.2, -6.7, -3.4, -1.7, -1.2, 1.4, 1.8, 3.1, 6.4, 8.9, 9.3, 12.2].map(x => [x, 8.545, -.13, Math.PI]), ...[8.2, 8.55, 9.4, 10.5].map(x => [x, 2.59, -3.95, Math.PI]), [3.0, 2.47, -3.45, 2.6], [3.5, 2.47, -3.52, 3.1], [-7.4, 8.545, -.13, Math.PI], [-9.0, 8.545, -.13, Math.PI]] },
-    marcel: { seat: [2.5, -.08, 215], off: [[1.0, -.04], [-3.4, -.04], [-7.0, -.04]] },
+    marcel: { seat: [2.5, -.08, 215], off: [[-2.9, -1.95], [-3.4, -.04], [-7.0, -.04]], way: [1.55, -1.75, 2.2, -.75], near: (p) => p.z > -3.6, mine: 'marcel2', ring: [-3.1, -3.3, 1.0, -1.62], table: { g: terr[1].g, x: .4, z: -1.2, y: .757 } },
     crowd: (c) => {
       // Camille and Lucas are off to catch the bus as well
       const bus = () => state.phase === 'open' && state.t > 1.8 && state.t < 5, ride = [[11.9, -1.7], [12.6, -3.5], [13.1, -4.6]], mum = c.add({ who: 'mother', bus, ride, route: [[-17, -.62], [-3.2, -.5], [4.6, -.5], [7.2, -1.15], [10.6, -1.3]], from: 1, walk: .98, umbrella: '#7a2f36' });
@@ -240,8 +242,8 @@ export function build(game) {
     { until: () => life.marcel.done || !life.marcel.spot.used }, { act: true }, { wait: .3 }, { until: g => !life.marcel.busy && !g.player.locked },   // see Marcel off
     { go: [.45, -1.45] }, { until: g => unseen(g, 4.5), sneak: true },
     { go: [4.7, -1.3] }, { go: [4.85, -2.25] },
-    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },
-    { go: [5.3, -1.45] }, { go: [7.25, -1.45] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
+    { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },   // between the column and the newspapers, and round the back: she hears a cat go by
+    { go: [5.35, -2.3] }, { go: [5.35, -3.45] }, { go: [7.6, -3.65] }, { go: [MID, -3.95] }, { wait: 3 },
   ];
   return level;
 }

@@ -27,6 +27,7 @@ import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { nightfall, now, lampsOn } from './night.js';
 import { Stealth, NOISE } from './stealth.js';
+import { MimeTricks } from './mime-tricks.js';
 import { Lure } from './lure.js';
 import { Hiding } from './hiding.js';
 import { record } from './record.js';
@@ -76,7 +77,6 @@ export class Game {
   // ---------- levels ----------
   // Fetches a level's furniture and light, builds it, then runs then(). Without a renderer it all happens at once.
   async open(id, opts = {}, then) {
-    wardrobe.dress(id, opts.returned || opts.scene || opts.backdrop);   // Théo is somewhere in every level, in something new
     if (!this.look) { this.load(id, opts); then?.(); return; }
     const my = this.opening = (this.opening || 0) + 1;   // if another level is asked for meanwhile, that one wins
     this.loading = true;
@@ -96,7 +96,7 @@ export class Game {
     this.loading = false;
     then?.();
     const parts = this.plan.levels, next = parts[parts.indexOf(id) + 1];   // fetch the next part while this one is played
-    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
+    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); }
   }
   load(id, opts = {}) {
     record.note(this);
@@ -105,7 +105,8 @@ export class Game {
     this.cat.root.removeFromParent();
     this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
-    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); this.audio?.voice.hush();
+    if (this.duel) { this.duel = null; this.ui.duel?.(null); this.audio?.habanera?.(false); }
+    this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null); if (!opts.hold) this.audio?.voice.hush();
     this.ui.lesson?.(null);
     nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
@@ -116,11 +117,11 @@ export class Game {
     L.scene.add(this.cat.root);
     const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0; this.cat.model?.hour?.(L.hour?.coat);   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
-    this.player.locked = false; this.player.posed = false; this.player.hang = 0;
+    this.player.locked = false; this.player.posed = false; this.player.hang = 0; this.creeping = false;
     this.rig.fixed = null; this.rig.snap(this.player);
     Object.assign(this.rig, { minD: .45, maxD: 2.6 });
     this.huhSaid.clear();
-    this.senses.reset(); this.lure.reset(); this.ui.den?.(false);
+    this.senses.reset(); this.tricks = L.mimes?.length ? new MimeTricks(this, L) : null; this.lure.reset(); this.ui.den?.(false);
     this.ui.objective(L.objective);
     this.ui.meter(0);
     this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
@@ -129,6 +130,10 @@ export class Game {
     else if (opts.scene) this.cutscene(L[opts.scene], false);
     else if (opts.returned && L.returned) this.cutscene(this.broughtBack(L), true);
     else if (L.intro) this.cutscene(L.intro, true); else this.mode = 'play';
+    if (opts.hold) {   // made ready behind the photo: it all waits, with Théo already at the door
+      if (this.cut && L.returned) { this.cut.steps[this.cut.i++].fn(); this.rig.fixed?.(0); }
+      this.held = this.mode; this.mode = 'caught';
+    }
     this.ui.level(id);
     return L;
   }
@@ -142,7 +147,7 @@ export class Game {
   }
 
   start(watch = false, plan = this.plan.id) {
-    this.plan = attempt(plan);
+    this.plan = attempt(plan); wardrobe.dress(this.plan.id);   // Théo puts something new on, and keeps it on until the sofa
     if (watch) { this.player.stance = null; this.ui.stance?.('Stance'); }
     record.note(this); this.watch = watch; this.stats = this.freshStats(); this.stats.watched = watch;   // watching doesn't go in the record
     this.ui.watch(watch);
@@ -154,8 +159,8 @@ export class Game {
     if (this.switching) return;
     this.switching = true;
     const trip = this.trip = (this.trip || 0) + 1;
-    this.ui.fade(1, instant ? 0 : .5, () => {
-      if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .6); });
+    this.ui.fade(1, instant ? 0 : .3, () => {
+      if (trip === this.trip) this.open(id, opts, () => { this.switching = false; this.ui.fade(0, .4); });
     });
   }
   // Going back to the menu in the middle of a change of level.
@@ -169,7 +174,7 @@ export class Game {
     if (opts.quiet && this.talking) return;
     if (this.lineQ.some(l => l.of === line) || this.lineT > 0 && this.line?.of === line) return;   // he is already on about it
     if (line.called) this.stats.called.add(line.called);
-    const said = { ...line, of: line, at: this.time };
+    const said = { ...line, of: line, at: this.mode === 'cut' ? null : this.time };   // what is said in a scene is always worth hearing
     if (opts.now) { this.lineQ.unshift(said); if (this.lineT <= 0 || this.speaker === 'pepin') this._nextLine(); return; }
     this.lineQ.push(said);
     // nobody speaks French at Pépin and gets away with it (unless there is a queue to be disgusted by)
@@ -181,7 +186,9 @@ export class Game {
   chat(lines) { if (this.hush) return; this.lineQ.push(...lines.map(l => ({ ...(typeof l === 'string' ? LINES[l] : l) }))); if (this.lineT <= 0) this._nextLine(); }
   // Straight after whatever Pépin has just said.
   reply(line) { if (!this.hush) this.lineQ.splice(this.lineQ[0]?.moan ? 1 : 0, 0, { ...line, moan: true }); }
-  get talking() { return this.lineT > 0 || this.lineQ.length > 0; }
+  get speaking() { return this.lineT > 0 || this.lineQ.length > 0; }
+  // Is anybody saying anything worth waiting for? Théo's hot air doesn't count (see theo.js).
+  get talking() { return this.speaking && !this.level?.airs?.on; }
   // The next ad lib from a list. They take turns, starting somewhere different each time the game is opened.
   retort(list, inOrder) {
     const i = this.turns.get(list) ?? (inOrder ? 0 : Math.floor(Math.random() * list.length));
@@ -201,7 +208,8 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    const secs = this.meow(); this.stats.moans++; this.level.life?.heard(); this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow);
+    const secs = this.meow(); this.stats.moans++; this.level.life?.heard();
+    if (!this.duel) { this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow); }   // in a duel it is only for Marcel
     this.remark(this.level.mischief?.muffled() || this.deal(), Math.max(.45, this.temper.words(secs))); this.level.cilla?.heard();
   }
   // lead: how long a noise he has just made goes on before the words
@@ -362,6 +370,11 @@ export class Game {
 
   // ---------- stealth ----------
   // Who sees and hears him: stealth.js. The mimes: mime.js.
+  // The way he is being asked to go, in the world: { x, z } of length 1, or null.
+  _heading(c) {
+    if (c.world) return c.world; const l = Math.hypot(c.x || 0, c.y || 0); if (l < .2) return null;
+    const s = Math.sin(this.rig.yaw), k = Math.cos(this.rig.yaw); return { x: (c.x * k - c.y * s) / l, z: (-c.x * s - c.y * k) / l };
+  }
   stealth(dt) { this.senses.update(dt); }
   chased(m) { this.senses.chased(m); }
   shaken(m) { this.senses.shaken(m); }
@@ -399,14 +412,19 @@ export class Game {
     const mutter = this.retort(line.back)[0], lines = [line, { who: 'pepin', en: mutter }];
     this.audio?.voice.run(lines, 1.1);
     const talk = this.audio?.voicesOn ? 1.1 + lines.reduce((t, l) => t + spoken(l) + .35, 0) : 0;
-    this.ui.caught({ photo, who: h.look.name, own, line, mutter: words(lines[1]), talk, count: this.stats.caught }, () => {
-      this.audio?.voice.hush();
-      // returned: back to the start of this part
-      this.input.enabled = !this.watch;
-      const id = this.levelId;
-      this.open(id, { returned: true }, () => {
+    // The way back to the start of this part is made ready while the photo is being looked at.
+    const id = this.levelId; let began = false, ready = false, seen = false;
+    const go = () => { if (!ready || !seen) return; this.mode = this.held; this.input.enabled = this.mode === 'play' && !this.watch; };
+    const fetch = () => {
+      if (began) return; began = true;
+      this.open(id, { returned: true, hold: true }, () => {
         if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
+        ready = true; go();
       });
+    };
+    if (this.look) setTimeout(() => { if (this.mode === 'caught' && this.levelId === id) fetch(); }, 2600);   // once the card has settled
+    this.ui.caught({ photo, who: h.look.name, own, line, mutter: words(lines[1]), talk, count: this.stats.caught }, () => {
+      this.audio?.voice.hush(); seen = true; fetch(); go();
     });
   }
 
@@ -455,17 +473,17 @@ export class Game {
   // Every capture ends the same way: Théo carries him back to where he started, delighted, and Pépin is not.
   broughtBack(L) {
     const R = L.returned, S = L.spawn, o = L.owner, [fx, fz] = R.from, y = R.y || 0, a = Math.atan2(S.x - fx, S.z - fz);
-    const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55];
+    const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55], far = Math.min(1.5, Math.hypot(at[0] - fx, at[1] - fz));   // he comes in on his last few steps
     return [
       { t: 0, fn: () => {
-        o.root.visible = true; o.blind = true; o.root.position.set(fx, y, fz); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
+        o.root.visible = true; o.blind = true; o.root.position.set(at[0] - dx * far, y, at[1] - dz * far); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
         o.setPath([{ x: at[0], z: at[1] }]); this.carry(o); this.cat.setPose('disgust', 20);
         this.camShot(R.cam, [at[0] - dx * .3, y + 1.12, at[1] - dz * .3], { slide: [0, 0, 0] });
       } },
-      { t: .7, fn: () => this.say(R.line) },
-      { t: 4.4, hush: true, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, y + .55, S.z], { slide: [0, 0, 0] }); } },
-      { t: 5.2, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
-      { t: 6.6, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
+      { t: .3, fn: () => this.say(R.line) },   // and he is still saying it when Pépin has got away from him
+      { t: 1.9, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, y + .55, S.z], { slide: [0, 0, 0] }); } },
+      { t: 2.5, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
+      { t: 3.4, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
     ];
   }
   // The player moves Pépin's root every frame; in Théo's arms it belongs to Théo's chest instead.
@@ -478,8 +496,24 @@ export class Game {
     const secs = Math.round(this.time - this.stats.start), S = this.stats;
     record.note(this); const gained = record.finish(this.plan, { secs, spotted: S.spotted, attempt: this.attempt, watched: S.watched });
     this.ui.end({ gained, photo, caught: S.caught, secs, attempt: this.attempt, called: [...S.called], judged: S.judged.size, toJudge: this.plan.levels.reduce((n, id) => n + (JUDGE_AT[id] || 0), 0), plan: this.plan.id,
-      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0 });
+      mischief: S.mischief.size, crimes: Object.keys(CRIMES).length, damage: [...S.mischief].reduce((t, k) => t + (CRIMES[k] || 0), 0), pigeons: S.pigeons || 0, stared: S.stared || 0, duels: S.duels || 0 });
     this.failed();
+  }
+
+  // Sneaking stays on until it is switched off, or he breaks into a run.
+  _creep(I, m) {
+    if (I.sneak) this.creeping = !this.creeping;
+    if (this.creeping && I.sprint && Math.hypot(m.x, m.y) > .5) this.creeping = false;
+    if (this.creeping !== this._crept) this.ui.sneak?.(this._crept = this.creeping);
+    return this.creeping;
+  }
+  // People whose legs are near enough to bump into. Anybody sat down has a seat round them already.
+  _legs() {
+    const p = this.player.pos, out = [], L = this.level; if (this.carrying) return out;
+    for (const h of new Set([...(L.humans || []), ...(L.people || [])])) {
+      const q = h.root.position; if (h.root.visible && !h.seat && !h.falling && Math.abs(q.y - p.y) < .5 && Math.abs(q.x - p.x) < 1 && Math.abs(q.z - p.z) < 1) out.push({ x: q.x, z: q.z, r: .13 });
+    }
+    return out;
   }
 
   // ---------- every frame ----------
@@ -493,7 +527,7 @@ export class Game {
     const I = this.input;
     for (let i = this.anims.length - 1; i >= 0; i--) if (!this.anims[i](dt)) this.anims.splice(i, 1);
     if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this._nextLine(); }
-    if (this.cut) {
+    if (this.cut && this.mode !== 'caught') {
       // a step marked hush waits until everyone has finished talking, however long the ad libs were
       const C = this.cut; C.t += dt;
       while (C.i < C.steps.length && C.steps[C.i].t <= C.t) {
@@ -510,9 +544,10 @@ export class Game {
     // controls: the player's, or the autopilot's in watch mode
     let ctrl = { x: 0, y: 0 };
     const auto = this.watch && this.autopilot && (this.mode === 'play' || this.mode === 'mirror');
-    if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
+    if (auto && this.tricks?.holding) ctrl = this.tricks.steer(ctrl);
+    else if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
     else if (auto) ctrl = this.autopilot.update(dt, this);
-    else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: I.sneak, act: I.act }; }
+    else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: this._creep(I, m), sprint: I.sprint, dash: I.dash, act: I.act }; }
     if (this.mode === 'mirror') {
       if (!this.watch) {
         if (I.hit('arrowright', 'd')) this.setMirrorPose(this.mirror.pose + 1);
@@ -529,20 +564,22 @@ export class Game {
     }
     if (this.mode === 'play' && !this.player.locked && I.meow && !auto) this.moan();
     if (this.mode === 'play' && !this.player.locked && I.stance && !auto) this.setStance();
+    if (this.duel && this.mode === 'play') ctrl = this.duel.steer(ctrl, dt);   // a fight reads the controls first (life/duel.js)
     this._stare();
     this.wince(dt);
     // he gets up when he is asked to move
-    if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.world)) { this.posing = false; this.player.posed = false; }
+    if (this.posing && this.mode === 'play' && !this.player.locked && (ctrl.x || ctrl.y || ctrl.jump || ctrl.dash || ctrl.world)) { this.posing = false; this.player.posed = false; }
 
-    this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0 }, this.rig.yaw, L.world);
+    this.player.others = this.mode === 'play' ? this._legs() : [];
+    this.player.update(dt, this.mode === 'play' ? ctrl : { x: 0, y: 0, scene: true }, this.rig.yaw, L.world);
     this._inArms();
     L.update?.(dt); this.lure.update(dt); L.hiding?.update(dt);
-    const live = this.mode === 'play' && !L.cinematic && !this.switching;
-    this.senses.mimes(dt, live); if (live) this.stealth(dt); L.lesson?.update(dt, live);
+    const live = this.mode === 'play' && !L.cinematic && !this.switching && !this.duel;   // nobody interrupts a duel
+    this.senses.mimes(dt, live); this.tricks?.update(dt, live, this._heading(ctrl)); if (live && this.mode === 'play') this.stealth(dt); L.lesson?.update(dt, live);
 
     // things to do nearby
     let near = null;
-    if (this.mode === 'play' && !this.player.locked && !this.player.arc) {
+    if (this.mode === 'play' && !this.player.locked && !this.player.arc && !this.tricks?.holding && !this.duel) {
       const P = this.player.pos;
       let best = 1e9;
       for (const s of L.spots || []) {
@@ -554,7 +591,8 @@ export class Game {
       }
       if (near && ctrl.act) { near.used = true; if (!near.judge) this.stats.things.add(near.label); near.fn(); near = null; }
     }
-    this.ui.prompt(this.watch ? null : near ? near.label : null);
+    const hint = this.mode === 'play' && this.tricks?.hint;
+    this.ui.prompt(this.watch ? null : hint || (near ? near.label : null), !!hint);
     this.ui.door(L.doorRing || 0);
 
     // camera
