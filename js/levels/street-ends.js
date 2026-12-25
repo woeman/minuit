@@ -5,6 +5,7 @@ import { facade, streetLamp, tree, bollard } from './common.js';
 import { box, rbox, drawing } from '../props.js';
 import { put } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
+import { now } from '../night.js';
 
 const WALL = -27, KERB = -29, FAR_KERB = -37, FAR_WALL = -39, NORTH = -46, SOUTH = 16, TURNING = -36;   // of the west cross street
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -12,13 +13,16 @@ const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 // ---------- buildings that are only ever seen from a long way off, or from the side ----------
 // A painted front on a plain block, with a real roof, cornice and balconies so that the outline is right.
 const FH = 3.2, GROUND = 4.2, H = GROUND + 5 * FH;
-const front = (seed) => drawing('loin' + seed, 1024, 1024, (c) => {
+// glow: only the lit windows, on black, for after dark
+const front = (seed, glow) => drawing((glow ? 'loin-nuit' : 'loin') + seed, 1024, 1024, (c) => {
+  const fill = c.fillRect.bind(c); if (glow) { c.fillStyle = '#000'; fill(0, 0, 1024, 1024); c.fillRect = c.stroke = () => { }; }
   const r = rng(seed * 97 + 5), m = 1024 / 12, v = 1024 / H, Y = (y) => 1024 - y * v; c.fillStyle = ['#cdbd9f', '#c8b699', '#d2c4a8'][seed % 3]; c.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r() < .5 ? '255,248,230' : '70,55,35'},${r() * .05})`; c.fillRect(r() * 1024, r() * 1024, 20 + r() * 60, 6 + r() * 20); }
   c.fillStyle = 'rgba(70,55,35,.28)'; for (let y = 0; y < H; y += .55) c.fillRect(0, Y(y), 1024, 1.5);
   const sash = (x, y, w, h, lit) => {
     c.fillStyle = 'rgba(60,45,28,.35)'; c.fillRect((x - w / 2 - .18) * m, Y(y + h + .2), (w + .36) * m, (h + .2) * v); c.fillStyle = '#e2d6bd'; c.fillRect((x - w / 2 - .14) * m, Y(y + h + .16), (w + .28) * m, (h + .16) * v);
     const q = c.createLinearGradient(0, Y(y + h), 0, Y(y)); q.addColorStop(0, lit ? '#d9a860' : '#5f7080'); q.addColorStop(1, lit ? '#7a5228' : '#252c33'); c.fillStyle = q; c.fillRect((x - w / 2) * m, Y(y + h), w * m, h * v);
+    if (glow) { if (!lit) return; fill((x - w / 2) * m, Y(y + h), w * m, h * v); c.fillStyle = '#000'; for (const s of [-1, 0, 1]) fill((x + s * (w / 2 - .03) - .035) * m, Y(y + h), .07 * m, h * v); return; }
     c.fillStyle = '#ddd8cc'; c.fillRect((x - .035) * m, Y(y + h), .07 * m, h * v); for (const s of [-1, 1]) c.fillRect((x + s * (w / 2 - .03) - .03) * m, Y(y + h), .06 * m, h * v); for (let i = 1; i < 4; i++) c.fillRect((x - w / 2) * m, Y(y + h * i / 4), w * m, 2);
   };
   for (let f = 0; f < 6; f++) for (let k = 0; k < 7; k++) {
@@ -33,7 +37,7 @@ const rails = () => drawing('grille-loin', 512, 128, (c) => { c.clearRect(0, 0, 
 export function farFront(w, seed) {
   const g = new THREE.Group(), trim = surface('stone', '#ece2cf', { scale: .7 }), zinc = surface('zinc', '#a7b1ba', { metal: .5, side: THREE.DoubleSide }), flank = surface('ashlar', '#d8cbb0');
   const f = new THREE.PlaneGeometry(w, H), u = f.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * Math.max(1, Math.round(w / 12)));
-  const map = repeat(front(seed)); put(f, plain('#e8dfcf', { map, roughness: .9 }), 0, H / 2, 0, g);
+  const map = repeat(front(seed)); put(f, plain('#e8dfcf', { map, roughness: .9, ...now.panes && { emissive: '#ffd7a0', emissiveMap: repeat(front(seed, true)), emissiveIntensity: now.win * 1.3 } }), 0, H / 2, 0, g);
   for (const s of [-1, 1]) { const q = new THREE.PlaneGeometry(9, H); q.rotateY(s * Math.PI / 2); put(metric(q), flank, s * w / 2, H / 2, -4.5, g); }
   { const q = new THREE.PlaneGeometry(w, H); q.rotateY(Math.PI); put(q, plain('#55504a'), 0, H / 2, -9, g); }
   const rail = repeat(rails());
@@ -42,7 +46,7 @@ export function farFront(w, seed) {
   // the slope of the roof, the dormers in it, and the chimneys
   const y0 = H + .34, slope = new THREE.BufferGeometry(), A = [-w / 2, y0, .12], B = [w / 2, y0, .12], C = [w / 2, y0 + 2.5, -.85], D = [-w / 2, y0 + 2.5, -.85], E = [w / 2, y0 + 3, -9], F = [-w / 2, y0 + 3, -9];
   slope.setAttribute('position', new THREE.Float32BufferAttribute([A, B, C, A, C, D, D, C, E, D, E, F].flat(), 3)); slope.computeVertexNormals(); put(metric(slope), zinc, 0, 0, 0, g);
-  const n = Math.round(w / 1.714); for (let i = 0; i < n; i++) { const x = w / n * (i + .5) - w / 2; box(1.12, 1.6, 1.0, zinc, x, y0 + .25, -.42, g); box(.76, 1.2, .02, plain(i * 7 % 5 ? '#39444f' : '#b98a4c', { roughness: .2 }), x, y0 + .42, .09, g); }
+  const n = Math.round(w / 1.714); for (let i = 0; i < n; i++) { const x = w / n * (i + .5) - w / 2; box(1.12, 1.6, 1.0, zinc, x, y0 + .25, -.42, g); box(.76, 1.2, .02, plain(i * 7 % 5 ? '#39444f' : '#b98a4c', { roughness: .2, ...now.panes && i * 7 % 5 === 0 && { emissive: '#c98a48', emissiveIntensity: now.win * .8 } }), x, y0 + .42, .09, g); }
   const brick = surface('stone', '#b98d72', { scale: 1.4 }); for (const s of [-1, 1]) box(.45, 2.7, 1.7, brick, s * (w / 2 - .25), y0 + 1.3, -2.6, g);
   return g;
 }

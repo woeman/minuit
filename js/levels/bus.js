@@ -1,5 +1,6 @@
 // Level 4: on the bus. Pépin hides under a seat, Théo sits on it, and Paris and the river go past: the wrong way.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, tree, streetLamp, sky, shell, cabin, marking, ripples } from './common.js';
@@ -8,7 +9,6 @@ import { put, sheet, turned, fuse } from '../shapes.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
 
-const SUN = [6, 8.5, 9];
 export const MODELS = [];
 
 // The tower, far away: four lattice legs that lean together, three platforms, and the mast.
@@ -24,11 +24,11 @@ function eiffel() {
 }
 
 export function build(game) {
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 40, 900);
+  const hour = nightfall('bus'), scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
   const world = new World();
   const g = new THREE.Group(); scene.add(g);
-  sky(scene, { sun: SUN });
+  sky(scene, hour);
   const blockers = [], H = 2.42, GROUND = -.35;
 
   // The bus itself stays still and Paris moves past. It faces +x here.
@@ -78,13 +78,13 @@ export function build(game) {
     const e = new THREE.ExtrudeGeometry(S, { depth: 13, bevelEnabled: false, curveSegments: 24 }); e.rotateY(-Math.PI / 2); put(metric(e), stone, 6.5, 0, 0, bridge);
     for (const x of [-6.6, 6.6]) { sheet(40, 1, (u, v) => { const z = (u - .5) * 122; return [x, 1.2 + 1.5 * (1 - (z / 61) ** 2) + .2 + v * 1.05, z]; }, surface('stone', '#ddd0b8', { side: THREE.DoubleSide }), bridge, 122, 1); for (let i = -2; i < 2; i++) { const p = turned([[2.6, -5.6], [2.6, -2.5], [2.2, -1.6], [0, -1]], cap, x, 0, i * 24 + 12, bridge, 16); p.scale.z = .7; } } }
 
-  lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 3.2), sunAt: [0, 0, 0], sunI: 15, hemi: 2, shadowSize: 9, far: 70, mapSize: game.low ? 2048 : 4096 });
+  lights(scene, { hour, sunPos: hour.dir.map(v => v * 3.2), sunAt: [0, 0, 0], hemi: 2, shadowSize: 9, far: 70, mapSize: game.low ? 2048 : 4096 });
 
   const level = {
     id: 'bus', scene, world, blockers, camOpts: { ceiling: H, floor: 0 },
     spawn: { x: 2.42, y: 0, z: .72, rot: -90 },
     objective: UI.objBus, humans: [], people: [mother, child, stander, driver, owner], owner, flags: { ride: true }, cinematic: true,
-    light: { exposure: .74, sun: SUN, sky: 1.6, adapt: .5, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.6, lift: .08, box: [[-5.7, -.3, -10.4], [5.7, 2.6, 11.6]], cell: .19, probes: [{ pos: [0, 1.5, 0], min: [-5.4, 0, -1.2], max: [5.4, 2.42, 1.2] }, { pos: [0, 2, 5.4] }] },
   };
   let t = 0, speed = 9, braking = 0;
   level.update = (dt) => {

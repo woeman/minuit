@@ -1,6 +1,7 @@
 // Level 1: the apartment. Théo leaves for work, calling Pépin a cabbage; Pépin works out how to open the front door,
 // and finds Théo on the other side of it. It is also where every escape ends (level.homecoming).
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { speed } from '../speed.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import L from '../../data/apartment.js';
@@ -18,18 +19,17 @@ import * as Props from '../mischief-props.js';
 export const MODELS = [...HOME_MODELS];
 
 export function build(game) {
-  const scene = new THREE.Scene();
+  const hour = nightfall('home'), scene = new THREE.Scene();
   const world = new World();
   const { group, tags } = buildApartment(L, world);
   scene.add(group);
   const B = tags.bounds;
 
   // Morning sun through the street windows. Everything it bounces off is in art/light/home.bin.
-  const SUN = [-2.5, 5.5, -8];
-  lights(scene, { sun: '#ffe9cc', sunPos: [4 + SUN[0] * 1.6, 1 + SUN[1] * 1.6, 2.5 + SUN[2] * 1.6], sunAt: [4, 1, 2.5], sunI: 17, hemi: 2, sky: '#e9eef2', ground: '#7a5a40', shadowSize: 7.5, mapSize: game.low ? 2048 : 4096 });
-  sky(scene, { sun: SUN });
+  lights(scene, { hour, sunPos: [4 + hour.dir[0] * 1.6, 1 + hour.dir[1] * 1.6, 2.5 + hour.dir[2] * 1.6], sunAt: [4, 1, 2.5], hemi: 2, shadowSize: 7.5, mapSize: game.low ? 2048 : 4096 });
+  sky(scene, hour);
   const shafts = [];
-  for (const id of ['fenetre1', 'fenetre2', 'fenetre3']) { const o = tags.doors[id]; if (o) shafts.push(shaft(scene, [o.mid, .5 + (o.h - .5) / 2, -.05], o.w - .16, o.h - .55, SUN)); }
+  for (const id of ['fenetre1', 'fenetre2', 'fenetre3']) { const o = tags.doors[id]; if (o) shafts.push(shaft(scene, [o.mid, .5 + (o.h - .5) / 2, -.05], o.w - .16, o.h - .55, hour.dir, 5, 0.011, hour.warm)); }
 
   // The tall mirror in the hall gets a real reflection.
   const mirror = tags.items.miroir?.tag?.mirror;
@@ -58,7 +58,7 @@ export function build(game) {
     camOpts: { ceiling: B.ceiling, floor: 0 },
     spawn: { x: 4.95, y: 0, z: 5.75, rot: 160 },
     objective: UI.objHome, humans: [], people: [owner], tags, reflector, mirrorSpot, owner,
-    light: { exposure: 1.2, adapt: .32, sun: SUN, sky: 2.3, lamps: L.items.filter(i => i.type === 'pendant' && i.on).map(i => ({ pos: [i.x, B.ceiling - Math.max(i.drop || .9, .75) + .1, i.z], color: [1, .86, .7], power: i.x > 7.5 ? 4 : 6.5, r: .17 })), box: [[-.5, 0, -1.5], [11.5, 3.12, 10.9]], cell: .125, probes: L.rooms.map(r => ({ pos: [r.x + r.w / 2 + (r.id === 'salon' ? .9 : 0), 1.45, r.z + r.d / 2 + (r.id === 'salon' ? 1.1 : 0)], min: [r.x, 0, r.z], max: [r.x + r.w, B.ceiling, r.z + r.d] })).concat({ pos: [5, 3, -5] }) },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2.3, lamps: L.items.filter(i => i.type === 'pendant' && i.on).map(i => ({ pos: [i.x, B.ceiling - Math.max(i.drop || .9, .75) + .1, i.z], color: [1, .86, .7], power: i.x > 7.5 ? 4 : 6.5, r: .17 })), box: [[-.5, 0, -1.5], [11.5, 3.12, 10.9]], cell: .125, probes: L.rooms.map(r => ({ pos: [r.x + r.w / 2 + (r.id === 'salon' ? .9 : 0), 1.45, r.z + r.d / 2 + (r.id === 'salon' ? 1.1 : 0)], min: [r.x, 0, r.z], max: [r.x + r.w, B.ceiling, r.z + r.d] })).concat({ pos: [5, 3, -5] }) },
     flags: {},
   };
 

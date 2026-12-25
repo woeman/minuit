@@ -1,5 +1,6 @@
 // Level 3: the street. Slip past the people waiting at the stop and board the 38 by its middle door.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, facade, streetLamp, tree, kiosk, column, bench, planter, scooter, bus, sky, display, marking, manhole, bollard, bin, bicycle, rack } from './common.js';
@@ -12,14 +13,13 @@ import { Life } from '../life/index.js';
 import { streetEnds, placeBus, topSpeed, START, END } from './street-ends.js';
 
 export const MODELS = ['planter.box-long'];
-const SUN = [-9, 8.6, -4.2];
 export function build(game) {
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.7), 20, 420);
+  const hour = nightfall('street'), scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
   const world = new World(); world.floorY = -.12;
   const g = new THREE.Group(); scene.add(g);
   const blockers = [];
-  sky(scene, { sun: SUN });
+  sky(scene, hour);
 
   // pavement, granite kerb, gutter, road, and the far pavement
   const flat = (w, d, m, x, y, z) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); return put(metric(q, { ox: x, oz: z }), m, x, y, z, g); };
@@ -106,7 +106,7 @@ export function build(game) {
   world.add([7.85, 0, -2.75], [11, 2.5, -2.65], 'shelter-back');
   world.addHide([8.4, 0, -3.15], [10, .45, -2.8], 'shelter-bench');
 
-  const sunlight = lights(scene, { sun: '#ffedd2', sunPos: [4 + SUN[0] * 3.6, SUN[1] * 3.6, -3 + SUN[2] * 3.6], sunAt: [4, 0, -3], sunI: 15, hemi: 2, sky: '#dfe9f2', ground: '#6a5a4a', shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
+  const sunlight = lights(scene, { hour, sunPos: [4 + hour.dir[0] * 3.6, hour.dir[1] * 3.6, -3 + hour.dir[2] * 3.6], sunAt: [4, 0, -3], hemi: 2, shadowSize: 13, far: 110, mapSize: game.low ? 2048 : 4096 });
 
   // People at the stop.
   const commuter = new Human(PEOPLE.commuter); commuter.root.position.set(9.8, 0, -3.0); commuter.yaw = -Math.PI / 2 - .3; commuter.faceTo = commuter.yaw; commuter.scanAmp = .9; commuter.scanRate = .35; commuter.range = 6;
@@ -128,7 +128,8 @@ export function build(game) {
     id: 'street', scene, world, blockers, camOpts: { floor: -.12 },
     spawn: { x: -4.5, y: 0, z: -.8, rot: 90 },
     objective: UI.objStreet, humans: [commuter, student, owner], people: [commuter, student, owner, driver], owner, flags: {}, bus: state,
-    light: { exposure: .85, sun: SUN, sky: 2.1, box: [[-34, -.12, -17.4], [42, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
+    glows: [{ at: [-9.4, 3.1, -.3], color: [.10, 1, .42], power: 3, halo: .10 }, { at: [-14, 1.9, -.25], color: [.35, 1, .66], power: 5, halo: .02 }, { at: [5.5, 1.9, -.25], color: [1, .56, .24], power: 7, halo: .04 }, { at: [15.5, 1.9, -.25], color: [1, .66, .36], power: 6 }],   // shops, spilling on to the pavement
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 2.1, box: [[-34, -.12, -17.4], [42, 6.2, .7]], cell: .3, probes: [{ pos: [-6, 1.6, -2.4] }, { pos: [2, 1.6, -5] }, { pos: [9, 1.4, -4.6] }, { pos: [18, 1.8, -5] }] },
   };
 
   const resetPeople = () => {

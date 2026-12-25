@@ -21,6 +21,7 @@ import { wardrobe } from './wardrobe.js';
 import { loadPerson } from './people.js';
 import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
+import { nightfall, now, lampsOn } from './night.js';
 import { MAYBE } from './life/lines.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
@@ -92,10 +93,12 @@ export class Game {
     this.level?.life?.leave();
     if (this.level) this.dispose(this.level.scene);
     this.carrying = false; this.lineQ = []; this.lineT = 0; this.speaker = null; this.ui.say(null);
+    nightfall();   // daylight, unless the level names its hour
     const L = LEVELS[id].build(this);
+    L.hour = now.day ? null : now; lampsOn(L, this.low);
     this.level = L; this.levelId = id;
     L.scene.add(this.cat.root);
-    const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0;   // see pepin-model.js
+    const fur = this.cat.model?.uniforms; if (fur?.uLift) fur.uLift.value = L.light?.lift || 0; this.cat.model?.hour?.(L.hour?.coat);   // see pepin-model.js
     const s = L.spawn; this.player.place(s.x, s.y, s.z, s.rot);
     this.player.locked = false; this.player.posed = false; this.player.hang = 0;
     this.rig.fixed = null; this.rig.snap(this.player);

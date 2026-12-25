@@ -401,7 +401,7 @@ export class PepinModel {
       const n = Math.min(all, speed.now.tufts), k = clamp(2.4 / far, .3, 1); tufts.instanceCount = Math.round(n * k); U.uThick.value = k ** -.6 * (none ? 1 : (n / 23000) ** -.22);   // fewer, wider tufts far away
     };
 
-    this.hairs = skinned(this._hairs(at, index), hairMaterial(U)); this.hairs.renderOrder = 2; this.hairs.receiveShadow = true;
+    this.hairs = skinned(this._hairs(at, index), hairMaterial(U)); this.hairs.renderOrder = 2; this.hairs.receiveShadow = true; this.hairs.userData.long = true;
     const size = new THREE.Vector2();
     const every = this.hairs.geometry.instanceCount;
     this.hairs.onBeforeRender = (r) => { this.hairs.geometry.instanceCount = Math.min(every, speed.now.hairs); const t = r.getRenderTarget(); U.uPixels.value = t ? t.height : r.getDrawingBufferSize(size).y; };
@@ -543,13 +543,17 @@ export class PepinModel {
     this.collar.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   }
 
+  // How the hour of the night catches his coat and eyes: [shine, glow, eyes]. See night.js.
+  hour(c) { this.hourCoat = c; const [s, g, e] = c || [1, 1, 1], U = this.uniforms, B = this.plainCoat; if (!B) return; U.uShine.value.copy(B[0]).multiplyScalar(s); U.uGlow.value.copy(B[1]).multiplyScalar(g); U.uIris.value.copy(B[2]).multiplyScalar(e); }
+
   setLook(L) {
     const U = this.uniforms;
     U.uTip.value.set(L.fur); U.uShine.value.set(L.sheen); U.uIris.value.set(L.eyes);
     U.uRoot.value.set(L.fur).multiplyScalar(.22);
     U.uWarm.value.set(L.warm); U.uGlow.value.set(L.warm).multiplyScalar(1.2);
+    this.plainCoat = [U.uShine.value.clone(), U.uGlow.value.clone(), U.uIris.value.clone()];
     U.uWhite.value.set(L.socks ? 1 : 0, L.locket ? 1 : 0);
-    this.outfit.wear(L);
+    this.hour(this.hourCoat); this.outfit.wear(L);
     this.collar.visible = !!L.collar && !L.scarf; if (L.collar) this.leather.color.set(L.collar);
     this.metal.color.set(L.tag);
   }

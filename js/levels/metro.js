@@ -1,5 +1,6 @@
 // The Métro: under the gates, along the platform and onto a train going north. Théo is getting off it.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, bin, marking } from './common.js';
@@ -45,7 +46,7 @@ function accordion() {
 }
 
 export function build(game) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#050606'); scene.fog = new THREE.Fog('#0a0b0b', 26, 70);
+  const hour = nightfall('metro'), scene = new THREE.Scene(); scene.background = new THREE.Color('#050606'); scene.fog = new THREE.Fog('#0a0b0b', 26, 70);
   const world = new World(), g = new THREE.Group(); scene.add(g);
   const blockers = [];
   const solid = (min, max, tag) => { world.add(min, max, tag); const s = max.map((v, i) => v - min[i]), m = new THREE.Mesh(new THREE.BoxGeometry(...s)); m.position.set(...min.map((v, i) => v + s[i] / 2)); m.updateMatrixWorld(true); blockers.push(m); };
@@ -143,7 +144,7 @@ export function build(game) {
     id: 'metro', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: CX, y: 0, z: 5.0, rot: 180 },
     objective: UI.objMetro, humans: [agent, commuter, student], people: [agent, commuter, student, busker, owner], owner, flags: {}, train: state,
-    light: { exposure: .95, sun: [.14, 1, .22], noSun: true, sky: 0, lamps, box: [[-16.4, -1.3, -13.7], [16.4, 5, 8]], cell: .24, probes: [{ pos: [CX, 1.4, 3.4], min: [L0, 0, .3], max: [L1, CH, CEND] }, { pos: [-9, 1.8, -3] }, { pos: [0, 1.8, -3.4] }, { pos: [9, 1.8, -3] }] },
+    light: { exposure: hour.exposure, sun: [.14, 1, .22], noSun: true, sky: 0, lamps, box: [[-16.4, -1.3, -13.7], [16.4, 5, 8]], cell: .24, probes: [{ pos: [CX, 1.4, 3.4], min: [L0, 0, .3], max: [L1, CH, CEND] }, { pos: [-9, 1.8, -3] }, { pos: [0, 1.8, -3.4] }, { pos: [9, 1.8, -3] }] },
   };
 
   const beat = [{ x: -6.4, z: -2.0, face: 90, wait: 6 }, { x: -11.7, z: -2.0 }, { x: -11.5, z: 1.35, face: 0, wait: 6 }, { x: -11.7, z: -1.7 }];

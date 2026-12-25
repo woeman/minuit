@@ -1,5 +1,6 @@
 // The Gare du Nord: a ride on the luggage past the gate, and a suitcase for Yorkshire. It is Théo's.
 import * as THREE from 'three';
+import { nightfall } from '../night.js';
 import { World } from '../world.js';
 import { Human, PEOPLE } from '../human.js';
 import { lights, sky, bench, bin, shaft, marking } from './common.js';
@@ -14,7 +15,6 @@ import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
 
 export const MODELS = [];
-const SUN = [-4.6, 9, 3.4];
 const HALL = 10, TRACK = -6, GATE = -4.4, END = -62;      // the hall is z -6..10; the platforms run away to -62
 const LON = 4.75, OTHER = -4.75;                           // the tracks either side of platform 3
 
@@ -23,8 +23,8 @@ const ticketWindow = (i) => drawing('guichet' + i, 384, 384, (c) => { const q = 
 const papers = (i) => drawing('journaux' + i, 384, 384, (c) => { const r = rng(i * 17 + 3); c.fillStyle = '#4a3020'; c.fillRect(0, 0, 384, 384); const T = ['Le Matin gris', 'Potins', 'Grève !', 'Fromages', 'Météo', 'La Rive', 'Vélo', 'Mots croisés']; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { const X = 10 + x * 93, Y = 12 + y * 124; c.fillStyle = ['#efe9da', '#d9423a', '#2f6d8f', '#e8b84a', '#5a8a5a', '#7c3d6e'][(r() * 6) | 0]; c.fillRect(X, Y, 84, 108); c.fillStyle = 'rgba(0,0,0,.72)'; c.font = '700 15px Georgia, serif'; c.fillText(T[(r() * 8) | 0], X + 5, Y + 20, 74); c.fillStyle = `rgba(${r() * 255 | 0},${r() * 200 | 0},${r() * 160 | 0},.75)`; c.fillRect(X + 6, Y + 30, 72, 48); c.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 3; k++) c.fillRect(X + 6, Y + 84 + k * 7, 40 + r() * 30, 3); } });
 
 export function build(game) {
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color('#cfdbe6').multiplyScalar(1.5), 30, 190);
-  const world = new World(), g = new THREE.Group(); scene.add(g); sky(scene, { sun: SUN });
+  const hour = nightfall('gare'), scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color(hour.fog[0]).multiplyScalar(hour.fog[1]), hour.fog[2], hour.fog[3]);
+  const world = new World(), g = new THREE.Group(); scene.add(g); sky(scene, hour);
   const blockers = [], block = (min, max) => { const s = max.map((v, i) => v - min[i]), m = new THREE.Mesh(new THREE.BoxGeometry(...s)); m.position.set(...min.map((v, i) => v + s[i] / 2)); m.updateMatrixWorld(true); blockers.push(m); };
   const solid = (min, max, tag) => { world.add(min, max, tag); block(min, max); };
   const slab = (x0, x1, y0, y1, z0, z1, m) => put(metric(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)), m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, g);
@@ -71,8 +71,8 @@ export function build(game) {
 
   // ---------- light ----------
   const lamps = []; for (const z of [6, -2, -10, -18]) for (const x of [-9, 9]) { const q = new THREE.Group(); q.position.set(x - Math.sign(x) * .7, 5.2, z); g.add(q); cyl(.02, .02, .7, dark, Math.sign(x) * .35, .28, 0, q, 8).rotation.z = Math.PI / 2; put(new THREE.SphereGeometry(.2, 24, 16), plain('#fff6e2', { emissive: '#ffdba0', emissiveIntensity: 4 }), 0, 0, 0, q, false); lamps.push({ pos: [q.position.x, 5.2, z], color: [1, .85, .64], power: 6, r: .2 }); }
-  const beams = [shaft(scene, [-7, 10.6, 4], 7, .1, SUN, 12, .0022), shaft(scene, [-6, 10.6, -10], 8, .1, SUN, 12, .0022)];
-  const sun = lights(scene, { sun: '#ffedd2', sunPos: SUN.map(v => v * 3), sunAt: [0, 0, 0], sunI: 13, hemi: 1.9, sky: '#dfe9f2', ground: '#8a7f70', shadowSize: 12, far: 70, mapSize: game.low ? 2048 : 4096 });
+  const beams = [shaft(scene, [-7, 10.6, 4], 7, .1, hour.dir, 12, .0022, hour.warm), shaft(scene, [-6, 10.6, -10], 8, .1, hour.dir, 12, .0022, hour.warm)];
+  const sun = lights(scene, { hour, sunPos: hour.dir.map(v => v * 7), sunAt: [0, 0, 0], hemi: 1.9, shadowSize: 16, far: 150, mapSize: game.low ? 2048 : 4096 });
 
   // ---------- people ----------
   const person = (p, x, z, face, o = {}) => { const h = new Human(p); h.root.position.set(x, 0, z); h.yaw = h.faceTo = face * Math.PI / 180; Object.assign(h, o); scene.add(h.root); return h; };
@@ -93,7 +93,7 @@ export function build(game) {
     id: 'gare', scene, world, blockers, camOpts: { floor: 0 },
     spawn: { x: -1.2, y: 0, z: 8.7, rot: 180 },
     objective: UI.objGare, humans: [agent, porter, commuter, resident], people: [agent, porter, commuter, resident, mother, child, owner], owner, flags: {}, ride,
-    light: { exposure: .8, sun: SUN, sky: 1.9, lamps, box: [[-18.4, -1.3, -30], [18.4, 13, 10.6]], cell: .36, probes: [{ pos: [0, 2.2, 4] }, { pos: [-9, 2, 0] }, { pos: [9, 2, 0] }, { pos: [0, 1.6, -12] }, { pos: [0, 1.6, -22] }] },
+    light: { exposure: hour.exposure, adapt: hour.adapt, sun: hour.dir, sky: 1.9, lamps, box: [[-18.4, -1.3, -30], [18.4, 13, 10.6]], cell: .36, probes: [{ pos: [0, 2.2, 4] }, { pos: [-9, 2, 0] }, { pos: [9, 2, 0] }, { pos: [0, 1.6, -12] }, { pos: [0, 1.6, -22] }] },
   };
   const reset = () => { ride.on = ride.in = ride.end = false; ride.spot && (ride.spot.used = false); ride.rest = true; porter.root.position.set(REST.x - 1.45, 0, REST.z); porter.yaw = Math.PI / 2; porter.setPath(route, true); resident.root.position.set(8, 0, 7.2); resident.setPath([{ x: 1.8, z: 7.0 }, { x: .4, z: 4.0, face: 180, wait: 6 }, { x: 5, z: 3.0 }, { x: 12, z: 5.0, face: 180, wait: 5 }], true); push(); };
   reset();

@@ -28,9 +28,10 @@ async function collect(id) {
       for (const q of gr) { const m = ms[q.materialIndex]; if (m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) continue; const id = matOf(m); for (let i = q.start; i < q.start + q.count; i += 3) { for (const j of flip ? [0, 2, 1] : [0, 1, 2]) { v.fromBufferAttribute(P, I ? I.getX(i + j) : i + j).applyMatrix4(M); pos.push(v.x, v.y, v.z); } mi.push(id); } }
     }
   });
-  let sun = null; L.scene.traverse(o => { if (o.isDirectionalLight) sun = { dir: o.position.clone().sub(o.target.position).normalize().toArray(), light: ['r', 'g', 'b'].map(k => o.color[k] * o.intensity) }; });
+  let sun = null, sky = null; L.scene.traverse(o => { if (o.userData.sky) sky = o; if (o.isDirectionalLight) sun = { dir: o.position.clone().sub(o.target.position).normalize().toArray(), light: ['r', 'g', 'b'].map(k => o.color[k] * o.intensity) }; });
+  let S = null; if (sky?.userData.numbers) { const n = sky.userData.numbers(G.renderer); S = n; }
   const b64 = a => { const u = new Uint8Array(a.buffer), n = 0x8000; let s = ''; for (let i = 0; i < u.length; i += n) s += String.fromCharCode(...u.subarray(i, i + n)); return btoa(s); };
-  return { meta: { id, mats, sun, light: L.light }, pos: b64(new Float32Array(pos)), mi: b64(new Uint16Array(mi)) };
+  return { sky: S && b64(S.a), meta: { id, mats, sun, light: L.light, sky: S && [S.x, S.y] }, pos: b64(new Float32Array(pos)), mi: b64(new Uint16Array(mi)) };
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -40,7 +41,7 @@ async function collect(id) {
     await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', r => r.fulfill({ path: path.join(three, r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
     await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.minuit, null, { polling: 100 });
-    const r = await p.evaluate(collect, id); fs.writeFileSync(`${out}/${id}.json`, JSON.stringify(r.meta)); fs.writeFileSync(`${out}/${id}.pos`, Buffer.from(r.pos, 'base64')); fs.writeFileSync(`${out}/${id}.mi`, Buffer.from(r.mi, 'base64')); console.log(id, r.meta.mats.length, 'materials'); await p.close();
+    const r = await p.evaluate(collect, id); fs.writeFileSync(`${out}/${id}.json`, JSON.stringify(r.meta)); if (r.sky) fs.writeFileSync(`${out}/${id}.sky`, Buffer.from(r.sky, 'base64')); fs.writeFileSync(`${out}/${id}.pos`, Buffer.from(r.pos, 'base64')); fs.writeFileSync(`${out}/${id}.mi`, Buffer.from(r.mi, 'base64')); console.log(id, r.meta.mats.length, 'materials'); await p.close();
   }));
   await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,6 +4,7 @@ import { M, rng } from './materials.js';
 import { surface, plain, metric, picture, model, quality } from './assets.js';
 import { put, box, rbox, cyl, lathe, turned, tube, frameGeo, curve, panelled, noise2, sheet, fuse } from './shapes.js';
 import { drawing } from './props.js';
+import { now, nightSky } from './night.js';
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3, V2 = THREE.Vector2;
 const at = (o, x, y, z, parent, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; parent?.add(o); return o; };
@@ -50,7 +51,13 @@ export function railing(w, h, mat, x, y, z, parent, ry = 0) { // a run of balcon
 
 // ---------- building fronts ----------
 const STONE = ['#fbf1de', '#f1e6d2', '#efe9de', '#f7ead2', '#e9dfcd'];
-const PANES = () => plain('#ffffff', { map: rooms(), roughness: .06, envMapIntensity: 1.5 });
+// After dark some of the eight have somebody still up. The rest are black.
+const awake = (which) => drawing('veille' + which, 512, 512, (g) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); const all = rooms().image;
+  for (const i of which) { const x = (i % 4) * 128, y = (i >> 2) * 256; g.save(); g.beginPath(); g.rect(x, y, 128, 256); g.clip(); g.drawImage(all, (i % 4) * 256, (i >> 2) * 512, 256, 512, x, y, 128, 256); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(x + 70, y + 60, 4, x + 64, y + 110, 190); q.addColorStop(0, 'rgba(255,196,110,.95)'); q.addColorStop(.35, 'rgba(214,138,66,.6)'); q.addColorStop(1, 'rgba(70,34,12,.25)'); g.fillStyle = q; g.fillRect(x, y, 128, 256); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(20,10,5,.55)'; if (i % 3 !== 1) { g.fillRect(x + 78, y + 150, 34, 106); g.fillRect(x + 12, y + 196, 46, 60); } g.restore(); }
+});
+const PANES = () => plain('#ffffff', { map: rooms(), roughness: .06, envMapIntensity: 1.5, ...now.panes && { emissive: '#ffffff', emissiveMap: awake(now.panes), emissiveIntensity: now.win } });
 const wood = () => plain('#e4dfd3', { roughness: .6 });
 // A tall casement window standing on y: reveal, two leaves with glazing bars, and the room behind.
 function casement(w, h, k, stone, parent, x, y, z, deep = .26, bars = true) {
@@ -140,12 +147,12 @@ function shopfront(w, H, s, seed) {
   const x0 = xs[0] + .1, x1 = xs[1] - .1, ww = x1 - x0, cx = (x0 + x1) / 2, n = Math.max(1, Math.round(ww / 1.6));
   const bs = panelled(ww, base, .08, paint, [[.1, base - .09]], { cols: n * 2, stile: .08, faces: [1], parent: g }); bs.position.set(x0, 0, .13); box(ww, .05, .2, paint, cx, base, .12, g);
   for (let i = 1; i < n; i++) box(.045, head - base, .06, paint, x0 + ww * i / n, base, .13, g); box(ww, .04, .06, paint, cx, 2.25, .13, g);
-  panel(ww, head - base, glass, cx, (base + head) / 2, .12, g); const lit = s.lit ? 1.1 : .5;
+  panel(ww, head - base, glass, cx, (base + head) / 2, .12, g); const lit = (s.lit ? 1.1 : now.day ? .5 : .06) * (now.shop || 1);
   const inn = plain('#ffffff', { map: inside(kind), roughness: .8, emissive: '#ffffff', emissiveMap: inside(kind), emissiveIntensity: lit * .55 }), wall = plain(INSIDE[kind].wall, { roughness: .9, emissive: INSIDE[kind].wall, emissiveIntensity: lit * .25 });
   panel(W, head - .2, inn, 0, (head + .2) / 2 - .1, -D, g, [0, 0, Math.max(1, Math.round(W / 5)), 1]); for (const q of [-1, 1]) { const p = panel(D + .1, head, wall, q * W / 2, head / 2, -D / 2, g); p.rotation.y = -q * Math.PI / 2; } const fl = panel(W, D + .1, dark, 0, .01, -D / 2, g); fl.rotation.x = -Math.PI / 2; const ce = panel(W, D + .1, wall, 0, head, -D / 2, g); ce.rotation.x = Math.PI / 2;
   const sill = box(ww, .04, .55, M.wood('#b88a5c'), cx, base, -.2, g);
   for (let x = x0 + .25; x < x1 - .1; x += kind === 'books' ? .3 : .34) { const y = base + .04, z = -.12 - r() * .2; goods(kind, r, x, y, z, g); }
-  for (let i = 0; i < n * 2; i++) { const lx = x0 + ww * (i + .5) / (n * 2); cyl(.004, .004, .3, plain('#111'), lx, head - .3, -.35, g, 5); put(new THREE.SphereGeometry(.055, 10, 7), plain('#fff0d6', { emissive: '#ffcf90', emissiveIntensity: s.lit ? 7 : .2 }), lx, head - .34, -.35, g); }
+  for (let i = 0; i < n * 2; i++) { const lx = x0 + ww * (i + .5) / (n * 2); cyl(.004, .004, .3, plain('#111'), lx, head - .3, -.35, g, 5); put(new THREE.SphereGeometry(.055, 10, 7), plain('#fff0d6', { emissive: '#ffcf90', emissiveIntensity: s.lit ? 7 * (now.shop || 1) : now.day ? .2 : 0 }), lx, head - .34, -.35, g); }
   // the door, set back a little
   const d = at(new THREE.Group(), dx, 0, .02, g); box(dw, .08, .3, surface('stone', '#d8d0c0'), 0, 0, .05, d); for (const q of [-1, 1]) box(.09, 2.2, .05, paint, q * (dw / 2 - .045), .08, 0, d); box(dw, .1, .05, paint, 0, 2.2, 0, d); box(dw - .18, .62, .045, paint, 0, .08, 0, d); put(frameGeo(dw - .3, .42, [[0, 0], [.006, .008], [.02, .008], [.03, 0]]), paint, 0, .4, .023, d); panel(dw - .18, 1.5, glass, 0, 1.45, 0, d); box(dw, .04, .06, paint, 0, 2.7, 0, d); panel(dw, .42, glass, 0, 2.5, 0, d); tube([[-dw / 2 + .13, .95, .03], [-dw / 2 + .13, .97, .08], [-dw / 2 + .13, 1.38, .08], [-dw / 2 + .13, 1.4, .03]], .011, M.brass(), d, 24, 8);
   if (s.awning) awning(W - .15, s.awning, g, H - .35 - .62);
@@ -209,7 +216,8 @@ export function streetLamp() {
   // the four-sided lantern
   const L = at(new THREE.Group(), 0, 3.28, 0, g, Math.PI / 4), four = (rb, rt, h, y, mat, open = false) => { const q = new THREE.CylinderGeometry(rt * Math.SQRT2, rb * Math.SQRT2, h, 4, 1, open, Math.PI / 4); const b = q.toNonIndexed(); b.computeVertexNormals(); return put(metric(b), mat, 0, y + h / 2, 0, L); };
   four(.06, .1, .05, 0, m); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a) * Math.SQRT2, s = Math.sin(a) * Math.SQRT2; tube([[c * .1, .05, s * .1], [c * .19, .5, s * .19]], .009, m, L, 1, 6); }
-  const gl = four(.1, .19, .45, .05, plain('#f4ead0', { transparent: true, opacity: .35, roughness: .15, side: THREE.DoubleSide, depthWrite: false }), true); gl.castShadow = false; four(.205, .2, .03, .5, m); four(.2, .07, .16, .53, m); four(.09, .075, .06, .69, m); turned([[0, 0], [.03, 0], [.02, .03], [.035, .06], [.01, .1], [0, .13]], m, 0, .75, 0, L, 14); put(new THREE.SphereGeometry(.045, 14, 10), plain('#fff4dd', { roughness: .3 }), 0, .26, 0, L); cyl(.012, .012, .16, m, 0, .05, 0, L, 8);
+  const on = now.lamps; g.userData.lantern = true;
+  const gl = four(.1, .19, .45, .05, plain('#f4ead0', { transparent: true, opacity: .35, roughness: .15, side: THREE.DoubleSide, depthWrite: false, ...on && { emissive: '#ffae5a', emissiveIntensity: 2.4 } }), true); gl.castShadow = false; four(.205, .2, .03, .5, m); four(.2, .07, .16, .53, m); four(.09, .075, .06, .69, m); turned([[0, 0], [.03, 0], [.02, .03], [.035, .06], [.01, .1], [0, .13]], m, 0, .75, 0, L, 14); put(new THREE.SphereGeometry(on ? .06 : .045, 14, 10), plain('#fff4dd', { roughness: .3, ...on && { emissive: '#ffc27a', emissiveIntensity: 40 } }), 0, .26, 0, L); cyl(.012, .012, .16, m, 0, .05, 0, L, 8);
   return fuse(g);
 }
 const posters = (kind, i) => drawing('poster' + kind + i, 512, 768, (x) => {
@@ -266,7 +274,9 @@ export function scooter(color = '#93b3bd') {
 }
 
 // ---------- the sky ----------
+// o: the level's hour from night.js, or { sun } for the painted daytime sky
 export function sky(scene, o = {}) {
+  if (o.sky) return nightSky(scene, o, quality.low);
   const map = picture('art/pictures/sky.webp', { wrap: true }), m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, depthWrite: false, fog: false }));
   m.material.color.setScalar(2.6); if (o.sun) m.rotation.y = Math.atan2(o.sun[0], o.sun[2]); /* the painted sun sits at +z */ m.renderOrder = -1; m.frustumCulled = false; m.userData.sky = true; m.userData.dynamic = true; scene.add(m); return m;
 }
