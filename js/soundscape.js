@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import APARTMENT from '../data/apartment.js';
 
-const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0, smash: 2, china: 2, clang: 2, card: 2, rip: 0 };
+const FILES = { wood: 4, carpet: 4, concrete: 4, bird: 5, cup: 2, glass: 2, soft: 2, creak: 2, meow: 0, crowd: 0, clock: 0, bell: 0, typing: 0, eat: 0, leaves: 0, open: 0, close: 0, latch: 0, thud: 0, land: 0, ding: 0, paper: 0, page: 0, dog: 0, scratch: 0, smash: 2, china: 2, clang: 2, card: 2, rip: 0,
+  mew: 5, cross: 5, growl: 3, hiss: 3, yowl: 2, trill: 4, purr: 0, sneeze: 0 };
 // How long each place rings, how dull it sounds, how loud the city is, and what else is there: [sound, x, y, z, loudness, seconds between, or 0 for a loop]
 const PLACES = {
   home: { ring: .45, wet: .16, city: .035, muffle: 420, things: [['clock', .8, 1.3, 2.2, .16, 0], ['bird', 3, 2, -6, .10, 9], ['dog', -9, -8, -14, .06, 47], ['bell', 8, -12, -8, .05, 38]] },
@@ -76,6 +77,6 @@ export class Soundscape {
     // footsteps
     for (const h of new Set([...(level.humans || []), ...(level.people || [])])) { if (!h.root.visible || h.speed < .15) continue; const half = Math.floor(h.phase * 2), was = this.steps.get(h); this.steps.set(h, half); if (was == null || was === half) continue; const q = h.root.position; this.clip(this.floor(q), { at: [q.x, q.y + .05, q.z], gain: .42 * Math.min(1.2, .6 + h.speed * .35), near: 1.5, rate: (h.look.height || 1) < .8 ? 1.2 : .9 + Math.random() * .14 }); }
     // Pépin: soft pads, with a hint of claw on a hard floor
-    const P = game.player, C = P.cat, n = Math.floor(C.gait * 4); if (n !== this.paw) { this.paw = n; if (!P.arc && !game.carrying && C.speed > .1 && C.root.visible) { const f = this.floor(P.pos), run = Math.min(1, C.speed / 2.4) * (P.sneaking ? .25 : 1); this.clip('soft', { at: P.pos.toArray(), gain: .10 * (.35 + run), near: .8, rate: 1.7 + Math.random() * .4, low: 1400 }); if (f !== 'carpet') this.clip(f, { at: P.pos.toArray(), gain: .055 * run, near: .8, rate: 2.1 + Math.random() * .4 }); } }
+    const P = game.player, C = P.cat, n = Math.floor(C.gait * 4); if (n !== this.paw) { this.paw = n; if (!P.arc && !game.carrying && C.speed > .1 && C.root.visible) { const f = this.floor(P.pos), run = Math.min(1, C.speed / 2.4) * (P.sneaking ? .25 : 1 + (C.anger || 0) * .8); this.clip('soft', { at: P.pos.toArray(), gain: .10 * (.35 + run), near: .8, rate: 1.7 + Math.random() * .4, low: 1400 }); if (f !== 'carpet') this.clip(f, { at: P.pos.toArray(), gain: .055 * run, near: .8, rate: 2.1 + Math.random() * .4 }); } }
   }
 }

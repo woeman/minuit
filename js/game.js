@@ -31,6 +31,8 @@ import { Lure } from './lure.js';
 import { Hiding } from './hiding.js';
 import { record } from './record.js';
 import { hide } from './keepsakes.js';
+import { Temper } from './temper.js';
+import { NOISES } from './cat-noises.js';
 
 const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare, quai, toits };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
@@ -45,7 +47,8 @@ export class Game {
     this.rig = new CamRig(this.camera);
     this.cat = new Cat(this.loadLook());
     this.player = new Player(this.cat);
-    this.player.onSound = n => this.sound(n);
+    this.player.onSound = n => { this.sound(n); if (n !== 'pad') this.temper.jumped(n); };
+    this.temper = new Temper(this);
     this.time = 0; this.mode = 'title'; this.watch = false;
     this.anims = []; this.lineQ = []; this.lineT = 0; this.cut = null;
     this.stats = this.freshStats();
@@ -191,7 +194,7 @@ export class Game {
   }
   // Pépin gives his opinion of something French nearby.
   judge(key) {
-    this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.posePlay('scorn', 2.6);
+    this.say('judge:' + key); this.level.cilla?.judged(key); this.stats.judged.add(key); this.temper.vex(.14); this.posePlay('scorn', 2.6);
   }
   // Something of his own, found.
   keep(id) { this.say('find:' + id, { now: true }); this.sound('chime'); this.posePlay('tilt', 3); if (!this.watch) record.find(id); }
@@ -202,11 +205,12 @@ export class Game {
   // M: a meow to everyone else, and another complaint about French from him, every single time.
   // He talks over himself, but lets a person finish: he needs something to complain about.
   moan() {
-    this.meow(); this.stats.moans++; this.level.life?.heard(); this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow);
-    this.remark(this.level.mischief?.muffled() || this.deal()); this.level.cilla?.heard();
+    const secs = this.meow(); this.stats.moans++; this.level.life?.heard(); this.lure.call(); if (this.mode === 'play') this.senses.noise(NOISE.meow);
+    this.remark(this.level.mischief?.muffled() || this.deal(), Math.max(.45, this.temper.words(secs))); this.level.cilla?.heard();
   }
-  remark(en) {
-    const line = { who: 'pepin', en, moan: true };
+  // lead: how long a noise he has just made goes on before the words
+  remark(en, lead = .45) {
+    const line = { who: 'pepin', en, moan: true, lead };
     this.lineQ = this.lineQ.filter(l => !l.moan); this.lineQ.unshift(line);
     if (this.lineT <= 0 || this.speaker === 'pepin') {
       const l = this.line;   // cut off before it could be read: he comes back to it
@@ -250,20 +254,21 @@ export class Game {
     // people: French, with an English subtitle. Pépin and Cilla: their own words, as they come.
     const cat = !l.fr, text = words(l);
     this.ui.say({ who: WHO[l.who] || l.who, text, sub: cat ? '' : l.en, cat, id: l.who });
-    // The recording sets the pace; without one, the time it takes to read. A moan starts with the meow itself.
-    const secs = this.audio?.voicesOn === false ? 0 : spoken(l), delay = l.moan && l.who === 'pepin' ? .45 : 0;
+    // The recording sets the pace; without one, the time it takes to read. A cat noise comes before the words.
+    const secs = this.audio?.voicesOn === false ? 0 : spoken(l), delay = l.who === 'pepin' ? l.lead ?? this.temper.before() : 0;
     speak(l.who, secs || .4 + text.length * .055, l.of || l);
-    this.lineT = secs ? Math.max(1.4, delay + secs + .3) : Math.max(1.9, text.length * .05 + 1);
+    this.lineT = secs ? Math.max(1.4, delay + secs + .3) : Math.max(1.9, text.length * .05 + 1 + (l.moan ? 0 : delay));
     if (secs) {
       const from = cat ? null : [...(this.level.humans || []), ...(this.level.people || [])].find(h => h.id === l.who);
       this.audio?.voice.say(l, { delay, from, started: s => { this.lineT = Math.max(this.lineT, s + .3); speak(l.who, s); } });
-    } else { this.audio?.voice.hush(); if (l.who === 'pepin' && Math.random() < .5) this.sound('grumble'); }
+    } else { this.audio?.voice.hush(); if (l.who === 'pepin' && !delay && Math.random() < .5) this.sound('grumble'); }
   }
   objective(o) { this.ui.objective(o); }
   sound(n) { this.audio?.play(n); }
   meow(quiet) {
-    this.sound('meow');
-    if (!quiet && !this.player.posed && this.mode === 'play') { this.player.posed = this.posing = true; this.cat.setPose('meow', 9); setTimeout(() => { if (this.cat.poseName === 'meow') this.player.posed = false; }, 700); }
+    const [kind, secs] = this.temper.complain(), pose = NOISES[kind].pose;
+    if (!quiet && !this.player.posed && this.mode === 'play') { this.player.posed = this.posing = true; this.cat.setPose(pose, 9); setTimeout(() => { if (this.cat.poseName === pose && !this.temper.act) this.player.posed = false; }, Math.max(700, Math.min(1300, secs * 1000))); }
+    return secs;
   }
 
   // ---------- cutscenes and camera shots ----------
@@ -440,7 +445,7 @@ export class Game {
   _whoSaidThat(who) {
     const h = (this.level?.people || this.level?.humans || []).find(h => h.id === who && h.root.visible); if (!h || this.carrying) return;
     const at = h.root.position.clone(); if (at.distanceTo(this.player.pos) > 6) return;
-    at.y += 1.5 - (h.crouch || 0); this.cat.notice(at, .9);
+    at.y += 1.5 - (h.crouch || 0); this.cat.notice(at, .9); this.temper.vex(this.line.called ? .26 : .12);
   }
 
   // ---------- the ending ----------
@@ -449,6 +454,7 @@ export class Game {
     c.removeFromParent(); owner.chest.add(c);
     this.player.posed = true; this.player.locked = true; this.cat.setPose('disgust', 3);
     this.carrying = true; this._inArms();
+    this.temper.heat = 1; if (!this.hush) this.temper.noise('growl');
   }
   // Back on the floor, at a place in the level.
   putDown(x, y, z, rot) {
@@ -522,13 +528,15 @@ export class Game {
       }
       if (C.i >= C.steps.length && (C.ended || !C.intro)) this.cut = null;
     }
+    this.temper.update(dt);
     if (this.mode === 'caught') { L.update?.(dt * .1); this.cat.update(dt * .2, {}); return; }
     if (this.mode === 'end' || this.mode === 'title') { L.update?.(dt); this.player.update(dt, { x: 0, y: 0 }, this.rig.yaw, L.world); this._inArms(); if (this.rig.fixed) this.rig.fixed(dt); return; }
 
     // controls: the player's, or the autopilot's in watch mode
     let ctrl = { x: 0, y: 0 };
     const auto = this.watch && this.autopilot && (this.mode === 'play' || this.mode === 'mirror');
-    if (auto) ctrl = this.autopilot.update(dt, this);
+    if (auto && this.temper.holding) ctrl = { x: 0, y: 0 };
+    else if (auto) ctrl = this.autopilot.update(dt, this);
     else if (this.mode === 'play') { const m = I.move(); ctrl = { x: m.x, y: m.y, jump: I.jump, sneak: this._creep(I, m), sprint: I.sprint, dash: I.dash, act: I.act }; }
     if (this.mode === 'mirror') {
       if (!this.watch) {
