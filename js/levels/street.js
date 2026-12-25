@@ -238,7 +238,7 @@ export function build(game) {
     { go: [.45, -1.45] }, { until: g => unseen(g, 4.5), sneak: true },
     { go: [4.7, -1.3] }, { go: [4.85, -2.25] },
     { until: g => g.level.bus.phase === 'open' && g.level.bus.t > 2.2 && g.level.bus.t < 4.6 && unseen(g, 3), sneak: true },
-    { go: [5.3, -1.75] }, { go: [7.0, -1.8] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
+    { go: [5.3, -1.45] }, { go: [7.25, -1.45] }, { go: [7.6, -3.4] }, { go: [MID, -3.95] }, { wait: 3 },
   ];
   return level;
 }
