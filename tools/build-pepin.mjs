@@ -180,6 +180,7 @@ function put(p, n, comb, bones, fur, tint) {
   let left = 255; bones.forEach((b, i) => { const w = i === 3 ? left : Math.min(left, Math.round(b[1] / s * 255)); left -= w; out.bone.push(B[b[0]]); out.weight.push(w); });
   out.fur.push(...fur); out.tint.push(...tint);
 }
+const PUFF = 1.28;             // how fluffy he is, over the length of a normal coat
 const FUR = [16, 13, 12];     // skin under the fur (sRGB)
 
 // Body: each stretch of bone, how thick he is there, which way the fur lies and how long it is.
@@ -232,6 +233,7 @@ for (let i = 0; i < Bd.P.length; i += 3) {
   if (/upper|fore/.test(main)) len += .007 * step(.2, -.8, n.z);
   const inner = /thigh|shin|upper|fore/.test(main) ? step(.35, 1, -n.x * Math.sign(p.x)) : 0;
   len *= 1 - inner * .45;
+  len *= PUFF;
   let ao = 0; for (const h of [.008, .02, .04]) ao += clamp(body(p.x + n.x * h, p.y + n.y * h, p.z + n.z * h) / h) / 3;
   const under = /paw/.test(main) && n.y < -.6;
   const sock = /bpaw|fpaw/.test(main) || (/meta|fore/.test(main) && p.y < .05);
@@ -260,10 +262,10 @@ for (let i = 0; i < Hd.P.length; i += 3) {
   const nose = ell(ax, h.y, h.z, 0, -.0074, .0489, .0060, .0046, .0047) < .0006 && h.z > .0464 && h.y > -.0129 + ax * .5 && h.y < -.0036 && !inMouth;
   const socket = al < .02 && eyeD < .0035 && h.z > .015;
   const rim = eyeD < .004 && h.z > .015 ? step(.16, .03, al) : 0;
-  let len = lerp(.0050, .0150, step(.034, -.004, h.z));
-  len = lerp(len, .034, step(.020, .040, ax) * step(.032, .002, h.z) * step(.020, -.006, h.y));  // cheek ruff
-  len = lerp(len, .036, step(-.01, -.04, h.z) * step(.035, .005, h.y));
-  len = lerp(len, .0085, step(-.014, -.026, h.y) * step(.012, .03, h.z));                          // chin
+  let len = lerp(.0060, .0210, step(.034, -.004, h.z));
+  len = lerp(len, .047, step(.018, .040, ax) * step(.032, .002, h.z) * step(.020, -.006, h.y));  // cheek ruff
+  len = lerp(len, .046, step(-.01, -.04, h.z) * step(.035, .005, h.y));
+  len = lerp(len, .0110, step(-.014, -.026, h.y) * step(.012, .03, h.z));                          // chin
   len *= 1 - away * .6;
   len = lerp(.0012, len, step(.0005, .0055, gape(ax, h.y, h.z)));   // short at the lips
   if (nose || inMouth || socket) len = 0;
