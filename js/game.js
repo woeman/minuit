@@ -15,6 +15,7 @@ import * as office from './levels/office.js';
 import * as metro from './levels/metro.js';
 import * as boulangerie from './levels/boulangerie.js';
 import * as gare from './levels/gare.js';
+import * as toits from './levels/toits.js';
 import { ATTEMPTS, attempt } from './attempts.js';
 import { Look } from './look.js';
 import { wardrobe } from './wardrobe.js';
@@ -23,7 +24,7 @@ import { settle, wantModels, quality } from './assets.js';
 import { everyoneHere, getReady, rest } from './speed.js';
 import { MAYBE } from './life/lines.js';
 
-const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare };
+const LEVELS = { home, lobby, street, bus: busRide, office, metro, boulangerie, gare, toits };
 const CAUGHT_LINE = { 'Mme Lefèvre': 'caughtC', 'M. Garnier': 'caughtR', 'le facteur': 'caughtP', 'une passante': 'caughtS', 'un étudiant': 'caughtS', 'Théo': 'caughtO' };
 const FIRST_ATTEMPT = 47;   // he has been at this a while
 
@@ -69,9 +70,10 @@ export class Game {
     const my = this.opening = (this.opening || 0) + 1;   // if another level is asked for meanwhile, that one wins
     this.loading = true;
     wantModels(LEVELS[id].MODELS || []);
-    const [gi] = await Promise.all([this.look.light(id), settle(), loadPerson('owner').catch(() => { })]);
+    const [baked] = await Promise.all([LEVELS[id].OWN_LIGHT ? null : this.look.light(id), settle(), loadPerson('owner').catch(() => { })]);
     if (my !== this.opening) return;
     this.load(id, opts);
+    const gi = this.level.light?.volume ? this.level.light.volume() : baked;   // out under the open sky a level works out its own bounced light
     await settle(); if (!opts.backdrop) await everyoneHere(this.level);
     if (my !== this.opening) return;
     this.cat.root.userData.fur = this.cat.root.userData.dynamic = true; this.level.hideFromProbes = [this.cat.root];
@@ -83,7 +85,7 @@ export class Game {
     this.loading = false;
     then?.();
     const parts = this.plan.levels, next = parts[parts.indexOf(id) + 1];   // fetch the next part while this one is played
-    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
+    if (next && parts.includes(id)) { wantModels(LEVELS[next].MODELS || []); if (!LEVELS[next].OWN_LIGHT) this.look.light(next); loadPerson('owner', wardrobe.plan(next)).catch(() => { }); }
   }
   load(id, opts = {}) {
     if (this.mode === 'mirror') this.ui.mirror(false);
@@ -342,16 +344,16 @@ export class Game {
     if (line.called) this.stats.called.add(line.called);
     // Théo picks him up and takes a photo of the two of them; anyone else takes one
     // of the moment, from just behind them
-    const P = this.player.pos, E = h.eye;
+    const P = this.player.pos, E = h.eye, base = this.level.heights ? P.y : 0;   // heights: the floor is not all at 0
     const dir = new THREE.Vector3().subVectors(P, E).setY(0).normalize();
-    const cam = new THREE.PerspectiveCamera(48, 4 / 3, .03, 200);
+    const cam = new THREE.PerspectiveCamera(48, 4 / 3, .03, 600);
     if (own) {
       const o = h.root.position, f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw));
       h.setPath([]); h.lookAt = null; h.carry = true; h.first = true; this.carry(h); h.update(0); this.cat.update(0);
-      cam.position.set(o.x + f.x * 1.4 + f.z * .35, 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, 1.42, o.z + f.z * .1);
+      cam.position.set(o.x + f.x * 1.4 + f.z * .35, o.y + 1.66, o.z + f.z * 1.4 - f.x * .35); cam.lookAt(o.x + f.x * .1, o.y + 1.42, o.z + f.z * .1);
     } else {
-      cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, .55, P.z - dir.z * 1.3 - dir.x * .35);
-      cam.lookAt(P.x, .18, P.z);
+      cam.position.set(P.x - dir.x * 1.3 + dir.z * .35, base + .55, P.z - dir.z * 1.3 - dir.x * .35);
+      cam.lookAt(P.x, base + .18, P.z);
     }
     const photo = this.snapshot(cam, 640, 480);
     this.sound('caught');
@@ -393,16 +395,16 @@ export class Game {
   }
   // Every capture ends the same way: Théo carries him back to where he started, delighted, and Pépin is not.
   broughtBack(L) {
-    const R = L.returned, S = L.spawn, o = L.owner, [fx, fz] = R.from, a = Math.atan2(S.x - fx, S.z - fz);
+    const R = L.returned, S = L.spawn, o = L.owner, [fx, fz] = R.from, y = R.y || 0, a = Math.atan2(S.x - fx, S.z - fz);
     const dx = Math.sin(a), dz = Math.cos(a), at = [S.x - dx * .55, S.z - dz * .55];
     return [
       { t: 0, fn: () => {
-        o.root.visible = true; o.blind = true; o.root.position.set(fx, 0, fz); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
+        o.root.visible = true; o.blind = true; o.root.position.set(fx, y, fz); o.yaw = a; o.faceTo = null; o.lookAt = null; o.carry = true; o.walk = .95;
         o.setPath([{ x: at[0], z: at[1] }]); this.carry(o); this.cat.setPose('disgust', 20);
-        this.camShot(R.cam, [at[0] - dx * .3, 1.12, at[1] - dz * .3], { slide: [0, 0, 0] });
+        this.camShot(R.cam, [at[0] - dx * .3, y + 1.12, at[1] - dz * .3], { slide: [0, 0, 0] });
       } },
       { t: .7, fn: () => this.say(R.line) },
-      { t: 4.4, hush: true, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, .55, S.z], { slide: [0, 0, 0] }); } },
+      { t: 4.4, hush: true, fn: () => { o.carry = null; o.crouch = 0; o.reach = .8; this.putDown(S.x, S.y, S.z, S.rot); this.cat.setPose('scorn', 6); this.player.posed = true; this.camShot(R.cam, [S.x, y + .55, S.z], { slide: [0, 0, 0] }); } },
       { t: 5.2, fn: () => { o.reach = 0; o.walk = 1.3; o.setPath([{ x: fx, z: fz }]); } },
       { t: 6.6, fn: () => { o.root.visible = false; o.blind = false; o.setPath([]); this.player.posed = false; L.afterReturn?.(); this.endIntro(); } },
     ];

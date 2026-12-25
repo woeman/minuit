@@ -19,7 +19,7 @@ const run = (G, secs, each) => { for (let t = 0; t < secs; t += 1 / 30) { G.upda
 const free = (G) => G.mode === 'play' && !G.player.locked && !G.player.posed && !G.carrying && G.cat.root.parent === G.level.scene;
 
 // skipping the opening of each level, straight away and half way through
-const NEW = ['metro', 'boulangerie', 'gare'], PLACES = ['home', 'lobby', 'street', 'office', ...NEW];
+const NEW = ['metro', 'boulangerie', 'gare', 'toits'], PLACES = ['home', 'lobby', 'street', 'office', ...NEW];
 for (const id of PLACES) for (const at of [0, 3, 9]) {
   const G = make(); G.load(id); run(G, at); G.skipCut(); run(G, .5);
   check(free(G), `${id}: opening skipped after ${at} s, he can move`);
