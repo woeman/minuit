@@ -47,13 +47,15 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/lines.js` | Every line in the game: the French with its subtitle and what Pépin mutters about it, the things he can judge, and the moans behind the meow button. Add an ad lib to a list there and it is in the game. |
 | `js/attempts.js`, `js/lines-attempts.js` | The list of escape plans and which levels each is made of, and the words for the newer ones. |
 | `js/rail.js`, `js/station.js`, `js/bread.js` | What the newer levels are built from: the Métro train and luggage trolley; the station's roof, trains and signs; the bakery's bread, ovens and van. |
+| `js/mischief.js` | Pépin's bad behaviour, ready to use in any level: knocking things off, scratching, stealing cheese, boxes to sit in or go about under, and who turns to look. |
+| `js/mischief-props.js`, `js/mischief-lines.js` | The things he breaks, steals and hides in; what he says about each, and what it costs Théo. |
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Watch me play": plays each level from a list of steps kept in the level file. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |
 | `manifest.webmanifest`, `sw.js`, `js/install.js`, `icons/` | What makes the page installable as an app and playable offline. |
-| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
+| `tools/` | Checks that run without a browser: `sim.mjs` plays a whole escape in watch mode (add `metro`, `boulangerie` or `gare` for the others), `story-check.mjs` checks that every French line gets an answer and that he is always carried back, `playtest-check.mjs` makes sure the problems found by playtesting stay fixed (getting stuck, going through walls, being caught after getting away), `jump-check.mjs` tests his jumps, `mischief-check.mjs` tries every bit of mischief, `raster.mjs` draws rough test pictures of the cat and levels. Run `sh tools/sync.sh` first; it copies the game and three.js into `/tmp/mt`. |
 
 ## Keeping it smooth
 

@@ -12,6 +12,8 @@ import { sky } from '../town.js';
 import { HOME_MODELS } from '../props.js';
 import { dalesPicture } from '../yorkshire.js';
 import { UI } from '../lines.js';
+import { Mischief } from '../mischief.js';
+import * as Props from '../mischief-props.js';
 
 export const MODELS = [...HOME_MODELS];
 
@@ -67,24 +69,10 @@ export function build(game) {
   const ct = it.coffeeTable, glass = ct?.tag?.glass;
   const spots = [];
   const spot = (x, y, z, r, label, fn, once = true) => spots.push({ pos: new THREE.Vector3(x, y, z), r, label, fn, once, used: false });
-  if (glass) {
-    const gp = new THREE.Vector3(); glass.getWorldPosition(gp);
-    spot(gp.x, .43, gp.z, .45, 'Shove t\u2019glass off', () => {
-      game.say('glass');
-      const t0 = game.time, start = glass.position.clone();
-      game.anim(t => { // tip over the edge and fall
-        const k = Math.min(1, (game.time - t0) / .9);
-        glass.rotation.z = -k * 1.6; glass.position.x = start.x + k * .22; glass.position.y = start.y - Math.max(0, k - .3) / .7 * .43;
-        return k < 1;
-      });
-      game.sound('clink');
-    });
-  }
   if (it.bowls) spot(it.bowls.x, 0, it.bowls.z, .5, 'Eat, under protest', () => { game.say('bowl'); game.posePlay('loaf', 2.5); game.sound('crunch'); });
   spot(1.6, 0, .45, .7, 'Look out o\u2019 t\u2019window', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
   spot(4.4, 0, .45, .7, 'Look out o\u2019 t\u2019window', () => { game.say('window'); game.posePlay('sit', 3); game.sound('coo'); });
   if (it.bed) spot(it.bed.x, .6, it.bed.z, 1.1, 'Have a kip', () => { game.say('bed'); game.posePlay('curl', 4); game.sound('purr'); });
-  if (it.sofa) spot(it.sofa.x - .5, 0, it.sofa.z, .7, 'Scratch t\u2019settee', () => { game.say('scratch'); game.posePlay('stretch', 2); game.sound('scratch'); });
   if (it.recordCabinet) spot(it.recordCabinet.x, .7, it.recordCabinet.z, .6, 'Look at t\u2019picture', () => { game.say('record'); game.posePlay('tilt', 2.5); });
   // French things to turn his nose up at
   spots.push(...[['fire', .75, 2.3], ['books', 1.7, 4.0], ['guitar', 5.35, 2.95], ['tree', 5.1, .95], ['fridge', 2.85, 7.05], ['toilet', 8.0, 6.9], ['bath', 9.85, 6.4], ['brolly', 6.05, 7.3], ['coats', 6.7, 7.2]].map(([k, x, z]) => game.judgeSpot(k, x, z)));
@@ -94,6 +82,22 @@ export function build(game) {
   spots.push({ pos: new THREE.Vector3(handleW.x, 0, handleW.z - .4), r: .55, label: 'Complain at t\u2019door', fn: () => { game.say('tooHigh'); game.meow(); game.objective(UI.objDoor); }, once: false, used: false, floorOnly: true, when: () => !level.flags.open });
   spots.push({ pos: new THREE.Vector3(Math.min(handleW.x - .15, 4.75), .84, handleW.z - .2), r: .35, label: 'Jump for t\u2019handle', fn: () => openDoor(), once: true, used: false, key: 'handle' });
   level.spots = spots;
+
+  // Things to break, scratch, nick and hide in.
+  const crimes = new Mischief(game, level);
+  if (glass) crimes.knock({ id: 'glass', obj: glass, out: [1, 0], edge: .19, kind: 'glass', breaks: 12, spill: ['#8fa3a3', .13, .3], labels: ['Nudge t\u2019glass', 'Bit more', 'Off it goes'] });
+  crimes.knock({ id: 'tower', obj: Props.tower(), at: [.36, 1.08, 2.02], out: [1, 0], edge: .11, stand: [0, 1], kind: 'metal', labels: ['Nudge t\u2019Eiffel Tower', 'Topple it'] });
+  const ledge = Props.cockShelf(.54, .28); scene.add(ledge); ledge.position.set(5.8, 1.62, 1.36); ledge.rotation.y = -Math.PI / 2;
+  world.add([5.66, 1.58, 1.09], [5.94, 1.62, 1.63], 'shelf');
+  crimes.knock({ id: 'cockerel', obj: Props.cockerel(), at: [5.77, 1.62, 1.54], rot: -90, out: [-1, 0], edge: .11, stand: [0, -1], breaks: 16, labels: ['Prod t\u2019cockerel', 'Prod it again', 'See if it flies'] });
+  crimes.knock({ id: 'perfume', obj: Props.perfume(), at: [4.42, .84, 7.71], rot: 180, out: [0, -1], edge: .08, stand: [-1, 0], kind: 'glass', breaks: 12, spill: ['#c98a3a', .15, .34], labels: ['Nudge t\u2019perfume', 'Off it goes'] });
+  crimes.knock({ id: 'wine', obj: Props.wine(), at: [.75, .9, 7.52], rot: 180, out: [0, -1], edge: .15, kind: 'glass', breaks: 18, spill: ['#2a0209', .4, .9], labels: ['Nudge t\u2019wine', 'Bit more', 'Last orders'] });
+  crimes.knock({ id: 'maquette', obj: Props.maquette(), at: [7.24, .78, 4.05], out: [0, -1], edge: .13, stand: [1, 0], kind: 'card', breaks: 18, labels: ['Nudge his homework', 'Bit more', 'Demolish it'] });
+  if (it.sofa) crimes.scratch({ id: 'sofa', on: it.sofa.obj, from: [2.92, 2.98], to: [3.2, 2.98], label: 'Scratch t\u2019settee' });
+  if (it.armchair) crimes.scratch({ id: 'armchair', on: it.armchair.obj, from: [2.2, .85], to: [1.7, 1.08], label: 'Scratch t\u2019armchair' });
+  { const b = Props.cheeseBoard(); b.position.set(2.28, .9, 7.62); b.rotation.y = Math.PI + .25; scene.add(b); b.updateMatrixWorld(true);
+    const p = b.localToWorld(new THREE.Vector3(-.075, .016, .014)); crimes.steal({ id: 'camembert', cheese: 'camembert', line: 'nick', at: p.toArray(), rot: 194, floor: .9, label: 'Nick t\u2019cheese' }); }
+  crimes.sitBox({ at: [4.75, 2.4], rot: 90 });
 
   function openDoor() {
     const P = game.player;
@@ -165,18 +169,20 @@ export function build(game) {
   // The end of every escape: the two of them on the sofa, and only one of them pleased about it.
   level.homecoming = [
     { t: 0, fn: () => {
+      crimes.restore();
       const s = it.sofa, P = game.player;
       owner.carry = null; owner.look = { ...owner.look, hands: null }; owner.crouch = .43; owner.seat = .43; owner.root.position.set(s.x - .08, 0, s.z + .42); owner.yaw = owner.faceTo = -Math.PI / 2; owner.root.visible = true;
       P.place(s.x - .12, .43, s.z - .3, -78); P.posed = P.locked = true; game.cat.setPose('sulk', 50);
       owner.lookAt = P.pos.clone().setY(.18); game.camShot([s.x - 1.35, .86, s.z - .85], [s.x, .7, s.z + .02], { slide: [.1, -.02, .05] });
     } },
-    { t: 1.4, fn: () => { game.say(game.plan?.home || 'coda1'); owner.reach = .55; } },
+    { t: 1.4, fn: () => { if (game.stats.mischief.size > 1) game.say('damage'); game.say(game.plan?.home || 'coda1'); owner.reach = .55; } },
     { t: 3.4, hush: true, fn: () => { owner.reach = .1; } },   // out of the way of the photo
-    { t: 4.3, fn: () => game.finish() },
+    { t: 4.3, hush: true, fn: () => game.finish() },
   ];
 
+  const free = g => !g.player.locked && !g.player.arc;
   level.update = (dt) => {
-    owner.update(dt); for (const s of shafts) s.tick(game.time);
+    owner.update(dt); for (const s of shafts) s.tick(game.time); crimes.update(dt);
     if (!level.flags.hanging && Math.abs(doorTarget.v - front.open) > .001) setDoor(front.open + (doorTarget.v - front.open) * Math.min(1, dt * 3));
     // the mirror only reflects when Pépin is near, to keep phones smooth
     if (reflector) reflector.visible = game.mode === 'mirror' || game.camera.position.distanceTo(mirrorSpot) < 3.2 && game.camera.position.z > mirrorSpot.z - .2;
@@ -188,10 +194,9 @@ export function build(game) {
   level.autopilot = [
     { wait: .8 },
     { go: [5.0, 4.0] }, { go: [4.5, 3.85] }, { go: [3.0, 3.75] }, { go: [2.92, 3.1] },
-    { jump: [2.62, .43, 2.42] }, { wait: .4 }, { act: true }, { wait: 1.6 },
-    { go: [2.35, 2.55], r: .2 }, { wait: .3 },
-    { fn: g => g.player.jumpTo(new THREE.Vector3(2.0, 0, 2.95)) }, { wait: .9 },
-    { go: [3.2, 3.7] }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 9.5 },
+    { jump: [2.62, .43, 2.42] }, { wait: .4 }, ...[0, 1, 2].flatMap(() => [{ act: true }, { wait: .1 }, { until: free }, { wait: .15 }]), { wait: 1.4 },
+    { jump: [2.9, 0, 2.95] }, { wait: .3 }, { act: true }, { wait: .1 }, { until: free }, { wait: .6 }, { act: true }, { wait: .1 }, { until: free }, { wait: .8 },
+    { go: [2.95, 3.6] }, { go: [4.7, 3.6] }, { go: [4.75, 2.95] }, { act: true }, { wait: 4.6 }, { act: true }, { wait: .9 }, { go: [4.7, 4.35] }, { go: [5.83, 5.33] }, { act: true }, { wait: 9.5 },
     { fn: g => g.exitMirror() }, { wait: .5 },
     { go: [4.9, 6.1] }, { go: [4.2, 7.0] }, { wait: .3 },
     { jump: [3.68, .5, 7.1] }, { wait: .4 },

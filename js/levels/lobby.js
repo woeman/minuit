@@ -9,6 +9,8 @@ import { run, railing } from '../town.js';
 import { M } from '../materials.js';
 import { surface, plain, metric } from '../assets.js';
 import { UI } from '../lines.js';
+import { Mischief } from '../mischief.js';
+import * as Props from '../mischief-props.js';
 
 export const MODELS = ['chair.dining', 'plant.table', 'decor.vase-brass'];
 const X0 = -3, X1 = 3, Z0 = 0, Z1 = 12, C = 4.2;
@@ -218,6 +220,13 @@ export function build(game) {
   // carried in off the street and set down at the foot of the stairs
   level.returned = { from: [-.3, 4.6], line: 'backHome', cam: [-.35, 1.0, 10.35] };
   level.spots = [['boxes', -2.35, 4.4], ['lift', 1.2, 9.3], ['loge', 1.45, 4.4], ['pram', 1.75, 8.0]].map(([k, x, z]) => game.judgeSpot(k, x, z));
+  // A game of boules left on the bench (they roll, and Madame Lefèvre can't help looking), somebody's shopping, and a delivery.
+  const crimes = new Mischief(game, level);
+  crimes.knock({ id: 'boule', obj: Props.boule(0), at: [-2.52, .51 + .0375, 5.78], out: [1, 0], edge: .13, stand: [0, 1], roll: .0375, shove: [.95, 1.35], kind: 'boule', heads: 5.5, labels: ['Nudge t\u2019boule', 'Bowl it'] });
+  crimes.knock({ id: 'boule2', obj: Props.boule(1), at: [-2.52, .51 + .0375, 6.68], out: [1, 0], edge: .13, stand: [0, -1], roll: .0375, shove: [.95, 1.0], kind: 'boule', heads: 5.5, labels: ['Nudge t\u2019boule', 'Bowl it'] });
+  crimes.scratch({ id: 'bench', on: bench, from: [-2.1, 5.62], to: [-2.45, 5.62], y: .475, label: 'Scratch t\u2019bench' });
+  { const b = Props.shopping(); b.position.set(2.62, 0, 9.12); b.rotation.y = 1.45; g.add(b); world.add([2.45, 0, 8.93], [2.8, .2, 9.31], 'shopping'); crimes.steal({ id: 'comte', cheese: 'comte', line: 'nick2', at: [2.56, .172, 9.05], rot: -70, floor: 0, r: .55, label: 'Nick t\u2019cheese' }); }
+  crimes.wearBox({ at: [2.3, 6.86], rot: 74 });
   level.t = 0;
   let si = 0;
 
@@ -229,6 +238,7 @@ export function build(game) {
     if (si < S.length && lt >= S[si].t) { S[si].fn(); si++; }
     if (lt < live) si = 0;
     conciergeTick(live);
+    crimes.update(dt);
     for (const h of level.humans) h.update(dt);
     // the door swings open, waits, then closes on its spring
     if (door.target === 1 && !door.warned && level.t > door.holdUntil - 1.3) { door.warned = true; game.say('closing', { now: true, only: () => game.player.pos.z < 4 }); }
