@@ -119,7 +119,7 @@ export class ShowCam {
     if (S.pos) {
       const p = cam.position.copy(S.pos); if (S.slide) p.addScaledVector(this.aim.set(...S.slide), this.t); p.y += Math.sin(sway * .6) * .006; if (S.drift) p.x += S.drift * this.t;
       if (S.who) { const r = S.who.root.position; S.at.set(r.x, S.who.eye ? S.who.eye.y - .2 : r.y + 1.3, r.z); if (S.at.distanceTo(p) > 6) this.left = 0; }
-      const look = S.at || this.target; if (this.fresh || !this.gaze) this.gaze = (this.gaze || new V3()).copy(look); else this.gaze.lerp(look, ease(3.2, dt)); cam.lookAt(this.gaze);
+      const high = this.raise ||= new V3(); high.copy(this.target).y += S.at ? 0 : p.distanceTo(this.target) * (cam.aspect < 1 ? .2 : .1); const look = S.at || high; if (this.fresh || !this.gaze) this.gaze = (this.gaze || new V3()).copy(look); else this.gaze.lerp(look, ease(3.2, dt)); cam.lookAt(this.gaze);
       if (!S.at) { const d = p.distanceTo(this.target); this.blind = this.sees(p, this.body(P)) ? 0 : this.blind + dt; if (this.blind > .45 || d > 7.5 || d < .55) this.left = Math.min(this.left, 0); }
       this.lens(S.lens * (S.at ? 1 : clamp(p.distanceTo(this.target) < 2 ? 1.12 : 1, .5, 1.2)), dt);
     } else {
@@ -135,7 +135,9 @@ export class ShowCam {
       // squeezed against something: look for the nearest way round with room
       this.tight = free < Math.min(.62, this.dist * .7) ? (this.tight || 0) + dt : 0; if (this.tight > .35) { this.tight = 0; this.breathe(); }
       const p = cam.position.copy(this.target).addScaledVector(D, d); if (d < .45) p.y += (.45 - d) * 1.3;
-      const o = G.level.camOpts || {}; if (o.ceiling) p.y = Math.min(p.y, o.ceiling - .15); p.y = Math.max(p.y, (o.floor ?? 0) + .055); cam.lookAt(this.target); this.lens(S.lens || 1, dt);
+      const o = G.level.camOpts || {}; if (o.ceiling) p.y = Math.min(p.y, o.ceiling - .15); p.y = Math.max(p.y, (o.floor ?? 0) + .055);
+      // he goes in the lower part of the picture, with the place above him; more so on a tall screen
+      this.gaze = (this.gaze || new V3()).copy(this.target); this.gaze.y += d * (cam.aspect < 1 ? .3 : .13) * clamp(1.4 - this.pitch * 2, .2, 1); cam.lookAt(this.gaze); this.lens(S.lens || 1, dt);
       R.yaw = this.yaw; R.pitch = this.pitch;
     }
     this.fresh = false; R.target.copy(this.target);

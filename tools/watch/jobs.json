@@ -1,16 +1,105 @@
 {
- "flat": {
-  "url": "?watch=1&tv=1&chapter=flat&seed=3",
+ "tour-wide": {
+  "url": "?watch=1&tv=1&style=tour&seed=11",
   "size": [
-   960,
-   540
+   1920,
+   1080
+  ],
+  "from": 100,
+  "every": 150,
+  "count": 13,
+  "fps": 15,
+  "strict": true,
+  "most": 4800
+ },
+ "prowl-wide": {
+  "url": "?watch=1&tv=1&style=prowl&seed=5",
+  "size": [
+   1920,
+   1080
   ],
   "from": 4,
-  "every": 14,
-  "count": 14,
+  "every": 28,
+  "count": 12,
   "fps": 20,
-  "once": false,
   "strict": true
+ },
+ "menace-wide": {
+  "url": "?watch=1&tv=1&style=menace&seed=5",
+  "size": [
+   1920,
+   1080
+  ],
+  "from": 4,
+  "every": 36,
+  "count": 12,
+  "fps": 20,
+  "strict": true
+ },
+ "moon-wide": {
+  "url": "?watch=1&tv=1&style=moonlight&seed=5",
+  "size": [
+   1920,
+   1080
+  ],
+  "from": 8,
+  "every": 46,
+  "count": 12,
+  "fps": 20,
+  "strict": true
+ },
+ "menace-tall": {
+  "url": "?watch=1&tv=1&style=menace&seed=6",
+  "size": [
+   390,
+   844
+  ],
+  "from": 6,
+  "every": 36,
+  "count": 12,
+  "fps": 20,
+  "strict": true,
+  "mobile": true
+ },
+ "moon-side": {
+  "url": "?watch=1&tv=1&style=moonlight&seed=6",
+  "size": [
+   844,
+   390
+  ],
+  "from": 8,
+  "every": 46,
+  "count": 12,
+  "fps": 20,
+  "strict": true,
+  "mobile": true
+ },
+ "prowl-side": {
+  "url": "?watch=1&tv=1&style=prowl&seed=7",
+  "size": [
+   844,
+   390
+  ],
+  "from": 5,
+  "every": 28,
+  "count": 12,
+  "fps": 20,
+  "strict": true,
+  "mobile": true
+ },
+ "tour-tall": {
+  "url": "?watch=1&tv=1&style=tour&seed=7",
+  "size": [
+   390,
+   844
+  ],
+  "from": 20,
+  "every": 45,
+  "count": 12,
+  "fps": 20,
+  "strict": true,
+  "mobile": true,
+  "most": 1500
  },
  "hall": {
   "url": "?watch=1&tv=1&chapter=hall&seed=3",
@@ -18,37 +107,34 @@
    960,
    540
   ],
-  "from": 4,
-  "every": 11,
-  "count": 12,
+  "from": 2,
+  "every": 9,
+  "count": 13,
   "fps": 20,
-  "once": false,
   "strict": true
  },
- "roofs": {
-  "url": "?watch=1&tv=1&chapter=roofs&seed=3",
+ "mirror": {
+  "url": "?watch=1&tv=1&chapter=flat&seed=3",
   "size": [
    960,
    540
   ],
-  "from": 4,
-  "every": 15,
-  "count": 12,
+  "from": 150,
+  "every": 4,
+  "count": 9,
   "fps": 20,
-  "once": false,
   "strict": true
  },
- "street": {
-  "url": "?watch=1&tv=1&chapter=street&seed=3",
+ "end": {
+  "url": "?watch=1&tv=1&chapter=office&seed=3",
   "size": [
    960,
    540
   ],
-  "from": 4,
-  "every": 18,
-  "count": 14,
+  "from": 96,
+  "every": 8,
+  "count": 6,
   "fps": 20,
-  "once": false,
   "strict": true
  },
  "bus": {
@@ -57,64 +143,12 @@
    960,
    540
   ],
-  "from": 4,
-  "every": 30,
-  "count": 12,
-  "fps": 20,
-  "once": false,
-  "strict": true
- },
- "metro": {
-  "url": "?watch=1&tv=1&chapter=metro&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 4,
-  "every": 12,
-  "count": 12,
-  "fps": 20,
-  "once": false,
-  "strict": true
- },
- "office": {
-  "url": "?watch=1&tv=1&chapter=office&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 4,
-  "every": 9,
-  "count": 12,
-  "fps": 20,
-  "once": false,
-  "strict": true
- },
- "bread": {
-  "url": "?watch=1&tv=1&chapter=bread&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 4,
-  "every": 9,
-  "count": 12,
-  "fps": 20,
-  "once": false,
-  "strict": true
- },
- "gare": {
-  "url": "?watch=1&tv=1&chapter=gare&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 4,
-  "every": 17,
-  "count": 14,
-  "fps": 20,
-  "once": false,
-  "strict": true
+  "from": 6,
+  "every": 22,
+  "count": 6,
+  "fps": 15,
+  "strict": true,
+  "once": true
  },
  "quai": {
   "url": "?watch=1&tv=1&chapter=quai&seed=3",
@@ -122,38 +156,11 @@
    960,
    540
   ],
-  "from": 4,
-  "every": 17,
-  "count": 14,
-  "fps": 20,
-  "once": false,
-  "strict": true
- },
- "tall": {
-  "url": "?watch=1&tv=1&style=prowl&seed=3",
-  "size": [
-   390,
-   844
-  ],
-  "from": 5,
-  "every": 20,
+  "from": 20,
+  "every": 30,
   "count": 8,
-  "fps": 20,
-  "mobile": true,
-  "once": false,
-  "strict": true
- },
- "title": {
-  "url": "",
-  "size": [
-   1280,
-   720
-  ],
-  "from": 3,
-  "every": 3,
-  "count": 2,
-  "fps": 20,
+  "fps": 15,
   "strict": true,
-  "once": false
+  "once": true
  }
 }

@@ -111,7 +111,7 @@ export class Actor {
   // On the level he finds his own way between the points; up on something, where there is only the one way, he goes straight from each to the next.
   *list(steps) {
     for (const s of steps) {
-      if (s.go && Math.abs(this.p.y) < .12 && !this.L.heights && this.L.id !== 'toits') { yield* this.to(...s.go, { r: s.r || .13, sneak: s.sneak, brave: true, speed: s.speed, most: s.timeout || 25 }); continue; }
+      if (s.go && Math.abs(this.p.y) < .12 && !this.L.heights && this.L.id !== 'toits') { yield* this.to(...s.go, { r: s.r || .13, sneak: s.sneak, brave: true, speed: s.speed ?? 1, most: s.timeout || 25 }); continue; }
       if (s.until) { yield* this.until(s.until, 240, { sneak: !!s.sneak }); continue; }
       const a = new Autopilot([s]); while (!a.done) yield a.update(this.dt, this.g);
     }

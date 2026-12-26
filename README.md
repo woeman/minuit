@@ -79,6 +79,7 @@ Modes on the title screen: **Play**, **Watch me play** (the game plays itself) a
 | `js/yorkshire.js` | The poster of the Yorkshire Dales. |
 | `js/assets.js`, `js/materials.js` | Loads the surfaces in `art/tex` and the models in `art/models`, and names the everyday materials. |
 | `js/autopilot.js` | "Watch me play": plays each level from a list of steps kept in the level file. |
+| `js/show/` | "Watch me play" as it is now: `chapters.js` (the styles, and his route through each place), `actor.js` (how he gets about, hides and waits by himself), `cam.js` (the camera), `show.js` (the running order), `link.js` (the address, and talking to a page that shows it in a frame). Open it with `?watch=1`, and `&style=tour`, `prowl`, `menace` or `moonlight`; `&chapter=roofs` shows one place, `&seed=3` makes it the same every time, `&tv=1` is for inside the TV channel: silent, no buttons. Nothing is saved while it plays. `tools/show-check.mjs` plays it without a browser; `tools/watch/` takes pictures of it on GitHub when a commit on a `claude/` branch says `[shots]`. |
 | `js/voice.js`, `js/voice-list.js`, `art/voices/` | Everyone's spoken lines. The list and the recordings are written by `tools/voices/`. |
 | `js/audio.js`, `js/soundscape.js` | Sounds from `art/sounds`, the waltz, and what surrounds you: footsteps, birds, the city, the bus's engine. |
 | `art/` | Models, surfaces, pictures, light, people and sounds. Sources are in `art/CREDITS.md`. |

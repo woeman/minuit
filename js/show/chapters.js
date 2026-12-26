@@ -65,7 +65,7 @@ function* flat2(A) { // a menace: everything that can come off a shelf does
 const reading = (A, secs = 2.6) => A.L.readingLeft > secs && unseen(A.g, secs);
 function* hall1(A) { // from one hiding place to the next while Madame Lefèvre reads her post and the mime has eyes for nothing but his wall
   const L = A.L, [concierge, r, p] = L.humans, low = { sneak: true }, quick = { sneak: true, brave: true };
-  yield* A.wait(.4); A.shot('low', 6); yield* A.to(-.95, 9.8, low); yield* A.look(concierge, 2.5, 'sneak');
+  yield* A.wait(.1); A.shot({ pos: [.5, 1.6, 2.2], at: [-.5, .8, 9], slide: [-.02, -.03, .16], lens: .95 }, 5); yield* A.to(-.95, 9.8, low); yield* A.look(concierge, 2.5, 'sneak');
   yield* A.until(() => reading(A, 3.5), 40, low); yield* A.along([[-1.95, 8.3], [-1.95, 7.75]], { brave: true }); yield* A.under(3);
   yield* A.until(() => reading(A, 3), 40, low); yield* A.to(-2.0, 6.2, { brave: true }); yield* A.under(6);                                  // under the bench, watching her
   yield* A.until(() => reading(A, 3.4), 40); A.shot('flank', 4); yield* A.along([[-2.2, 4.6], [-2.0, 3.35]], { brave: true, speed: 1.55 }); yield* A.under(4);
@@ -118,16 +118,19 @@ function* bread1(A) {
 
 // ---------- the Gare du Nord, at first light ----------
 function* trolley(A) { // on to the luggage while the porter is seeing to it, and past the gate underneath the cases
-  const R = A.L.ride, S = A.L.autopilot, at = () => A.p.y < .2 && flat(A.p, R.spot.pos) < 1.22; yield* A.list(S.slice(0, 4));
-  for (let i = 0; i < 4 && !R.on; i++) { yield* A.until(() => R.rest, 60, { sneak: true }); yield* A.to(-6.3, 4.5, { sneak: true, brave: true }); if (at()) yield* A.act(1, .3); }
-  yield* A.list(S.slice(6, 9));
+  const R = A.L.ride, at = () => A.p.y < .2 && flat(A.p, R.spot.pos) < 1.22;
+  for (let i = 0; i < 4 && !R.on; i++) {
+    if (!R.rest) { yield* A.hide(-3.6, 6.9, 2); yield* A.until(() => R.rest, 90, { sneak: true }); }
+    yield* A.to(-5.4, 5.2, { brave: true, r: .4, on: true }); yield* A.to(-6.3, 4.5, { sneak: true, brave: true }); if (at() && R.rest) yield* A.act(1, .3);
+  }
+  yield* A.list(A.L.autopilot.slice(6, 9));
 }
 // Something to do until the time comes.
 function* meanwhile(A, ready, ...acts) { for (const a of acts) { if (ready()) return; yield* a(); } }
 function* gare1(A) {
   yield* A.wait(.4); A.shot('high', 6); yield* A.to(1.6, 8.2, { speed: .85 }); yield* A.look([0, 6, -4], 4, 'sit'); yield* A.to(5.6, 6.2, { sneak: true }); yield* A.hide(5.6, 5.5, 5);
   yield* A.to(-1.0, 7.4, { sneak: true });
-  const R = A.L.ride, back = () => R.rest || A.L.people[1].pi >= 11;
+  const R = A.L.ride, back = () => R.rest;
   yield* meanwhile(A, back, () => judge(A, 'board'), () => A.hide(-3.6, 6.9, 6), () => judge(A, 'butty'), () => A.hide(-6.2, .9, 7), () => A.to(1.8, 8.2, { speed: .85 }), () => A.pose('stretch', 2), () => A.look([0, 7, -20], 5, 'sit'), () => A.hide(-3.6, 6.9, 12), () => A.pose('groom', 6)); yield* trolley(A);
   yield* A.to(-1.6, -14.5); A.shot('post', 8); yield* A.to(-1.7, -21, { speed: .9 }); yield* A.to(.6, -27.4, { speed: .9 }); A.shot('post', 7); yield* A.look([0, 3, -60], 5, 'sit');          // to the very end of the platform
   yield* A.to(.9, -20, { sprint: true }); yield* A.list(A.L.autopilot.slice(9));

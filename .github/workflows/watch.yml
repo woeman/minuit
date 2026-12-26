@@ -2,6 +2,7 @@
 name: Watch pictures
 on: { push: { branches: ['claude/**'] } }
 permissions: { contents: read }
+concurrency: { group: "watch-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   list:
     if: contains(github.event.head_commit.message, '[shots]')
@@ -14,7 +15,7 @@ jobs:
   shoot:
     needs: list
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 90
     strategy: { fail-fast: false, matrix: { name: "${{ fromJSON(needs.list.outputs.names) }}" } }
     steps:
       - uses: actions/checkout@v4

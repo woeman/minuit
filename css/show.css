@@ -3,7 +3,8 @@
 #card.on { opacity: 1; transform: none; }
 #card b { display: block; font: 600 clamp(26px, 3.4vw, 58px)/1.05 var(--display); color: #fff6e4; }
 #card span { display: block; margin-top: 4px; font: 500 clamp(14px, 1.2vw, 21px) var(--ui); letter-spacing: .06em; color: var(--brass); }
-body.show #tools, body.show #objective, body.show #prompt, body.show #lesson, body.show #nudge, body.show #havoc, body.show #skip, body.show #doorRing, body.show #touch, body.show #won, body.show #mirror, body.show #duel .tip, body.show:not(.cut) #subs { display: none !important; }
+body.show #den, body.show #tools, body.show #objective, body.show #prompt, body.show #lesson, body.show #nudge, body.show #havoc, body.show #skip, body.show #doorRing, body.show #touch, body.show #won, body.show #mirror, body.show #duel .tip, body.show:not(.cut) #subs { display: none !important; }
+body.show #hud:has(#card.on) #subs { opacity: 0; }
 body.show #watchBadge { left: auto; right: max(16px, env(safe-area-inset-right)); opacity: .55; }
 body.tv #watchBadge { display: none; }
 body.tv { cursor: none; }
