@@ -9,11 +9,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { include: [
-      { n: minuit-watch, u: 'https://woeman.github.io/minuit/?watch=1', s: '60 120 180 240' },
-      { n: minuit-title, u: 'https://woeman.github.io/minuit/', s: '60 100' },
-      { n: yew-watch, u: 'https://woeman.github.io/yew/play.html?watch=1', s: '30 90 150 240' },
-      { n: yew-ridge, u: 'https://woeman.github.io/yew/play.html?watch=1&style=ridge', s: '60 120 180 240' },
-      { n: yew-title, u: 'https://woeman.github.io/yew/', s: '15 40' } ] } }
+      { n: minuit-tour, u: 'https://woeman.github.io/minuit/?watch=1&style=tour', s: '60 110 160 200' },
+      { n: yew-campaign, u: 'https://woeman.github.io/yew/play.html?watch=1&style=campaign', s: '40 90 150 200' } ] } }
     steps:
       - uses: actions/checkout@v4
       - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright-core@1.56 >/dev/null && ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
