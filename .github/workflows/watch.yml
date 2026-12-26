@@ -2,7 +2,7 @@
 name: Watch pictures
 on: { push: { branches: ['claude/**'] } }
 permissions: { contents: read }
-concurrency: { group: "watch-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "watch-${{ github.sha }}", cancel-in-progress: true }
 jobs:
   list:
     if: contains(github.event.head_commit.message, '[shots]')
