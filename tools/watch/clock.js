@@ -28,7 +28,7 @@
   // Nothing is really drawn unless it is wanted: that is what takes the time without a graphics card.
   // Pictures a page paints for itself, off the screen (the ground, for one), are always drawn.
   for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { const bind = C.prototype.bindFramebuffer; C.prototype.bindFramebuffer = function (t, f) { this.__off = !!f; return bind.call(this, t, f); }; }
-  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawArraysWEBGL']) { const f = C.prototype[k]; if (f) C.prototype[k] = function (...a) { if (window.__shot || this.__off && !window.__strict) return f.apply(this, a); }; }
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawArraysWEBGL']) { const f = C.prototype[k]; if (f) C.prototype[k] = function (...a) { if (window.__shot || this.__off && !(window.__strict && !window.__busy?.())) return f.apply(this, a); }; }
   // A copy of a picture that was not drawn is left empty, and not black.
   const copy = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) { if (window.__shot || !(i instanceof HTMLCanvasElement)) return copy.call(this, i, ...a); };
   }

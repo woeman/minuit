@@ -12,18 +12,6 @@
   "strict": true,
   "most": 4800
  },
- "prowl-wide": {
-  "url": "?watch=1&tv=1&style=prowl&seed=5",
-  "size": [
-   1920,
-   1080
-  ],
-  "from": 4,
-  "every": 28,
-  "count": 12,
-  "fps": 20,
-  "strict": true
- },
  "menace-wide": {
   "url": "?watch=1&tv=1&style=menace&seed=5",
   "size": [
@@ -44,6 +32,18 @@
   ],
   "from": 8,
   "every": 46,
+  "count": 12,
+  "fps": 20,
+  "strict": true
+ },
+ "prowl-wide": {
+  "url": "?watch=1&tv=1&style=prowl&seed=5",
+  "size": [
+   1920,
+   1080
+  ],
+  "from": 4,
+  "every": 28,
   "count": 12,
   "fps": 20,
   "strict": true
@@ -74,45 +74,6 @@
   "strict": true,
   "mobile": true
  },
- "prowl-side": {
-  "url": "?watch=1&tv=1&style=prowl&seed=7",
-  "size": [
-   844,
-   390
-  ],
-  "from": 5,
-  "every": 28,
-  "count": 12,
-  "fps": 20,
-  "strict": true,
-  "mobile": true
- },
- "tour-tall": {
-  "url": "?watch=1&tv=1&style=tour&seed=7",
-  "size": [
-   390,
-   844
-  ],
-  "from": 20,
-  "every": 45,
-  "count": 12,
-  "fps": 20,
-  "strict": true,
-  "mobile": true,
-  "most": 1500
- },
- "hall": {
-  "url": "?watch=1&tv=1&chapter=hall&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 2,
-  "every": 9,
-  "count": 13,
-  "fps": 20,
-  "strict": true
- },
  "mirror": {
   "url": "?watch=1&tv=1&chapter=flat&seed=3",
   "size": [
@@ -136,31 +97,5 @@
   "count": 6,
   "fps": 20,
   "strict": true
- },
- "bus": {
-  "url": "?watch=1&tv=1&chapter=bus&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 6,
-  "every": 22,
-  "count": 6,
-  "fps": 15,
-  "strict": true,
-  "once": true
- },
- "quai": {
-  "url": "?watch=1&tv=1&chapter=quai&seed=3",
-  "size": [
-   960,
-   540
-  ],
-  "from": 20,
-  "every": 30,
-  "count": 8,
-  "fps": 15,
-  "strict": true,
-  "once": true
  }
 }

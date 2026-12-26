@@ -16,7 +16,7 @@ export class Show {
     const ids = Object.keys(STYLES); this.id = STYLES[style] ? style : ids[(Math.random() * ids.length) | 0]; this.style = STYLES[this.id]; this.game = game; this.card = card; this.over = over;
     this.list = CHAPTERS[chapter] ? [chapter] : this.style.list; this.i = -1; this.told = false; this.cam = new ShowCam(game, this.style.taste); this.mine = { ...game.cat.look }; this.stopped = false;
   }
-  start() { this.step(true); }
+  start() { if (this.game.look) this.game.look.brighter = .22; this.step(true); }   // nobody is leaning in to a television: dark corners a little lighter
   get seconds() { return this.list === this.style.list ? LENGTH[this.id] : 150; }
 
   // On to the next chapter, in the dark.
@@ -53,5 +53,5 @@ export class Show {
     if (this.tries > TRIES || this.t > MOST || G.mode === 'play' && this.actor?.done && (this.idle = (this.idle || 0) + dt) > 3) { this.idle = 0; this.step(); }
   }
   // Somebody has taken over.
-  stop() { this.stopped = true; this.game.rig.show = null; this.game.show = null; this.dress({}); }
+  stop() { this.stopped = true; this.game.rig.show = null; this.game.show = null; if (this.game.look) this.game.look.brighter = 0; this.dress({}); }
 }
