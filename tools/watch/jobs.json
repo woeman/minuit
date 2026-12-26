@@ -1,67 +1,54 @@
 {
- "fur-strict": {
+ "fur": {
   "url": "?watch=1&tv=1&chapter=metro&seed=7",
   "size": [
    844,
    390
   ],
-  "from": 14,
-  "every": 1.5,
+  "from": 22,
+  "every": 0.9,
   "count": 12,
   "fps": 20,
   "cols": 3,
   "strict": true,
   "mobile": true
  },
- "fur-plain": {
-  "url": "?watch=1&tv=1&chapter=metro&seed=7",
-  "size": [
-   844,
-   390
-  ],
-  "from": 14,
-  "every": 1.5,
-  "count": 12,
-  "fps": 20,
-  "cols": 3,
-  "mobile": true
- },
- "fur-desk": {
-  "url": "?watch=1&tv=1&chapter=metro&seed=7",
-  "size": [
-   844,
-   390
-  ],
-  "from": 14,
-  "every": 1.5,
-  "count": 12,
-  "fps": 20,
-  "cols": 3,
-  "strict": true
- },
- "fur-30": {
-  "url": "?watch=1&tv=1&chapter=metro&seed=7",
-  "size": [
-   844,
-   390
-  ],
-  "from": 14,
-  "every": 1.5,
-  "count": 12,
-  "fps": 60,
-  "cols": 3,
-  "strict": true,
-  "mobile": true
- },
- "end-plain": {
+ "end": {
   "url": "?watch=1&tv=1&chapter=office&seed=3",
   "size": [
    960,
    540
   ],
-  "from": 108,
+  "from": 112,
   "every": 3,
   "count": 6,
-  "fps": 30
+  "fps": 20,
+  "strict": true
+ },
+ "prowl-side": {
+  "url": "?watch=1&tv=1&style=prowl&seed=7",
+  "size": [
+   844,
+   390
+  ],
+  "from": 20,
+  "every": 28,
+  "count": 13,
+  "fps": 20,
+  "strict": true,
+  "mobile": true
+ },
+ "menace-tall": {
+  "url": "?watch=1&tv=1&style=menace&seed=9",
+  "size": [
+   390,
+   844
+  ],
+  "from": 6,
+  "every": 40,
+  "count": 12,
+  "fps": 20,
+  "strict": true,
+  "mobile": true
  }
 }

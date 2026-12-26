@@ -433,7 +433,10 @@ export class PepinModel {
     coat.instanceCount = LAYERS;
     this.coat = skinned(coat, coatMaterial(U)); this.coat.receiveShadow = true; this.coat.renderOrder = 1;   // after the tufts, which hide most of it
     const here = new THREE.Vector3(), eye = new THREE.Vector3();
+    // three.js can miss a turn at moving the bones when the shadows are not redrawn, and then his fur is a step behind his eyes
+    let moved = -1; const keepUp = (r) => { const n = r.info.render.frame; if (n !== moved) { moved = n; skeleton.update(); } };
     this.coat.onBeforeRender = (r, scene, cam) => {
+      keepUp(r);
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
       const glass = small && r.getRenderTarget();   // in the mirror
       coat.instanceCount = Math.min(LAYERS, glass ? FEW : far > 2.2 ? HALF : LAYERS, speed.now.layers);
@@ -449,6 +452,7 @@ export class PepinModel {
     const tufts = this._tufts(at, index), all = tufts.instanceCount;
     this.tufts = skinned(tufts, tuftMaterial(U)); this.tufts.receiveShadow = true;
     this.tufts.onBeforeRender = (r, scene, cam) => {
+      keepUp(r);
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
       const n = Math.min(all, speed.now.tufts), k = clamp(2.4 / far, .3, 1); tufts.instanceCount = Math.round(n * k); U.uThick.value = k ** -.6 * (none ? 1 : (n / 23000) ** -.22);   // fewer, wider tufts far away
     };
@@ -456,7 +460,7 @@ export class PepinModel {
     this.hairs = skinned(this._hairs(at, index), hairMaterial(U)); this.hairs.renderOrder = 2; this.hairs.receiveShadow = true; this.hairs.userData.long = true;
     const size = new THREE.Vector2();
     const every = this.hairs.geometry.instanceCount;
-    this.hairs.onBeforeRender = (r) => { this.hairs.geometry.instanceCount = Math.min(every, speed.now.hairs); const t = r.getRenderTarget(); U.uPixels.value = t ? t.height : r.getDrawingBufferSize(size).y; };
+    this.hairs.onBeforeRender = (r) => { keepUp(r); this.hairs.geometry.instanceCount = Math.min(every, speed.now.hairs); const t = r.getRenderTarget(); U.uPixels.value = t ? t.height : r.getDrawingBufferSize(size).y; };
 
     this._face(U);
     this._collar();
