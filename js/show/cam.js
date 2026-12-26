@@ -118,7 +118,7 @@ export class ShowCam {
 
     if (S.pos) {
       const p = cam.position.copy(S.pos); if (S.slide) p.addScaledVector(this.aim.set(...S.slide), this.t); p.y += Math.sin(sway * .6) * .006; if (S.drift) p.x += S.drift * this.t;
-      if (S.who) { const r = S.who.root.position; S.at.set(r.x, S.who.eye ? S.who.eye.y - .2 : r.y + 1.3, r.z); if (S.at.distanceTo(p) > 6) this.left = 0; }
+      if (S.who) { const r = S.who.root.position; S.at.set(r.x, S.who.eye ? S.who.eye.y - .2 : r.y + 1.3, r.z); const gone = S.at.distanceTo(p); if (gone > 5 || gone < 1.05) this.left = 0; }
       const high = this.raise ||= new V3(); high.copy(this.target).y += S.at ? 0 : p.distanceTo(this.target) * (cam.aspect < 1 ? .2 : .1); const look = S.at || high; if (this.fresh || !this.gaze) this.gaze = (this.gaze || new V3()).copy(look); else this.gaze.lerp(look, ease(3.2, dt)); cam.lookAt(this.gaze);
       if (!S.at) { const d = p.distanceTo(this.target); this.blind = this.sees(p, this.body(P)) ? 0 : this.blind + dt; if (this.blind > .45 || d > 7.5 || d < .55) this.left = Math.min(this.left, 0); }
       this.lens(S.lens * (S.at ? 1 : clamp(p.distanceTo(this.target) < 2 ? 1.12 : 1, .5, 1.2)), dt);

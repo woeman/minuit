@@ -48,7 +48,7 @@ function* flat1(A) {
   yield* A.to(2.8, 5.05); yield* A.act(1, .2); A.shot('close', 3); yield* A.wait(2.6);
   yield* A.to(2.6, 6.75); yield* A.jump(2.6, .9, 7.55); yield* A.act(1, .5); if (A.L.mischief.mouth) { yield* A.jump(2.5, 0, 6.75); yield* A.to(1.9, 6.6); A.shot('close', 5); yield* A.act(1, .6); }
   // what to wear for an escape
-  yield* A.to(5.83, 5.33); yield* A.act(1, .1);
+  yield* A.to(5.83, 5.33); yield* A.free(); yield { act: true }; yield* A.until(() => G.mode === 'mirror', 2); yield* A.wait(1.6);
   if (G.mode === 'mirror') { const pose = (k, id, s) => [k, id, s]; for (const [slot, id, secs] of [pose('hat', 'beret:red', 2.8), pose('hat', 'bobble:rose', 2.4), pose('hat', 'cap:grey', 2.2), pose('scarf', 'wool:moss', 3)]) { hats(A, slot, id); yield* A.wait(secs); } G.exitMirror(); }
   yield* outOfTheDoor(A);
 }

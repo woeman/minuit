@@ -9,4 +9,6 @@ body.show #watchBadge { left: auto; right: max(16px, env(safe-area-inset-right))
 body.tv #watchBadge { display: none; }
 body.tv { cursor: none; }
 body.show #caught .said, body.show #caught .mutter, body.show #caught #bAgain { display: none; }
+body.show #caught .board { display: flex; }
+@media (min-height: 700px) and (min-width: 900px) { body.show #caught .poster { transform: scale(1.5) rotate(-1deg); } }
 @media (prefers-reduced-motion: reduce) { #card { transform: none; transition: opacity .3s; } }
