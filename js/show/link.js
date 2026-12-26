@@ -1,4 +1,4 @@
-// Watch-me-play from the address, and talking to a page that shows it in a frame (Will's TV channel).
+// Watch-me-play from the address, and talking to a page that shows it in a frame (the TV channel).
 //   ?watch=1            it starts by itself      &style=tour|prowl|menace|moonlight      &tv=1  inside the channel: no buttons, no sound
 //   &chapter=toits      only that place          &seed=7  the same choices every time
 const HOME = 'https://woeman.github.io';

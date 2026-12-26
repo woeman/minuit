@@ -17,6 +17,7 @@ import { Gauge } from './gauge.js';
 import { Pad } from './pad.js';
 import { showHavoc, showNudge } from './havoc-ui.js';
 import { Show } from './show/show.js';
+import { steady } from './pepin-model.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -212,13 +213,13 @@ function card(title, time) {
   cardTimer = setTimeout(() => { c.querySelector('b').textContent = title; c.querySelector('span').textContent = time || ''; c.classList.add('on'); cardTimer = setTimeout(() => c.classList.remove('on'), 4200); }, 900);
 }
 function watchMe({ style, chapter, seed } = {}) {
-  putBack ||= keepNothing(); if (!asked.tv) audio.start();
+  steady.on = true; putBack ||= keepNothing(); if (!asked.tv) audio.start();
   if (seed) { let s = Math.max(1, +seed | 0); Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; }
   show(null); $('#hud').classList.remove('hidden'); $('#touch').classList.add('hidden'); document.body.classList.add('show'); document.body.classList.toggle('tv', asked.tv); ui.watch(true);
   G.cancelNext(); G.watch = true; G.fromTitle = false; input.enabled = false; G.show = new Show(G, { style, chapter, card, over: () => { if (asked.tv) paused = true; else toTitle(); } }); watching = performance.now(); G.show.start();
 }
 let watching = 0;
-function endShow() { const S = G.show; if (!S) return false; const between = S.going || S.stopped || G.mode !== 'play' && G.mode !== 'cut'; S.stop(); G.watch = false; G.autopilot = null; G.player.posed = false; putBack?.(); putBack = null; card(null); document.body.classList.remove('show', 'tv'); ui.watch(false); return between; }
+function endShow() { const S = G.show; if (!S) return false; const between = S.going || S.stopped || G.mode !== 'play' && G.mode !== 'cut'; S.stop(); G.watch = false; G.autopilot = null; G.player.posed = false; putBack?.(); putBack = null; steady.on = false; card(null); document.body.classList.remove('show', 'tv'); ui.watch(false); return between; }
 // Somebody wants to play: from where he is, or from the title if he is between two places.
 function takeOver() {
   if (G.show) { if (endShow()) { $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; return toTitle(); } } else { G.watch = false; G.autopilot = null; ui.watch(false); }

@@ -399,6 +399,7 @@ function lidMaterial(U) {
 }
 
 // ---------- Pépin ----------
+export const steady = { on: false };   // two small mendings of his fur, for when the game plays itself (show/)
 export class PepinModel {
   constructor(cat) {
     this.cat = cat;
@@ -434,7 +435,7 @@ export class PepinModel {
     this.coat = skinned(coat, coatMaterial(U)); this.coat.receiveShadow = true; this.coat.renderOrder = 1;   // after the tufts, which hide most of it
     const here = new THREE.Vector3(), eye = new THREE.Vector3();
     // three.js can miss a turn at moving the bones when the shadows are not redrawn, and then his fur is a step behind his eyes
-    let moved = -1; const keepUp = (r) => { const n = r.info.render.frame; if (n !== moved) { moved = n; skeleton.update(); } };
+    let moved = -1; const keepUp = (r) => { if (!steady.on) return; const n = r.info.render.frame; if (n !== moved) { moved = n; skeleton.update(); } };
     this.coat.onBeforeRender = (r, scene, cam) => {
       keepUp(r);
       const far = here.setFromMatrixPosition(cat.root.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld));
@@ -650,7 +651,7 @@ export class PepinModel {
   // Long fur lags behind when he moves and settles with a little bounce.
   _drift(dt, motion = {}) {
     const root = this.cat.root, U = this.uniforms;
-    if (root.parent && root.parent.type !== 'Scene') { U.uFloor.value = -9; this.first = true; U.uSway.value.copy(this.sway.multiplyScalar(.9)); return; }  // being carried: the wind (weather.js) adds to this every frame
+    if (root.parent && root.parent.type !== 'Scene') { U.uFloor.value = -9; this.first = true; if (steady.on) U.uSway.value.copy(this.sway.multiplyScalar(.9)); return; }  // being carried: the wind (weather.js) adds to this every frame
     U.uFloor.value = this.cat.poseName === 'hang' || this.cat.pose.hipY < .035 || motion.air || motion.pitch ? -9 : .001;   // off the ground: no floor to flatten the fur
     const v = this._v || (this._v = new THREE.Vector3());
     if (dt > 0) v.subVectors(root.position, this.last).divideScalar(dt); else v.set(0, 0, 0);

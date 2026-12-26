@@ -10,17 +10,5 @@
   "count": 12,
   "fps": 20,
   "strict": true
- },
- "home": {
-  "url": "?watch=1&tv=1&chapter=office&seed=3",
-  "size": [
-   1280,
-   720
-  ],
-  "from": 110,
-  "every": 3,
-  "count": 4,
-  "fps": 20,
-  "strict": true
  }
 }
