@@ -1,7 +1,7 @@
 // Is ordinary play the same as before, and are saves left alone? Plays the same minute on the live version and on this one.
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const [game, before] = process.argv.slice(2), here = process.cwd();
+const [game, before, quick] = process.argv.slice(2), here = process.cwd();
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const serve = (root, port) => http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(port);
 serve(before, 8201); serve(here, 8202);
@@ -14,9 +14,9 @@ async function open() {
   const p = await (await browser.newContext({ viewport: { width: 960, height: 540 }, serviceWorkers: 'block' })).newPage();
   p.on('pageerror', e => console.log('PAGE ERROR ' + e.message)); p.setDefaultTimeout(240000);
   await p.addInitScript(() => { let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; });
-  await p.addInitScript({ path: path.join(here, 'tools/watch/clock.js') }); return p;
+  await p.addInitScript({ path: path.join(here, 'tools/watch/clock.js') }); if (quick) await p.addInitScript(() => { window.__strict = true; window.__shot = false; }); return p;
 }
-const picture = async (p, n) => { await p.evaluate(() => window.__draw()); await p.evaluate(() => window.__draw()); await p.screenshot({ path: `shots/${n}.jpg`, type: 'jpeg', quality: 80, timeout: 240000 }); };
+const picture = async (p, n) => { if (quick) return; await p.evaluate(() => window.__draw()); await p.evaluate(() => window.__draw()); await p.screenshot({ path: `shots/${n}.jpg`, type: 'jpeg', quality: 80, timeout: 240000 }); };
 const play = {
   minuit: async (p, at, n) => {
     await p.goto(at + '/index.html'); await until(p, () => !!window.minuit && !minuit.loading && !!minuit.level && minuit.mode === 'title'); await picture(p, n + '-title');
@@ -30,7 +30,7 @@ const play = {
     await p.goto(at + '/play.html?play=1&seed=5'); await until(p, () => !!window.Yew?.b); await run(p, 3);
     await p.evaluate(() => { Yew.startDeploy(); }); await run(p, 1);
     await p.evaluate(() => { const { S, b } = Yew; for (const a of b.data.army) S.place(b, a.unit, a.x, a.z, a.face || 0); b.phase = 'between'; Yew.openCouncil(); }); await run(p, 1);
-    await p.evaluate(() => Yew.soundHorn()); await run(p, 60); await picture(p, n + '-play');
+    await p.evaluate(() => { const { H, b } = Yew, d = H.decisionFor(b); if (d) H.decide(b, d, 1); Yew.openCouncil(); Yew.soundHorn(); }); await run(p, 90); await picture(p, n + '-play');
     return p.evaluate(() => { const s = Yew.S.summary(Yew.b); return `${document.body.dataset.screen} ${Yew.b.phase} t ${Yew.b.t.toFixed(1)} ${JSON.stringify(s)}`; });
   },
 }[game];

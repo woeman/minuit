@@ -1,14 +1,1 @@
-{
- "hats": {
-  "url": "?watch=1&tv=1&chapter=flat&seed=3",
-  "size": [
-   1280,
-   720
-  ],
-  "from": 152,
-  "every": 2,
-  "count": 12,
-  "fps": 20,
-  "strict": true
- }
-}
+{}
