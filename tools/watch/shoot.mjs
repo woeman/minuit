@@ -16,6 +16,7 @@ const t0 = Date.now(), run = (s) => page.evaluate(([s, f]) => window.__run(s, f)
 // wait for the first picture: keep the clock ticking while things load
 for (let i = 0; i < 400; i++) { await run(.2); if (await page.evaluate(() => window.__ready ? window.__ready() : true)) break; await new Promise(r => setTimeout(r, 150)); }
 console.log(`${name}: first picture after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+if (J.strict) await page.evaluate(() => { window.__strict = true; });    // it draws off the screen first: from here on that can wait too
 for (let left = J.from || 1; left > 0; left -= 10) await run(Math.min(10, left));
 for (let i = 0; i < (J.count || 6); i++) {
   if (!J.once) await page.evaluate(() => window.__draw()); await page.evaluate(() => window.__draw());

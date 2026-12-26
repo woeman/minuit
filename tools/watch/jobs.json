@@ -9,7 +9,8 @@
   "every": 14,
   "count": 14,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "hall": {
   "url": "?watch=1&tv=1&chapter=hall&seed=3",
@@ -21,7 +22,8 @@
   "every": 11,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "roofs": {
   "url": "?watch=1&tv=1&chapter=roofs&seed=3",
@@ -33,7 +35,8 @@
   "every": 15,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "street": {
   "url": "?watch=1&tv=1&chapter=street&seed=3",
@@ -45,7 +48,8 @@
   "every": 18,
   "count": 14,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "bus": {
   "url": "?watch=1&tv=1&chapter=bus&seed=3",
@@ -57,7 +61,8 @@
   "every": 30,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "metro": {
   "url": "?watch=1&tv=1&chapter=metro&seed=3",
@@ -69,7 +74,8 @@
   "every": 12,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "office": {
   "url": "?watch=1&tv=1&chapter=office&seed=3",
@@ -81,7 +87,8 @@
   "every": 9,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "bread": {
   "url": "?watch=1&tv=1&chapter=bread&seed=3",
@@ -93,7 +100,8 @@
   "every": 9,
   "count": 12,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "gare": {
   "url": "?watch=1&tv=1&chapter=gare&seed=3",
@@ -105,7 +113,8 @@
   "every": 17,
   "count": 14,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "quai": {
   "url": "?watch=1&tv=1&chapter=quai&seed=3",
@@ -117,7 +126,8 @@
   "every": 17,
   "count": 14,
   "fps": 20,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "tall": {
   "url": "?watch=1&tv=1&style=prowl&seed=3",
@@ -130,7 +140,8 @@
   "count": 8,
   "fps": 20,
   "mobile": true,
-  "once": true
+  "once": false,
+  "strict": true
  },
  "title": {
   "url": "",
@@ -141,6 +152,8 @@
   "from": 3,
   "every": 3,
   "count": 2,
-  "fps": 20
+  "fps": 20,
+  "strict": true,
+  "once": false
  }
 }

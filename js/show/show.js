@@ -7,7 +7,7 @@ import { tell } from './link.js';
 import { attempt } from '../attempts.js';
 import { wardrobe } from '../wardrobe.js';
 
-const LENGTH = { tour: 1500, prowl: 330, menace: 330, moonlight: 480 };    // roughly, in seconds
+const LENGTH = { tour: 1910, prowl: 350, menace: 430, moonlight: 560 };    // roughly, in seconds
 const MOST = 420, TRIES = 2;              // a chapter is never longer than this, and he is brought back so many times before it goes on without him
 
 export class Show {

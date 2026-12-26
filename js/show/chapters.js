@@ -105,7 +105,7 @@ function* office1(A) {
 // ---------- the last Métro ----------
 function* metro1(A) {
   yield* A.list(A.L.autopilot.slice(0, 14));
-  yield* judge(A, 'crisps'); yield* A.hide(1.4, -.55, 6);                                                     // under the seats, while the trains go through
+  if (!A.near(8)) yield* judge(A, 'crisps'); yield* A.hide(1.4, -.55, 6);                                                     // under the seats, while the trains go through
   yield* A.until(g => unseen(g, 6), 25, { sneak: true }); yield* A.to(8.6, -1.2, { speed: 1.3 }); yield* A.hide(9.6, -.55, 5); yield* A.to(14.2, -1.5); A.shot('post', 7); yield* A.look([24, 1.4, -4.5], 5, 'sit');    // down the tunnel
   yield* A.until(g => unseen(g, 5), 25, { sneak: true }); yield* A.to(9.6, -.6, { speed: 1.2 }); yield* A.under(3); yield* A.until(g => unseen(g, 7), 40, { sneak: true }); yield* A.to(2.6, -.9, { speed: 1.4, brave: true }); yield* A.hide(1.4, -.55, 2, { brave: true }); yield* A.list(A.L.autopilot.slice(15));
 }
