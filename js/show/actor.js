@@ -70,6 +70,7 @@ export class Actor {
       if ((still += this.dt) > 1) { const got = flat(p, mark); mark = { x: p.x, z: p.z }; still = 0; if (got < .1) { plan = 9; way = null; if (++stuck > 3) return false; continue; } }
       const a = Math.atan2(qx, qz) + (far > .7 ? Math.sin(this.t * 1.1 + seed) * .1 : 0), low = !!o.sneak || !o.brave && !o.sprint && (this.worry > .12 || this.seen()), hunted = this.g.senses.hunted;
       const slow = d < .3 && !o.sprint && !o.on ? Math.max(.4, d / .3) : 1;
+      if (this.P.posed) this.P.posed = false;
       yield { world: { x: Math.sin(a) * slow, z: Math.cos(a) * slow }, sneak: low && !hunted, sprint: !!o.sprint || hunted, speed: o.sprint || hunted ? 1 : (o.speed ?? this.gait) * (low ? 1.15 : 1) };
     }
   }
@@ -111,7 +112,7 @@ export class Actor {
   *list(steps) {
     for (const s of steps) {
       if (s.go && Math.abs(this.p.y) < .12 && !this.L.heights && this.L.id !== 'toits') { yield* this.to(...s.go, { r: s.r || .13, sneak: s.sneak, brave: true, speed: s.speed, most: s.timeout || 25 }); continue; }
-      if (s.until) { yield* this.until(s.until, 90, { sneak: !!s.sneak }); continue; }
+      if (s.until) { yield* this.until(s.until, 240, { sneak: !!s.sneak }); continue; }
       const a = new Autopilot([s]); while (!a.done) yield a.update(this.dt, this.g);
     }
   }

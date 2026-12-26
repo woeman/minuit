@@ -2,112 +2,122 @@
  "flat": {
   "url": "?watch=1&tv=1&chapter=flat&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 14,
   "count": 14,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "hall": {
   "url": "?watch=1&tv=1&chapter=hall&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 11,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "roofs": {
   "url": "?watch=1&tv=1&chapter=roofs&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 15,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "street": {
   "url": "?watch=1&tv=1&chapter=street&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 18,
   "count": 14,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "bus": {
   "url": "?watch=1&tv=1&chapter=bus&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 30,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "metro": {
   "url": "?watch=1&tv=1&chapter=metro&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 12,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "office": {
   "url": "?watch=1&tv=1&chapter=office&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 9,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "bread": {
   "url": "?watch=1&tv=1&chapter=bread&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 9,
   "count": 12,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "gare": {
   "url": "?watch=1&tv=1&chapter=gare&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 17,
   "count": 14,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "quai": {
   "url": "?watch=1&tv=1&chapter=quai&seed=3",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
   "from": 4,
   "every": 17,
   "count": 14,
-  "fps": 20
+  "fps": 20,
+  "once": true
  },
  "tall": {
   "url": "?watch=1&tv=1&style=prowl&seed=3",
@@ -116,10 +126,11 @@
    844
   ],
   "from": 5,
-  "every": 14,
-  "count": 12,
+  "every": 20,
+  "count": 8,
   "fps": 20,
-  "mobile": true
+  "mobile": true,
+  "once": true
  },
  "title": {
   "url": "",
