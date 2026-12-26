@@ -69,7 +69,7 @@ export class Game {
   }
   freshStats() { return { caught: 0, start: this.time, things: new Set(), judged: new Set(), called: new Set(), mischief: new Set(), spotted: 0, by: [], moans: 0 }; }
   // Every time he is brought home, that attempt is over.
-  failed() { this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
+  failed() { if (this.show) return; this.attempt++; try { localStorage.setItem('minuit-attempt', this.attempt); } catch { } }
 
   loadLook() {
     // Looks saved before he was modelled on the real Pépin keep their accessories, not the old coat and eye colours.
@@ -134,7 +134,7 @@ export class Game {
     this.senses.reset(); this.tricks = L.mimes?.length ? new MimeTricks(this, L) : null; this.lure.reset(); this.ui.den?.(false);
     this.ui.objective(L.objective);
     this.ui.meter(0);
-    this.autopilot = this.watch ? new Autopilot(L.autopilot || []) : null;
+    this.autopilot = !this.watch ? null : this.show ? this.show.route(L, !!opts.returned) : new Autopilot(L.autopilot || []);
     this.cut = null;
     if (opts.backdrop) { this.mode = 'title'; this.input.enabled = false; }
     else if (opts.scene) this.cutscene(L[opts.scene], false);
@@ -166,6 +166,7 @@ export class Game {
   }
 
   next(id, instant = false, opts = {}) {
+    if (this.show) { this.show.next(); return; }   // the show has its own running order (show/show.js)
     if (this.switching) return;
     this.switching = true;
     const way = this.plan.levels; if (!instant && way.indexOf(id) > 0 && way.indexOf(id) === way.indexOf(this.levelId) + 1 && !this.comeback.tries) this.havoc.add('In and out, never caught', 80);
@@ -430,7 +431,7 @@ export class Game {
     const fetch = () => {
       if (began) return; began = true;
       this.open(id, { returned: true, hold: true }, () => {
-        if (this.watch && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
+        if (this.watch && !this.show && this.level.autopilotRetry) this.autopilot = new Autopilot(this.level.autopilotRetry);
         ready = true; go();
       });
     };
@@ -501,6 +502,7 @@ export class Game {
   // The player moves Pépin's root every frame; in Théo's arms it belongs to Théo's chest instead.
   _inArms() { if (this.carrying) { const c = this.cat.root; c.position.set(.03, .02, .22); c.rotation.set(0, -Math.PI / 2 + .45, 0); } }
   finish() {
+    if (this.show) { this.show.next(); return; }
     const cam = this.camera.clone();
     const photo = this.snapshot(cam, 800, 600);
     this.sound('win');
@@ -534,6 +536,7 @@ export class Game {
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
     const L = this.level; if (!L || this.loading) return;
+    this.show?.update(dt);
     if ((this.noted = (this.noted || 0) + dt) > .7) { this.noted = 0; record.note(this); }
     this.audio?.scape?.update(dt, this); this.audio?.voice.place();
     const I = this.input;
@@ -569,7 +572,7 @@ export class Game {
         if (I.hit('p')) this.ui.mirrorShoot?.();
         if (I.hit('escape', 'e')) { if (this.fromTitle && this.ui.leaveMirror) { this.ui.leaveMirror(); return; } this.exitMirror(); }
       } else {
-        this.mirror.auto = (this.mirror.auto || 0) + dt;
+        if (!this.show || this.mirror.auto > 0) this.mirror.auto = (this.mirror.auto || 0) + dt;
         if (this.mirror.auto > 1.35) { this.mirror.auto = 0; this.setMirrorPose(this.mirror.pose + 1); }
         if (ctrl.act || this.autopilot?.steps[this.autopilot.i]?.fn) { /* the route exits the mirror itself */ }
       }

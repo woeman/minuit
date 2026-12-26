@@ -1,0 +1,11 @@
+/* The game playing itself: hardly a word on the screen, and inside the channel no buttons either. */
+#card { position: absolute; left: max(4vw, 20px, env(safe-area-inset-left)); bottom: max(5vh, 22px, env(safe-area-inset-bottom)); opacity: 0; transform: translateY(6px); transition: opacity 1.1s, transform 1.6s; text-shadow: 0 1px 14px rgba(0, 0, 0, .75), 0 0 3px rgba(0, 0, 0, .6); pointer-events: none; }
+#card.on { opacity: 1; transform: none; }
+#card b { display: block; font: 600 clamp(26px, 3.4vw, 58px)/1.05 var(--display); color: #fff6e4; }
+#card span { display: block; margin-top: 4px; font: 500 clamp(14px, 1.2vw, 21px) var(--ui); letter-spacing: .06em; color: var(--brass); }
+body.show #tools, body.show #objective, body.show #prompt, body.show #lesson, body.show #nudge, body.show #havoc, body.show #skip, body.show #doorRing, body.show #touch, body.show #won, body.show #mirror, body.show #duel .tip, body.show:not(.cut) #subs { display: none !important; }
+body.show #watchBadge { left: auto; right: max(16px, env(safe-area-inset-right)); opacity: .55; }
+body.tv #watchBadge { display: none; }
+body.tv { cursor: none; }
+body.show #caught .said, body.show #caught .mutter, body.show #caught #bAgain { display: none; }
+@media (prefers-reduced-motion: reduce) { #card { transform: none; transition: opacity .3s; } }

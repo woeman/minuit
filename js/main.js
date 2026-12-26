@@ -1,4 +1,5 @@
 // Start-up: the renderer, the page's interface, and the loop.
+import { asked, hear, failed, keepNothing, kept } from './show/link.js';   // first, so that nothing is written down while he plays by himself
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Input } from './input.js';
@@ -15,6 +16,7 @@ import { JUDGE } from './lines.js';
 import { Gauge } from './gauge.js';
 import { Pad } from './pad.js';
 import { showHavoc, showNudge } from './havoc-ui.js';
+import { Show } from './show/show.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -37,6 +39,7 @@ app.prepend(renderer.domElement);
 const input = new Input();
 input.bindTouch(app);
 const audio = new Audio();
+if (asked.tv) { audio.start = () => { }; audio.musicOn = audio.voicesOn = false; }   // the channel is silent
 
 // ---------- the page's interface, handed to the game ----------
 let prefs = { en: true, music: true, voices: true };
@@ -45,9 +48,9 @@ const savePrefs = () => { try { localStorage.setItem('minuit-prefs', JSON.string
 document.body.classList.toggle('noen', !prefs.en);
 $('#bSubs').classList.toggle('off', !prefs.en);
 $('#bMusic').classList.toggle('off', !prefs.music);
-audio.musicOn = prefs.music;
+audio.musicOn = prefs.music && !asked.tv;
 $('#bVoice').classList.toggle('off', !prefs.voices);
-audio.voicesOn = prefs.voices;
+audio.voicesOn = prefs.voices && !asked.tv;
 
 let caughtDone = null, caughtTimer = null, caughtAt = 0;
 const ui = {
@@ -180,7 +183,7 @@ function startGame(watch, id = plan) {
   G.start(watch, id);
 }
 $('#bPlay').onclick = () => startGame(false);
-$('#bWatch').onclick = () => startGame(true);
+$('#bWatch').onclick = () => watchMe();
 $('#bMirror').onclick = () => openMirror();
 $('#bRecord').onclick = () => openRecord('#title', plan);
 $('#bEndRecord').onclick = () => openRecord('#end', G.plan.id);
@@ -200,7 +203,31 @@ showHelp();
 $('#bAgain').onclick = () => caughtDone?.();
 $('#bMirrorOut').onclick = () => { if (G.fromTitle) toTitle(); else G.exitMirror(); };
 $('#bLesson').onclick = () => G.lessonDone?.();
-$('#bTake').onclick = () => { G.watch = false; G.autopilot = null; input.enabled = G.mode === 'play'; ui.watch(false); $('#touch').classList.toggle('hidden', !touch); };
+$('#bTake').onclick = () => takeOver();
+
+// ---------- the game playing itself (show/) ----------
+let putBack = kept, cardTimer = 0;
+function card(title, time) {
+  const c = $('#card'); clearTimeout(cardTimer); c.classList.remove('on'); if (!title) return;
+  cardTimer = setTimeout(() => { c.querySelector('b').textContent = title; c.querySelector('span').textContent = time || ''; c.classList.add('on'); cardTimer = setTimeout(() => c.classList.remove('on'), 4200); }, 900);
+}
+function watchMe({ style, chapter, seed } = {}) {
+  putBack ||= keepNothing(); if (!asked.tv) audio.start();
+  if (seed) { let s = Math.max(1, +seed | 0); Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; }
+  show(null); $('#hud').classList.remove('hidden'); $('#touch').classList.add('hidden'); document.body.classList.add('show'); document.body.classList.toggle('tv', asked.tv); ui.watch(true);
+  G.cancelNext(); G.watch = true; G.fromTitle = false; input.enabled = false; G.show = new Show(G, { style, chapter, card, over: () => { if (!asked.tv && !asked.watch) toTitle(); } }); watching = performance.now(); G.show.start();
+}
+let watching = 0;
+function endShow() { const S = G.show; if (!S) return false; const between = S.going || S.stopped || G.mode !== 'play' && G.mode !== 'cut'; S.stop(); G.watch = false; G.autopilot = null; G.player.posed = false; putBack?.(); putBack = null; card(null); document.body.classList.remove('show', 'tv'); ui.watch(false); return between; }
+// Somebody wants to play: from where he is, or from the title if he is between two places.
+function takeOver() {
+  if (G.show) { if (endShow()) { $('#fade').style.transition = 'none'; $('#fade').style.opacity = 0; return toTitle(); } } else { G.watch = false; G.autopilot = null; ui.watch(false); }
+  input.enabled = G.mode === 'play'; $('#touch').classList.toggle('hidden', !touch);
+}
+const hands = (e) => { if (!G.show || asked.tv || performance.now() - watching < 600 || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.stopImmediatePropagation(); e.preventDefault(); takeOver(); };
+addEventListener('keydown', hands, true); addEventListener('pointerdown', hands, true);
+hear(what => { paused = what === 'pause'; audio.pause(paused); });
+renderer.domElement.addEventListener('webglcontextlost', () => { if (G.show) failed('the picture was lost'); });
 $('#bSubs').onclick = () => { prefs.en = !prefs.en; savePrefs(); document.body.classList.toggle('noen', !prefs.en); $('#bSubs').classList.toggle('off', !prefs.en); };
 $('#bMusic').onclick = () => { audio.start(); prefs.music = audio.toggleMusic(); savePrefs(); $('#bMusic').classList.toggle('off', !prefs.music); };
 $('#bVoice').onclick = () => { prefs.voices = audio.toggleVoices(); savePrefs(); $('#bVoice').classList.toggle('off', !prefs.voices); };
@@ -208,7 +235,7 @@ $('#bVoice').onclick = () => { prefs.voices = audio.toggleVoices(); savePrefs();
 function openMirror(tab) {
   audio.start();
   show(null); $('#hud').classList.remove('hidden');
-  G.watch = false; ui.watch(false); input.enabled = true;
+  endShow(); G.watch = false; ui.watch(false); input.enabled = true;
   if (G.levelId !== 'home' || G.mode === 'end' || G.mode !== 'title') return G.open('home', { backdrop: true }, () => atMirror(tab));
   atMirror(tab);
 }
@@ -222,7 +249,7 @@ function atMirror(tab) {
 let paused = false;
 const showAttempt = () => { record.note(G); $('#title .no').textContent = G.attempt; $('#bRecord small').innerHTML = R.tally(); choosePlan(plan); };
 function toTitle() {
-  pause(false); G.cancelNext();
+  pause(false); G.cancelNext(); endShow();
   showAttempt();
   G.fromTitle = false;
   if (G.mode === 'mirror') G.exitMirror();
@@ -270,6 +297,7 @@ $('#skip').onclick = () => G.skipCut();
 addEventListener('pointerdown', () => audio.start(), { once: true });
 
 // ---------- a game controller ----------
+const stick = () => { if (G.show && !asked.tv && (navigator.getGamepads?.() || []).some(p => p && (p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .5)))) takeOver(); };
 const button = () => [...document.querySelectorAll('#title nav button.big, #end:not(.hidden) #bNext, #pause:not(.hidden) #bResume')].find(b => b.offsetParent);
 const pad = new Pad(input, {
   pause: () => { if (G.mode !== 'title' && G.mode !== 'end' && G.mode !== 'mirror') pause(!paused); },
@@ -291,7 +319,8 @@ resize();
 
 // ---------- loop ----------
 showAttempt();
-backdrop().then(() => { const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
+const loaded = () => { const l = $('#loading'); if (l) { l.style.opacity = 0; setTimeout(() => l.remove(), 900); } };
+if (asked.watch) { G.whenReady = loaded; watchMe(asked); } else backdrop().then(loaded);
 // Draws at a steady pace, and lets speed.js trade detail for smoothness when the device can't keep up.
 const drawn = new URLSearchParams(location.search), full = Math.min(devicePixelRatio, 1.75);
 const quick = window.minuitSpeed = new Speed({ low, force: drawn.get('quality'), apply(rung) {
@@ -306,7 +335,7 @@ if (drawn.has('speed')) { const t = document.createElement('div'); t.id = 'speed
 let last = performance.now(), turn = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(); if (!quick.due(now)) return;
-  const dt = (now - last) / 1000; last = now; pad.update(Math.min(dt, .05));
+  const dt = (now - last) / 1000; last = now; if (G.show) stick(); else pad.update(Math.min(dt, .05));
   if (G.loading || paused || document.hidden) quick.rest(); else quick.drew(now);
   if (!paused) G.update(dt); else input.endFrame();
   const every = speed.now.shadow; renderer.shadowMap.autoUpdate = every === 1; if (every > 1 && turn++ % every === 0) renderer.shadowMap.needsUpdate = true;

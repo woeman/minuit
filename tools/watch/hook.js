@@ -1,0 +1,3 @@
+// For shoot.mjs: when Minuit has its first picture, and what is going on in it.
+window.__ready = () => { const G = window.minuit; return !!G && (location.search.includes('watch') ? !!G.show && !G.show.going && G.show.told : !G.loading && !!G.level); };
+window.__note = () => { const G = window.minuit, S = G?.show, p = G?.player.pos; return p ? `${G.levelId} ${G.mode} ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)} ${S ? `${S.list[S.i]} ${S.t.toFixed(0)} s, ${S.cam.name}` : ''}${G.level?.hiding?.in ? ' hidden' : ''}` : ''; };

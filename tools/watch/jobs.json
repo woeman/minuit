@@ -1,0 +1,135 @@
+{
+ "flat": {
+  "url": "?watch=1&tv=1&chapter=flat&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 14,
+  "count": 14,
+  "fps": 20
+ },
+ "hall": {
+  "url": "?watch=1&tv=1&chapter=hall&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 11,
+  "count": 12,
+  "fps": 20
+ },
+ "roofs": {
+  "url": "?watch=1&tv=1&chapter=roofs&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 15,
+  "count": 12,
+  "fps": 20
+ },
+ "street": {
+  "url": "?watch=1&tv=1&chapter=street&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 18,
+  "count": 14,
+  "fps": 20
+ },
+ "bus": {
+  "url": "?watch=1&tv=1&chapter=bus&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 30,
+  "count": 12,
+  "fps": 20
+ },
+ "metro": {
+  "url": "?watch=1&tv=1&chapter=metro&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 12,
+  "count": 12,
+  "fps": 20
+ },
+ "office": {
+  "url": "?watch=1&tv=1&chapter=office&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 9,
+  "count": 12,
+  "fps": 20
+ },
+ "bread": {
+  "url": "?watch=1&tv=1&chapter=bread&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 9,
+  "count": 12,
+  "fps": 20
+ },
+ "gare": {
+  "url": "?watch=1&tv=1&chapter=gare&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 17,
+  "count": 14,
+  "fps": 20
+ },
+ "quai": {
+  "url": "?watch=1&tv=1&chapter=quai&seed=3",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 4,
+  "every": 17,
+  "count": 14,
+  "fps": 20
+ },
+ "tall": {
+  "url": "?watch=1&tv=1&style=prowl&seed=3",
+  "size": [
+   390,
+   844
+  ],
+  "from": 5,
+  "every": 14,
+  "count": 12,
+  "fps": 20,
+  "mobile": true
+ },
+ "title": {
+  "url": "",
+  "size": [
+   1280,
+   720
+  ],
+  "from": 3,
+  "every": 3,
+  "count": 2,
+  "fps": 20
+ }
+}
