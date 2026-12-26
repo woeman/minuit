@@ -156,7 +156,8 @@ export class CamRig {
   snap(player) { this.target.copy(player.pos); this.target.y += this.height; this.yaw = player.yaw + Math.PI; this.apply(0, [], {}, player.world); }
   update(dt, input, player, blockers, opts = {}) {
     this._lens(this.fixed ? 0 : this.rush += ((player.dashing ? 1 : player.sprinting ? .7 : 0) - this.rush) * clamp(dt * (player.dashing ? 12 : 4), 0, 1));
-    if (this.fixed) { this.rush = 0; this.fixed(dt); return; }
+    if (this.fixed) { this.rush = 0; this.fixed(dt); this.show?.reset(); return; }
+    if (this.show) { this.show.update(dt, player); return; }   // the game is playing itself (show/cam.js)
     const c = input.camera();
     if (c.yaw || c.pitch || c.zoom || input.look.x || input.look.y) this.manualT = 1.5;
     this.yaw += c.yaw * dt * 2 - input.look.x * .006;

@@ -225,7 +225,7 @@ export class Look {
     for (const o of cat) o.visible = true;
     for (const p of probes) p.map = p.next; apply();
     for (const [m] of users) m.needsUpdate = true;
-    this.base = L.exposure ?? 1; this.exp = null; this.dark = L.adapt ?? .36; this.level = level; this.g = gi; this.r.toneMappingExposure = this.base; this.live.use(level);
+    this.base = L.exposure ?? 1; this.exp = null; this.dark = (L.adapt ?? .36) + (this.brighter || 0); this.level = level; this.g = gi; this.r.toneMappingExposure = this.base; this.live.use(level);
   }
 
   // Every frame: where Pépin and the people are, for their contact shadows.

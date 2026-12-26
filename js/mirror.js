@@ -19,7 +19,7 @@ export function setupMirror(G) {
   // Keep Pépin in the open part of the screen: shift the picture away from the panel.
   function frame() {
     const cam = G.camera, W = innerWidth, H = innerHeight;
-    if (G.mode !== 'mirror' || panel.classList.contains('hidden')) { cam.clearViewOffset(); for (const k of ['--sheet', '--side']) document.body.style.setProperty(k, '0px'); return; }
+    if (G.mode !== 'mirror' || !panel.offsetWidth) { cam.clearViewOffset(); for (const k of ['--sheet', '--side']) document.body.style.setProperty(k, '0px'); return; }
     const r = panel.getBoundingClientRect(), side = r.top < H * .4 && r.width < W * .6;   // a side panel, not a bottom sheet
     if (side) cam.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
     else cam.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
