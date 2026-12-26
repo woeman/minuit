@@ -650,7 +650,7 @@ export class PepinModel {
   // Long fur lags behind when he moves and settles with a little bounce.
   _drift(dt, motion = {}) {
     const root = this.cat.root, U = this.uniforms;
-    if (root.parent && root.parent.type !== 'Scene') { U.uFloor.value = -9; this.first = true; return; }  // being carried
+    if (root.parent && root.parent.type !== 'Scene') { U.uFloor.value = -9; this.first = true; U.uSway.value.copy(this.sway.multiplyScalar(.9)); return; }  // being carried: the wind (weather.js) adds to this every frame
     U.uFloor.value = this.cat.poseName === 'hang' || this.cat.pose.hipY < .035 || motion.air || motion.pitch ? -9 : .001;   // off the ground: no floor to flatten the fur
     const v = this._v || (this._v = new THREE.Vector3());
     if (dt > 0) v.subVectors(root.position, this.last).divideScalar(dt); else v.set(0, 0, 0);
