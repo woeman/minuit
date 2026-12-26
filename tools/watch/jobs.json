@@ -1,25 +1,50 @@
 {
- "mirror": {
-  "url": "?watch=1&tv=1&chapter=flat&seed=3",
+ "metro": {
+  "url": "?watch=1&tv=1&chapter=metro&seed=8",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
-  "from": 136,
-  "every": 2.2,
-  "count": 9,
+  "from": 6,
+  "every": 3.6,
+  "count": 24,
   "fps": 20,
   "strict": true
  },
- "poster": {
-  "url": "?watch=1&tv=1&style=prowl&seed=5",
+ "street": {
+  "url": "?watch=1&tv=1&chapter=street&seed=8",
   "size": [
-   1280,
-   720
+   960,
+   540
   ],
-  "from": 168,
-  "every": 2,
-  "count": 9,
-  "fps": 20
+  "from": 6,
+  "every": 8,
+  "count": 24,
+  "fps": 20,
+  "strict": true
+ },
+ "hall": {
+  "url": "?watch=1&tv=1&chapter=hall&seed=8",
+  "size": [
+   960,
+   540
+  ],
+  "from": 3,
+  "every": 5,
+  "count": 24,
+  "fps": 20,
+  "strict": true
+ },
+ "gare": {
+  "url": "?watch=1&tv=1&chapter=gare&seed=8",
+  "size": [
+   960,
+   540
+  ],
+  "from": 10,
+  "every": 8,
+  "count": 24,
+  "fps": 20,
+  "strict": true
  }
 }

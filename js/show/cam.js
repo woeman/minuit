@@ -44,6 +44,12 @@ export class ShowCam {
     const d = this.aim.subVectors(b, a), far = d.length(); if (far < 1e-3 || !L.blockers?.length) return true;
     this.ray.set(a, d.divideScalar(far)); this.ray.far = far - .05; return !this.ray.intersectObjects(L.blockers, false).length;
   }
+  // The same, but asking everything in the place, down to the litter bins: only for a camera that is about to be put down.
+  open(a, b) {
+    const L = this.game.level; if (this.all?.level !== L) { const list = []; L.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry?.attributes.position && ![].concat(o.material).some(m => !m || m.transparent || m.visible === false)) list.push(o); }); this.all = { level: L, list: list.filter(o => { for (let p = o; p; p = p.parent) if (p === this.game.cat.root) return false; return true; }) }; }
+    const d = this.aim.subVectors(b, a), far = d.length(); if (far < .3) return true; this.ray.set(a, d.divideScalar(far)); this.ray.far = far - .22; this.ray.near = 0;
+    const seen = this.all.list.filter(o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }); return !this.ray.intersectObjects(seen, false).length;
+  }
   // How far back the camera can go from a point in a direction, up to d.
   room(from, dir, d) {
     const L = this.game.level, W = L.world, o = L.camOpts || {};
@@ -74,20 +80,20 @@ export class ShowCam {
   set(o) { this.name = 'post'; this.last.push('post'); this.shot = { lens: 1, ...o, pos: new V3(...o.pos), at: o.who ? new V3() : o.at && new V3(...o.at) }; this.fresh = true; }
   // Whoever is nearest, from in front: what they are up to while he waits.
   people(P) {
-    const G = this.game, L = G.level, W = L.world, o = L.camOpts || {}, c = new V3(), e = new V3(); let best = null, most = -1e9;
+    const G = this.game, L = G.level, W = L.world, o = L.camOpts || {}, c = new V3(), e = new V3(), found = [];
     for (const h of L.people || L.humans || []) {
       if (!h.root.visible || h.root.parent === null) continue; const r = h.root.position, d = Math.hypot(r.x - P.pos.x, r.z - P.pos.z); if (d > 13 || d < .8) continue; e.set(r.x, h.eye ? h.eye.y - .22 : r.y + 1.3, r.z);
       for (let i = 0; i < 12; i++) {
         const a = h.yaw + (Math.random() - .5) * 1.9, far = 1.5 + Math.random() * 1.5; c.set(r.x + Math.sin(a) * far, r.y + .5 + Math.random() * .9, r.z + Math.cos(a) * far); if (o.ceiling && c.y > o.ceiling - .3 || W.inside(c) || !this.sees(c, e)) continue;
-        const s = -d * .12 - (this.lately === h ? 3 : 0) - Math.abs(far - 2.1) * .5 + Math.random() * .5; if (s > most) { most = s; best = { pos: c.toArray(), who: h, lens: .85, slide: [Math.cos(a) * .05, .01, -Math.sin(a) * .05] }; }
+        const s = -d * .12 - (this.lately === h ? 3 : 0) - Math.abs(far - 2.1) * .5 + Math.random() * .5; found.push({ s, c: c.clone(), e: e.clone(), shot: { pos: c.toArray(), who: h, lens: .85, slide: [Math.cos(a) * .05, .01, -Math.sin(a) * .05] } });
       }
     }
-    if (!best) return false; this.lately = best.who; this.set(best); return true;
+    const best = found.sort((a, b) => b.s - a.s).slice(0, 5).find(f => this.open(f.c, f.e))?.shot; if (!best) return false; this.lately = best.who; this.set(best); return true;
   }
   // Somewhere to put the camera down so that he walks through the picture: it can see him now and where he is off to, with some depth behind him.
   post(P) {
     const G = this.game, L = G.level, W = L.world, o = L.camOpts || {}, now = this.body(P).clone(), f = P.forward, go = clamp(P.speed, .3, 1.4) * 2.4, next = now.clone().addScaledVector(f, go), next2 = now.clone().addScaledVector(f, go * .5);
-    let best = null, most = -1e9; const c = new V3(), back = new V3();
+    const found = [], c = new V3(), back = new V3();
     for (let i = 0; i < 46; i++) {
       const a = Math.random() * TAU, r = 1.6 + Math.random() * 4.2, h = [.14, .3, .3, .7, 1.3, 2.4][(Math.random() * 6) | 0];
       c.set(next.x + Math.sin(a) * r, P.pos.y + h, next.z + Math.cos(a) * r); if (o.ceiling && c.y > o.ceiling - .3) continue;
@@ -95,9 +101,9 @@ export class ShowCam {
       if (!this.sees(c, now) || !this.sees(c, next2) || !this.sees(c, next)) continue;
       back.subVectors(next, c).setY(0).normalize(); let deep = 0; for (; deep < 12; deep += .8) if (W.inside(c.clone().set(next.x + back.x * deep, P.pos.y + .5, next.z + back.z * deep))) break;
       const face = -(back.x * f.x + back.z * f.z), s = deep * .12 + face * .9 + (h < .5 ? .7 : h > 2 ? -.2 : .1) - Math.abs(d0 - 3) * .25 + Math.random() * .7;
-      if (s > most) { most = s; best = c.clone(); }
+      found.push({ s, c: c.clone() });
     }
-    if (!best) return false; this.left = 6 + Math.random() * 4; this.set({ pos: best.toArray(), lens: best.distanceTo(now) > 3.6 ? .62 : .8, drift: (Math.random() - .5) * .05 }); return true;
+    const best = found.sort((a, b) => b.s - a.s).slice(0, 4).find(f => this.open(f.c, now) && this.open(f.c, next))?.c; if (!best) return false; this.left = 6 + Math.random() * 4; this.set({ pos: best.toArray(), lens: best.distanceTo(now) > 3.6 ? .62 : .8, drift: (Math.random() - .5) * .05 }); return true;
   }
 
   // ---------- every frame ----------
