@@ -1,0 +1,20 @@
+# Looks at the published pages once. Only for a claude/ branch, when a commit says [live].
+name: Live pages
+on: { push: { branches: ['claude/**'] } }
+permissions: { contents: read }
+jobs:
+  shoot:
+    name: shoot ${{ matrix.n }}
+    if: contains(github.event.head_commit.message, '[live]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { include: [
+      { n: minuit-watch, u: 'https://woeman.github.io/minuit/?watch=1', s: '60 120 180 240' },
+      { n: minuit-title, u: 'https://woeman.github.io/minuit/', s: '60 100' },
+      { n: yew-watch, u: 'https://woeman.github.io/yew/play.html?watch=1', s: '30 90 150 240' },
+      { n: yew-ridge, u: 'https://woeman.github.io/yew/play.html?watch=1&style=ridge', s: '60 120 180 240' },
+      { n: yew-title, u: 'https://woeman.github.io/yew/', s: '15 40' } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright-core@1.56 >/dev/null && ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - run: node tools/watch/live.mjs ${{ matrix.n }} "${{ matrix.u }}" ${{ matrix.s }}
